@@ -1,0 +1,52 @@
+import { ReactNode, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { AppSidebar } from "./AppSidebar";
+import { ScrollingBanner } from "./ScrollingBanner";
+import { useAuth } from "@/contexts/AuthContext";
+import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
+
+interface DashboardLayoutProps {
+  children: ReactNode;
+}
+
+export function DashboardLayout({ children }: DashboardLayoutProps) {
+  const { user, isLoading, profile } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      navigate('/auth');
+    }
+  }, [user, isLoading, navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <AppSidebar />
+      
+      {/* Scrolling Banner */}
+      <ScrollingBanner />
+      
+      {/* Main Content */}
+      <main className="lg:pl-64 pt-16">
+        <div className="p-4 md:p-6 lg:p-8">
+          {children}
+        </div>
+      </main>
+
+      {/* Password Reset Dialog */}
+      {profile?.password_reset_required && <PasswordResetDialog />}
+    </div>
+  );
+}

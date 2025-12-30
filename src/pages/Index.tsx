@@ -1,14 +1,68 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { TrendingUp, Shield, Clock, Users } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
-const Index = () => {
+export default function Index() {
+  const { user } = useAuth();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-background">
+      <nav className="border-b border-border bg-card/50 backdrop-blur-lg fixed top-0 w-full z-50">
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+              <TrendingUp className="h-6 w-6 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="font-display font-black text-lg">ELEMENTRAPO</h1>
+              <p className="text-xs text-muted-foreground">FINANCIALS SOLUTIONS Inc</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            {user ? (
+              <Link to="/dashboard"><Button>Dashboard</Button></Link>
+            ) : (
+              <Link to="/auth"><Button>Get Started</Button></Link>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <section className="pt-32 pb-20 px-4">
+        <div className="container mx-auto text-center">
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-black mb-6">
+            <span className="gold-text">Grow Your Wealth</span>
+            <br />With Smart Investments
+          </h1>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
+            Join thousands of investors earning 15% daily returns with our secure investment platform.
+          </p>
+          <Link to={user ? "/dashboard" : "/auth"}>
+            <Button size="lg" className="text-lg px-8 py-6">
+              {user ? "Go to Dashboard" : "Start Investing Today"}
+            </Button>
+          </Link>
+        </div>
+      </section>
+
+      <section className="py-20 px-4 bg-card/50">
+        <div className="container mx-auto grid md:grid-cols-3 gap-8">
+          {[
+            { icon: Shield, title: "Secure Platform", desc: "Bank-grade security for your investments" },
+            { icon: Clock, title: "15% Daily Returns", desc: "Consistent daily profits on all plans" },
+            { icon: Users, title: "24/7 Support", desc: "Dedicated support team always available" },
+          ].map((f) => (
+            <div key={f.title} className="text-center p-6">
+              <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <f.icon className="h-8 w-8 text-primary" />
+              </div>
+              <h3 className="text-xl font-bold mb-2">{f.title}</h3>
+              <p className="text-muted-foreground">{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
-};
-
-export default Index;
+}

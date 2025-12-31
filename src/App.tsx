@@ -7,6 +7,12 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import Deposit from "./pages/Deposit";
+import Withdrawal from "./pages/Withdrawal";
+import Transactions from "./pages/Transactions";
+import InvestmentPlans from "./pages/InvestmentPlans";
+import ActiveInvestments from "./pages/ActiveInvestments";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +28,12 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/deposit" element={<Deposit />} />
+            <Route path="/withdrawal" element={<Withdrawal />} />
+            <Route path="/transactions" element={<Transactions />} />
+            <Route path="/investment-plans" element={<InvestmentPlans />} />
+            <Route path="/active-investments" element={<ActiveInvestments />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

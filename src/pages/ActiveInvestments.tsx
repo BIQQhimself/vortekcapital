@@ -1,0 +1,265 @@
+import { useState, useEffect } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { TrendingUp, Clock, DollarSign, BarChart3 } from "lucide-react";
+import { format, differenceInDays, differenceInHours } from "date-fns";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer } from "recharts";
+
+interface Investment {
+  id: string;
+  amount: number;
+  start_date: string;
+  end_date: string;
+  total_earned: number;
+  is_active: boolean;
+  plan: {
+    name: string;
+    daily_return_rate: number;
+    duration_days: number;
+  };
+}
+
+export default function ActiveInvestments() {
+  const [investments, setInvestments] = useState<Investment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user, profile } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      fetchInvestments();
+    }
+  }, [user]);
+
+  const fetchInvestments = async () => {
+    const { data, error } = await supabase
+      .from('user_investments')
+      .select(`
+        *,
+        plan:investment_plans(name, daily_return_rate, duration_days)
+      `)
+      .eq('user_id', user?.id)
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setInvestments(data as any);
+    }
+    setLoading(false);
+  };
+
+  const getTimeRemaining = (endDate: string) => {
+    const end = new Date(endDate);
+    const now = new Date();
+    
+    if (end <= now) return "Completed";
+    
+    const days = differenceInDays(end, now);
+    const hours = differenceInHours(end, now) % 24;
+    
+    if (days > 0) {
+      return `${days}d ${hours}h remaining`;
+    }
+    return `${hours}h remaining`;
+  };
+
+  const getProgress = (startDate: string, endDate: string) => {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const now = new Date();
+    
+    const total = end.getTime() - start.getTime();
+    const elapsed = now.getTime() - start.getTime();
+    
+    return Math.min(100, Math.max(0, (elapsed / total) * 100));
+  };
+
+  const generateChartData = (investment: Investment) => {
+    const dailyReturn = investment.amount * (investment.plan.daily_return_rate / 100);
+    const data = [];
+    
+    for (let i = 0; i <= investment.plan.duration_days; i++) {
+      data.push({
+        day: `Day ${i}`,
+        profit: dailyReturn * i,
+        total: investment.amount + (dailyReturn * i),
+      });
+    }
+    return data;
+  };
+
+  const chartConfig = {
+    profit: {
+      label: "Profit",
+      color: "hsl(var(--primary))",
+    },
+    total: {
+      label: "Total Value",
+      color: "hsl(var(--success))",
+    },
+  };
+
+  const totalInvested = investments.filter(i => i.is_active).reduce((sum, i) => sum + i.amount, 0);
+  const totalEarned = investments.reduce((sum, i) => sum + (i.total_earned || 0), 0);
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Active Investments</h1>
+          <p className="text-muted-foreground mt-1">Track your investment progress and earnings</p>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card className="glass-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 rounded-full bg-primary/20">
+                  <DollarSign className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Invested</p>
+                  <p className="text-2xl font-bold gold-text">${totalInvested.toLocaleString()}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 rounded-full bg-green-500/20">
+                  <TrendingUp className="h-6 w-6 text-green-500" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Earned</p>
+                  <p className="text-2xl font-bold text-green-500">${totalEarned.toLocaleString()}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-3 rounded-full bg-blue-500/20">
+                  <BarChart3 className="h-6 w-6 text-blue-500" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Investment Returns</p>
+                  <p className="text-2xl font-bold text-blue-500">${profile?.investment_returns?.toLocaleString() || 0}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Investments List */}
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+          </div>
+        ) : investments.length === 0 ? (
+          <Card className="glass-card">
+            <CardContent className="py-12 text-center">
+              <TrendingUp className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+              <h3 className="text-lg font-medium text-foreground mb-2">No Active Investments</h3>
+              <p className="text-muted-foreground">Start investing to see your progress here</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-6">
+            {investments.map((investment) => (
+              <Card key={investment.id} className="glass-card overflow-hidden">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-foreground flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-primary" />
+                      {investment.plan.name}
+                    </CardTitle>
+                    <Badge className={investment.is_active ? 'bg-green-500/20 text-green-500' : 'bg-muted text-muted-foreground'}>
+                      {investment.is_active ? 'Active' : 'Completed'}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Stats */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Invested</p>
+                      <p className="text-lg font-bold gold-text">${investment.amount.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Daily Return</p>
+                      <p className="text-lg font-bold text-foreground">{investment.plan.daily_return_rate}%</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Earned So Far</p>
+                      <p className="text-lg font-bold text-green-500">${(investment.total_earned || 0).toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Expected Total</p>
+                      <p className="text-lg font-bold text-primary">
+                        ${(investment.amount * (1 + (investment.plan.daily_return_rate / 100) * investment.plan.duration_days)).toFixed(0)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Progress */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground flex items-center gap-1">
+                        <Clock className="h-4 w-4" />
+                        {getTimeRemaining(investment.end_date)}
+                      </span>
+                      <span className="text-foreground">
+                        {getProgress(investment.start_date, investment.end_date).toFixed(0)}% Complete
+                      </span>
+                    </div>
+                    <Progress value={getProgress(investment.start_date, investment.end_date)} className="h-2" />
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>{format(new Date(investment.start_date), 'MMM dd, yyyy')}</span>
+                      <span>{format(new Date(investment.end_date), 'MMM dd, yyyy')}</span>
+                    </div>
+                  </div>
+
+                  {/* Chart */}
+                  <div className="h-48">
+                    <ChartContainer config={chartConfig}>
+                      <AreaChart data={generateChartData(investment)}>
+                        <defs>
+                          <linearGradient id={`gradient-${investment.id}`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <XAxis dataKey="day" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
+                        <YAxis tick={{ fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Area
+                          type="monotone"
+                          dataKey="profit"
+                          stroke="hsl(var(--primary))"
+                          fillOpacity={1}
+                          fill={`url(#gradient-${investment.id})`}
+                        />
+                      </AreaChart>
+                    </ChartContainer>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  );
+}

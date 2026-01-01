@@ -3,6 +3,7 @@ import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { CryptoPrices } from "@/components/dashboard/CryptoPrices";
 import { FakeTransactionNotifications } from "@/components/dashboard/FakeTransactionNotifications";
+import { ContactSupportButton } from "@/components/layout/ContactSupportButton";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function Dashboard() {
@@ -22,6 +23,7 @@ export default function Dashboard() {
         <CryptoPrices />
       </div>
       <FakeTransactionNotifications />
+      <ContactSupportButton />
     </DashboardLayout>
   );
 }

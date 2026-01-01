@@ -11,11 +11,13 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
-  Users
+  Users,
+  Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
+import { VortekLogo } from "./VortekLogo";
 
 const userMenuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
@@ -27,7 +29,7 @@ const userMenuItems = [
 ];
 
 const adminMenuItems = [
-  { title: "Admin Panel", url: "/admin", icon: Users },
+  { title: "Admin Panel", url: "/admin", icon: Shield },
 ];
 
 export function AppSidebar() {
@@ -70,17 +72,22 @@ export function AppSidebar() {
         <div className="flex flex-col h-full p-4">
           {/* Logo */}
           <div className="mb-8 pt-4">
-            <Link to="/" className="flex items-center gap-2" onClick={() => setIsOpen(false)}>
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-                <TrendingUp className="h-6 w-6 text-primary-foreground" />
-              </div>
+            <Link to="/" className="flex items-center gap-3" onClick={() => setIsOpen(false)}>
+              <VortekLogo size="default" />
               <div>
-                <h1 className="font-display font-bold text-lg text-foreground leading-tight">
-                  ELEMENTRAPO
+                <h1 className="font-display font-black text-xl text-foreground leading-tight tracking-tight">
+                  VORTEK
                 </h1>
-                <p className="text-xs text-muted-foreground">FINANCIALS SOLUTIONS Inc</p>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Investment Inc</p>
               </div>
             </Link>
+          </div>
+
+          {/* New Company Notice */}
+          <div className="mb-4 p-2 rounded-lg bg-primary/10 border border-primary/30">
+            <p className="text-[10px] text-primary text-center font-medium">
+              ⚡ Formerly ELEMENTRAPO - Rebranded to meet global standards
+            </p>
           </div>
 
           {/* User Info */}
@@ -113,6 +120,7 @@ export function AppSidebar() {
             {isAdmin && (
               <>
                 <div className="my-4 border-t border-sidebar-border" />
+                <p className="px-3 text-xs text-muted-foreground uppercase tracking-wider mb-2">Admin</p>
                 {adminMenuItems.map((item) => (
                   <Link
                     key={item.title}
@@ -121,7 +129,7 @@ export function AppSidebar() {
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                       isActive(item.url)
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-destructive text-destructive-foreground"
                         : "text-sidebar-foreground hover:bg-sidebar-accent"
                     )}
                   >

@@ -8,12 +8,15 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp } from "lucide-react";
 import { format } from "date-fns";
+
+type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'investment_return' | 'referral_bonus' | 'refund';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAuth();
@@ -24,9 +27,22 @@ export default function Admin() {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [selectedTx, setSelectedTx] = useState<any>(null);
   const [balanceAmount, setBalanceAmount] = useState("");
+  const [balanceType, setBalanceType] = useState<"balance" | "investment_returns">("balance");
   const [newPassword, setNewPassword] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
   const [loading, setLoading] = useState(true);
+  
+  // New transaction modal state
+  const [showNewTxModal, setShowNewTxModal] = useState(false);
+  const [newTxUserId, setNewTxUserId] = useState("");
+  const [newTxType, setNewTxType] = useState<TransactionType>("deposit");
+  const [newTxAmount, setNewTxAmount] = useState("");
+  const [newTxNote, setNewTxNote] = useState("");
+  
+  // Trigger returns modal
+  const [showReturnsModal, setShowReturnsModal] = useState(false);
+  const [returnsUserId, setReturnsUserId] = useState("");
+  const [isProcessingReturns, setIsProcessingReturns] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAdmin) {
@@ -49,23 +65,31 @@ export default function Admin() {
   const updateBalance = async (add: boolean) => {
     if (!selectedUser || !balanceAmount) return;
     const amount = parseFloat(balanceAmount) * (add ? 1 : -1);
-    const newBalance = Math.max(0, (selectedUser.balance || 0) + amount);
     
-    await supabase.from('profiles').update({ balance: newBalance }).eq('id', selectedUser.id);
+    const currentValue = balanceType === "balance" 
+      ? (selectedUser.balance || 0) 
+      : (selectedUser.investment_returns || 0);
+    const newValue = Math.max(0, currentValue + amount);
+    
+    await supabase.from('profiles').update({ [balanceType]: newValue }).eq('id', selectedUser.id);
+    
+    const txType = add ? 'deposit' : 'withdrawal' as const;
     await supabase.from('transactions').insert({
-      user_id: selectedUser.id, type: add ? 'deposit' : 'withdrawal',
-      amount: Math.abs(amount), status: 'approved', admin_note: 'Manual adjustment by admin'
+      user_id: selectedUser.id, 
+      type: txType,
+      amount: Math.abs(amount), 
+      status: 'approved' as const, 
+      admin_note: `Manual ${balanceType} adjustment by admin: ${add ? '+' : '-'}$${Math.abs(amount)}`
     });
     
-    toast({ title: "Balance Updated" });
+    toast({ title: "Balance Updated", description: `${balanceType === 'balance' ? 'Main balance' : 'Investment returns'} ${add ? 'increased' : 'decreased'} by $${Math.abs(amount)}` });
     setSelectedUser(null);
     setBalanceAmount("");
     fetchData();
   };
 
   const resetPassword = async () => {
-    if (!selectedUser || !newPassword) return;
-    // Note: This requires admin API - for now we mark password_reset_required
+    if (!selectedUser) return;
     await supabase.from('profiles').update({ password_reset_required: true }).eq('id', selectedUser.id);
     toast({ title: "Password Reset Required", description: "User will be prompted to change password on next login" });
     setSelectedUser(null);
@@ -87,9 +111,6 @@ export default function Admin() {
     } else if (selectedTx.type === 'withdrawal' && !approve) {
       const { data: profile } = await supabase.from('profiles').select('balance').eq('id', selectedTx.user_id).single();
       await supabase.from('profiles').update({ balance: (profile?.balance || 0) + selectedTx.amount }).eq('id', selectedTx.user_id);
-      await supabase.from('transactions').insert({
-        user_id: selectedTx.user_id, type: 'refund', amount: selectedTx.amount, status: 'approved'
-      });
     }
 
     toast({ title: approve ? "Transaction Approved" : "Transaction Rejected" });
@@ -98,18 +119,98 @@ export default function Admin() {
     fetchData();
   };
 
+  const createTransaction = async () => {
+    if (!newTxUserId || !newTxAmount || !newTxType) {
+      toast({ title: "Error", description: "Please fill all required fields", variant: "destructive" });
+      return;
+    }
+
+    const amount = parseFloat(newTxAmount);
+    
+    // Create the transaction
+    const { error: txError } = await supabase.from('transactions').insert({
+      user_id: newTxUserId,
+      type: newTxType as any,
+      amount,
+      status: 'approved' as const,
+      admin_note: newTxNote || `Admin initiated ${newTxType}`
+    });
+
+    if (txError) {
+      toast({ title: "Error", description: txError.message, variant: "destructive" });
+      return;
+    }
+
+    // Update balance based on transaction type
+    const { data: profile } = await supabase.from('profiles').select('balance, investment_returns').eq('id', newTxUserId).single();
+    
+    if (newTxType === 'deposit' || newTxType === 'refund' || newTxType === 'referral_bonus') {
+      await supabase.from('profiles').update({ balance: (profile?.balance || 0) + amount }).eq('id', newTxUserId);
+    } else if (newTxType === 'withdrawal' || newTxType === 'investment') {
+      await supabase.from('profiles').update({ balance: Math.max(0, (profile?.balance || 0) - amount) }).eq('id', newTxUserId);
+    } else if (newTxType === 'investment_return') {
+      await supabase.from('profiles').update({ investment_returns: (profile?.investment_returns || 0) + amount }).eq('id', newTxUserId);
+    }
+
+    toast({ title: "Transaction Created", description: `${newTxType} of $${amount} created successfully` });
+    setShowNewTxModal(false);
+    setNewTxUserId("");
+    setNewTxAmount("");
+    setNewTxType("deposit");
+    setNewTxNote("");
+    fetchData();
+  };
+
+  const triggerDailyReturns = async () => {
+    setIsProcessingReturns(true);
+    
+    try {
+      const response = await supabase.functions.invoke('process-daily-returns', {
+        body: returnsUserId ? { user_id: returnsUserId } : {}
+      });
+
+      if (response.error) throw response.error;
+
+      toast({ 
+        title: "Daily Returns Processed", 
+        description: `Processed ${response.data?.processed || 0} investments, credited $${response.data?.totalCredited || 0}` 
+      });
+      
+      setShowReturnsModal(false);
+      setReturnsUserId("");
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+    
+    setIsProcessingReturns(false);
+  };
+
   if (loading) return <DashboardLayout><div className="flex justify-center py-12"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-primary"></div></div></DashboardLayout>;
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Admin Panel</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Admin Panel</h1>
+          <div className="flex gap-2">
+            <Button onClick={() => setShowNewTxModal(true)} className="gap-2">
+              <Plus className="h-4 w-4" />
+              New Transaction
+            </Button>
+            <Button onClick={() => setShowReturnsModal(true)} variant="outline" className="gap-2">
+              <Zap className="h-4 w-4" />
+              Trigger Returns
+            </Button>
+          </div>
+        </div>
 
         <Tabs defaultValue="users">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="deposits">Deposits</TabsTrigger>
             <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
+            <TabsTrigger value="all">All Transactions</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-4">
@@ -120,7 +221,10 @@ export default function Admin() {
                     <div>
                       <p className="font-medium text-foreground">{user.full_name || 'No Name'}</p>
                       <p className="text-sm text-muted-foreground">{user.email}</p>
-                      <p className="text-xs text-muted-foreground">Balance: <span className="gold-text">${user.balance?.toLocaleString() || 0}</span></p>
+                      <div className="flex gap-4 text-xs text-muted-foreground mt-1">
+                        <span>Balance: <span className="gold-text">${user.balance?.toLocaleString() || 0}</span></span>
+                        <span>Returns: <span className="text-green-400">${user.investment_returns?.toLocaleString() || 0}</span></span>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => setSelectedUser(user)}>
@@ -134,6 +238,9 @@ export default function Admin() {
           </TabsContent>
 
           <TabsContent value="deposits" className="space-y-4">
+            {transactions.filter(t => t.type === 'deposit' && t.status === 'pending').length === 0 && (
+              <p className="text-center text-muted-foreground py-8">No pending deposits</p>
+            )}
             {transactions.filter(t => t.type === 'deposit' && t.status === 'pending').map(tx => (
               <Card key={tx.id} className="glass-card">
                 <CardContent className="py-4">
@@ -144,7 +251,7 @@ export default function Admin() {
                       {tx.receipt_url && <a href={tx.receipt_url} target="_blank" className="text-xs text-primary hover:underline">View Receipt</a>}
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-green-600" onClick={() => { setSelectedTx(tx); handleTransaction(true); }}><Check className="h-4 w-4" /></Button>
+                      <Button size="sm" className="bg-green-600" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}><Check className="h-4 w-4" /></Button>
                       <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}><X className="h-4 w-4" /></Button>
                     </div>
                   </div>
@@ -154,6 +261,9 @@ export default function Admin() {
           </TabsContent>
 
           <TabsContent value="withdrawals" className="space-y-4">
+            {transactions.filter(t => t.type === 'withdrawal' && t.status === 'pending').length === 0 && (
+              <p className="text-center text-muted-foreground py-8">No pending withdrawals</p>
+            )}
             {transactions.filter(t => t.type === 'withdrawal' && t.status === 'pending').map(tx => (
               <Card key={tx.id} className="glass-card">
                 <CardContent className="py-4">
@@ -164,8 +274,46 @@ export default function Admin() {
                       <p className="text-xs text-muted-foreground font-mono">{tx.wallet_address}</p>
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-green-600" onClick={() => { setSelectedTx(tx); handleTransaction(true); }}><Check className="h-4 w-4" /></Button>
+                      <Button size="sm" className="bg-green-600" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}><Check className="h-4 w-4" /></Button>
                       <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}><X className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </TabsContent>
+
+          <TabsContent value="all" className="space-y-4">
+            {transactions.slice(0, 50).map(tx => (
+              <Card key={tx.id} className="glass-card">
+                <CardContent className="py-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                        tx.type === 'deposit' ? 'bg-green-500/20' :
+                        tx.type === 'withdrawal' ? 'bg-red-500/20' :
+                        tx.type === 'investment_return' ? 'bg-primary/20' :
+                        'bg-muted'
+                      }`}>
+                        {tx.type === 'deposit' && <ArrowDownCircle className="h-5 w-5 text-green-500" />}
+                        {tx.type === 'withdrawal' && <ArrowUpCircle className="h-5 w-5 text-red-500" />}
+                        {tx.type === 'investment_return' && <TrendingUp className="h-5 w-5 text-primary" />}
+                        {tx.type === 'investment' && <TrendingUp className="h-5 w-5 text-blue-500" />}
+                        {(tx.type === 'referral_bonus' || tx.type === 'refund') && <DollarSign className="h-5 w-5 text-green-500" />}
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground capitalize">{tx.type.replace('_', ' ')}</p>
+                        <p className="text-sm text-muted-foreground">{tx.profiles?.email}</p>
+                        <p className="text-xs text-muted-foreground">{format(new Date(tx.created_at), 'MMM dd, yyyy HH:mm')}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className={`font-bold ${tx.type === 'withdrawal' || tx.type === 'investment' ? 'text-red-400' : 'text-green-400'}`}>
+                        {tx.type === 'withdrawal' || tx.type === 'investment' ? '-' : '+'}${tx.amount.toLocaleString()}
+                      </p>
+                      <Badge variant={tx.status === 'approved' ? 'default' : tx.status === 'rejected' ? 'destructive' : 'secondary'}>
+                        {tx.status}
+                      </Badge>
                     </div>
                   </div>
                 </CardContent>
@@ -179,19 +327,35 @@ export default function Admin() {
           <DialogContent className="bg-card border-border">
             <DialogHeader><DialogTitle>Edit User: {selectedUser?.email}</DialogTitle></DialogHeader>
             <div className="space-y-4">
-              <div><Label>Adjust Balance</Label><Input type="number" value={balanceAmount} onChange={e => setBalanceAmount(e.target.value)} placeholder="Amount" className="bg-input" /></div>
+              <div>
+                <Label>Balance Type</Label>
+                <Select value={balanceType} onValueChange={(v: "balance" | "investment_returns") => setBalanceType(v)}>
+                  <SelectTrigger className="bg-input">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="balance">Main Balance (${selectedUser?.balance || 0})</SelectItem>
+                    <SelectItem value="investment_returns">Investment Returns (${selectedUser?.investment_returns || 0})</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Adjust Amount</Label>
+                <Input type="number" value={balanceAmount} onChange={e => setBalanceAmount(e.target.value)} placeholder="Amount" className="bg-input" />
+              </div>
               <div className="flex gap-2">
                 <Button onClick={() => updateBalance(true)} className="flex-1 bg-green-600">Add</Button>
                 <Button onClick={() => updateBalance(false)} variant="destructive" className="flex-1">Deduct</Button>
               </div>
-              <div><Label>Reset Password</Label><Input value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password" className="bg-input" /></div>
-              <Button onClick={resetPassword} variant="outline" className="w-full"><Key className="h-4 w-4 mr-2" />Force Password Reset</Button>
+              <div className="pt-4 border-t border-border">
+                <Button onClick={resetPassword} variant="outline" className="w-full"><Key className="h-4 w-4 mr-2" />Force Password Reset</Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>
 
         {/* Rejection Modal */}
-        <Dialog open={!!selectedTx && selectedTx.status === 'pending'} onOpenChange={() => setSelectedTx(null)}>
+        <Dialog open={!!selectedTx && selectedTx.status === 'pending' && !selectedTx._approve} onOpenChange={() => setSelectedTx(null)}>
           <DialogContent className="bg-card border-border">
             <DialogHeader><DialogTitle>Reject Transaction</DialogTitle></DialogHeader>
             <div className="space-y-4">
@@ -200,6 +364,98 @@ export default function Admin() {
             <DialogFooter>
               <Button variant="outline" onClick={() => setSelectedTx(null)}>Cancel</Button>
               <Button variant="destructive" onClick={() => handleTransaction(false)}>Reject</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* New Transaction Modal */}
+        <Dialog open={showNewTxModal} onOpenChange={setShowNewTxModal}>
+          <DialogContent className="bg-card border-border">
+            <DialogHeader><DialogTitle>Create Transaction on Behalf of User</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Select User</Label>
+                <Select value={newTxUserId} onValueChange={setNewTxUserId}>
+                  <SelectTrigger className="bg-input">
+                    <SelectValue placeholder="Choose a user" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {users.map(u => (
+                      <SelectItem key={u.id} value={u.id}>{u.full_name || u.email}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Transaction Type</Label>
+                <Select value={newTxType} onValueChange={(v: TransactionType) => setNewTxType(v)}>
+                  <SelectTrigger className="bg-input">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="deposit">Deposit</SelectItem>
+                    <SelectItem value="withdrawal">Withdrawal</SelectItem>
+                    <SelectItem value="investment">Investment</SelectItem>
+                    <SelectItem value="investment_return">Investment Return</SelectItem>
+                    <SelectItem value="referral_bonus">Referral Bonus</SelectItem>
+                    <SelectItem value="refund">Refund</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Amount</Label>
+                <Input type="number" value={newTxAmount} onChange={e => setNewTxAmount(e.target.value)} placeholder="0.00" className="bg-input" />
+              </div>
+              <div>
+                <Label>Admin Note (Optional)</Label>
+                <Textarea value={newTxNote} onChange={e => setNewTxNote(e.target.value)} placeholder="Add a note..." className="bg-input" />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowNewTxModal(false)}>Cancel</Button>
+              <Button onClick={createTransaction}>Create Transaction</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Trigger Returns Modal */}
+        <Dialog open={showReturnsModal} onOpenChange={setShowReturnsModal}>
+          <DialogContent className="bg-card border-border">
+            <DialogHeader><DialogTitle>Trigger Daily Investment Returns</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                This will calculate and credit 15% daily returns for active investments.
+              </p>
+              <div>
+                <Label>Specific User (Optional)</Label>
+                <Select value={returnsUserId} onValueChange={setReturnsUserId}>
+                  <SelectTrigger className="bg-input">
+                    <SelectValue placeholder="All users (leave empty)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Users</SelectItem>
+                    {users.map(u => (
+                      <SelectItem key={u.id} value={u.id}>{u.full_name || u.email}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowReturnsModal(false)}>Cancel</Button>
+              <Button onClick={triggerDailyReturns} disabled={isProcessingReturns}>
+                {isProcessingReturns ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="h-4 w-4 mr-2" />
+                    Trigger Returns
+                  </>
+                )}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

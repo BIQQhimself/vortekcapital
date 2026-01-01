@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, Shield, Clock, Users } from "lucide-react";
+import { Shield, Clock, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { VortekLogo } from "@/components/layout/VortekLogo";
 
 export default function Index() {
   const { user } = useAuth();
@@ -10,13 +11,11 @@ export default function Index() {
     <div className="min-h-screen bg-background">
       <nav className="border-b border-border bg-card/50 backdrop-blur-lg fixed top-0 w-full z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <TrendingUp className="h-6 w-6 text-primary-foreground" />
-            </div>
+          <div className="flex items-center gap-3">
+            <VortekLogo size="default" />
             <div>
-              <h1 className="font-display font-black text-lg">ELEMENTRAPO</h1>
-              <p className="text-xs text-muted-foreground">FINANCIALS SOLUTIONS Inc</p>
+              <h1 className="font-display font-black text-xl tracking-tight">VORTEK</h1>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Investment Inc</p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -31,6 +30,11 @@ export default function Index() {
 
       <section className="pt-32 pb-20 px-4">
         <div className="container mx-auto text-center">
+          {/* Company Rebrand Notice */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/30 mb-8">
+            <span className="text-sm text-primary font-medium">⚡ Formerly ELEMENTRAPO - Rebranded to meet global standards</span>
+          </div>
+          
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-black mb-6">
             <span className="gold-text">Grow Your Wealth</span>
             <br />With Smart Investments

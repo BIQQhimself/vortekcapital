@@ -7,11 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { TrendingUp } from "lucide-react";
+import { VortekLogo } from "@/components/layout/VortekLogo";
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -20,31 +20,74 @@ export default function Auth() {
     email: "", password: "", fullName: "", phone: "", referralCode: ""
   });
 
+  // Redirect if already logged in
+  if (user) {
+    navigate("/dashboard");
+    return null;
+  }
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const { error } = await signIn(loginData.email, loginData.password);
-    if (error) {
-      toast({ title: "Login failed", description: error.message, variant: "destructive" });
-    } else {
-      navigate("/dashboard");
+    
+    try {
+      const { error } = await signIn(loginData.email, loginData.password);
+      if (error) {
+        toast({ title: "Login failed", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Welcome back!", description: "Successfully logged in" });
+        navigate("/dashboard");
+      }
+    } catch (err: any) {
+      toast({ title: "Login failed", description: err.message || "An error occurred", variant: "destructive" });
     }
+    
     setIsLoading(false);
   };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    const { error } = await signUp(
-      signupData.email, signupData.password, signupData.fullName, 
-      signupData.phone, signupData.referralCode
-    );
-    if (error) {
-      toast({ title: "Signup failed", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Account created!", description: "Welcome to ELEMENTRAPO FINANCIALS" });
-      navigate("/dashboard");
+    
+    if (!signupData.fullName.trim()) {
+      toast({ title: "Error", description: "Please enter your full name", variant: "destructive" });
+      return;
     }
+    
+    if (!signupData.email.trim()) {
+      toast({ title: "Error", description: "Please enter your email", variant: "destructive" });
+      return;
+    }
+    
+    if (signupData.password.length < 6) {
+      toast({ title: "Error", description: "Password must be at least 6 characters", variant: "destructive" });
+      return;
+    }
+    
+    setIsLoading(true);
+    
+    try {
+      const { error } = await signUp(
+        signupData.email.trim(), 
+        signupData.password, 
+        signupData.fullName.trim(), 
+        signupData.phone.trim() || undefined, 
+        signupData.referralCode.trim() || undefined
+      );
+      
+      if (error) {
+        if (error.message?.includes("already registered")) {
+          toast({ title: "Account exists", description: "This email is already registered. Please login instead.", variant: "destructive" });
+        } else {
+          toast({ title: "Signup failed", description: error.message, variant: "destructive" });
+        }
+      } else {
+        toast({ title: "Account created!", description: "Welcome to Vortek Investment" });
+        navigate("/dashboard");
+      }
+    } catch (err: any) {
+      toast({ title: "Signup failed", description: err.message || "An error occurred", variant: "destructive" });
+    }
+    
     setIsLoading(false);
   };
 
@@ -53,13 +96,16 @@ export default function Auth() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center">
-              <TrendingUp className="h-7 w-7 text-primary-foreground" />
-            </div>
+            <VortekLogo size="large" />
             <div className="text-left">
-              <h1 className="font-display font-black text-2xl text-foreground">ELEMENTRAPO</h1>
-              <p className="text-sm text-muted-foreground">FINANCIALS SOLUTIONS Inc</p>
+              <h1 className="font-display font-black text-2xl text-foreground tracking-tight">VORTEK</h1>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Investment Inc</p>
             </div>
+          </div>
+          
+          {/* Rebrand notice */}
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mt-2">
+            <span className="text-xs text-primary">⚡ Formerly ELEMENTRAPO</span>
           </div>
         </div>
 
@@ -74,19 +120,94 @@ export default function Auth() {
             <CardContent>
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4">
-                  <div><Label>Email</Label><Input type="email" value={loginData.email} onChange={(e) => setLoginData({...loginData, email: e.target.value})} required /></div>
-                  <div><Label>Password</Label><Input type="password" value={loginData.password} onChange={(e) => setLoginData({...loginData, password: e.target.value})} required /></div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? "Signing in..." : "Sign In"}</Button>
+                  <div>
+                    <Label htmlFor="login-email">Email</Label>
+                    <Input 
+                      id="login-email"
+                      type="email" 
+                      value={loginData.email} 
+                      onChange={(e) => setLoginData({...loginData, email: e.target.value})} 
+                      required 
+                      className="bg-input"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="login-password">Password</Label>
+                    <Input 
+                      id="login-password"
+                      type="password" 
+                      value={loginData.password} 
+                      onChange={(e) => setLoginData({...loginData, password: e.target.value})} 
+                      required 
+                      className="bg-input"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? "Signing in..." : "Sign In"}
+                  </Button>
                 </form>
               </TabsContent>
               <TabsContent value="signup">
                 <form onSubmit={handleSignup} className="space-y-4">
-                  <div><Label>Full Name</Label><Input value={signupData.fullName} onChange={(e) => setSignupData({...signupData, fullName: e.target.value})} required /></div>
-                  <div><Label>Email</Label><Input type="email" value={signupData.email} onChange={(e) => setSignupData({...signupData, email: e.target.value})} required /></div>
-                  <div><Label>Phone (Optional)</Label><Input value={signupData.phone} onChange={(e) => setSignupData({...signupData, phone: e.target.value})} /></div>
-                  <div><Label>Password</Label><Input type="password" value={signupData.password} onChange={(e) => setSignupData({...signupData, password: e.target.value})} required minLength={6} /></div>
-                  <div><Label>Referral/Bonus Code (Optional)</Label><Input value={signupData.referralCode} onChange={(e) => setSignupData({...signupData, referralCode: e.target.value})} /></div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>{isLoading ? "Creating account..." : "Create Account"}</Button>
+                  <div>
+                    <Label htmlFor="signup-name">Full Name *</Label>
+                    <Input 
+                      id="signup-name"
+                      value={signupData.fullName} 
+                      onChange={(e) => setSignupData({...signupData, fullName: e.target.value})} 
+                      required 
+                      className="bg-input"
+                      placeholder="Enter your full name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="signup-email">Email *</Label>
+                    <Input 
+                      id="signup-email"
+                      type="email" 
+                      value={signupData.email} 
+                      onChange={(e) => setSignupData({...signupData, email: e.target.value})} 
+                      required 
+                      className="bg-input"
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="signup-phone">Phone (Optional)</Label>
+                    <Input 
+                      id="signup-phone"
+                      value={signupData.phone} 
+                      onChange={(e) => setSignupData({...signupData, phone: e.target.value})} 
+                      className="bg-input"
+                      placeholder="+1234567890"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="signup-password">Password * (min 6 characters)</Label>
+                    <Input 
+                      id="signup-password"
+                      type="password" 
+                      value={signupData.password} 
+                      onChange={(e) => setSignupData({...signupData, password: e.target.value})} 
+                      required 
+                      minLength={6} 
+                      className="bg-input"
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="signup-referral">Referral/Bonus Code (Optional)</Label>
+                    <Input 
+                      id="signup-referral"
+                      value={signupData.referralCode} 
+                      onChange={(e) => setSignupData({...signupData, referralCode: e.target.value})} 
+                      className="bg-input"
+                      placeholder="Enter code if you have one"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full" disabled={isLoading}>
+                    {isLoading ? "Creating account..." : "Create Account"}
+                  </Button>
                 </form>
               </TabsContent>
             </CardContent>

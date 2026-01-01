@@ -244,15 +244,34 @@ export default function Admin() {
             {transactions.filter(t => t.type === 'deposit' && t.status === 'pending').map(tx => (
               <Card key={tx.id} className="glass-card">
                 <CardContent className="py-4">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex-1">
                       <p className="font-medium text-foreground">${tx.amount.toLocaleString()}</p>
-                      <p className="text-sm text-muted-foreground">{tx.profiles?.email}</p>
-                      {tx.receipt_url && <a href={tx.receipt_url} target="_blank" className="text-xs text-primary hover:underline">View Receipt</a>}
+                      <p className="text-sm text-muted-foreground">{tx.profiles?.full_name || tx.profiles?.email}</p>
+                      <p className="text-xs text-muted-foreground">{format(new Date(tx.created_at), 'MMM dd, yyyy HH:mm')}</p>
+                      {tx.network && <p className="text-xs text-muted-foreground">Network: {tx.network}</p>}
                     </div>
+                    {tx.receipt_url && (
+                      <div className="flex-shrink-0">
+                        <a href={tx.receipt_url} target="_blank" rel="noopener noreferrer">
+                          <img 
+                            src={tx.receipt_url} 
+                            alt="Receipt" 
+                            className="w-20 h-20 object-cover rounded-lg border border-border hover:opacity-80 transition-opacity cursor-pointer"
+                          />
+                        </a>
+                        <a href={tx.receipt_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline mt-1">
+                          <Eye className="h-3 w-3" /> View Full
+                        </a>
+                      </div>
+                    )}
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-green-600" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}><Check className="h-4 w-4" /></Button>
-                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}><X className="h-4 w-4" /></Button>
+                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}>
+                        <Check className="h-4 w-4 mr-1" /> Approve
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}>
+                        <X className="h-4 w-4 mr-1" /> Reject
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -428,12 +447,12 @@ export default function Admin() {
               </p>
               <div>
                 <Label>Specific User (Optional)</Label>
-                <Select value={returnsUserId} onValueChange={setReturnsUserId}>
+                <Select value={returnsUserId || "all"} onValueChange={(v) => setReturnsUserId(v === "all" ? "" : v)}>
                   <SelectTrigger className="bg-input">
-                    <SelectValue placeholder="All users (leave empty)" />
+                    <SelectValue placeholder="All users" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Users</SelectItem>
+                    <SelectItem value="all">All Users</SelectItem>
                     {users.map(u => (
                       <SelectItem key={u.id} value={u.id}>{u.full_name || u.email}</SelectItem>
                     ))}

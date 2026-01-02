@@ -13,6 +13,8 @@ import Transactions from "./pages/Transactions";
 import InvestmentPlans from "./pages/InvestmentPlans";
 import ActiveInvestments from "./pages/ActiveInvestments";
 import Admin from "./pages/Admin";
+import Settings from "./pages/Settings";
+import Referrals from "./pages/Referrals";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +35,8 @@ const App = () => (
             <Route path="/transactions" element={<Transactions />} />
             <Route path="/investment-plans" element={<InvestmentPlans />} />
             <Route path="/active-investments" element={<ActiveInvestments />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/referrals" element={<Referrals />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

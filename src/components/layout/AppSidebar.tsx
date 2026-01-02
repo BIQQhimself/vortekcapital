@@ -12,7 +12,8 @@ import {
   LogOut,
   Settings,
   Users,
-  Shield
+  Shield,
+  Gift
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,6 +27,8 @@ const userMenuItems = [
   { title: "Investment Plans", url: "/investment-plans", icon: TrendingUp },
   { title: "Active Investments", url: "/active-investments", icon: TrendingUp },
   { title: "Transaction History", url: "/transactions", icon: History },
+  { title: "Referrals", url: "/referrals", icon: Gift },
+  { title: "Settings", url: "/settings", icon: Settings },
 ];
 
 const adminMenuItems = [

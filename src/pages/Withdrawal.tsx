@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Wallet, AlertTriangle } from "lucide-react";
+import { Wallet, AlertTriangle, Lock, Settings } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const networks = [
   { value: "bep20", label: "BNB Smart Chain (BEP20)" },
@@ -21,12 +23,43 @@ export default function Withdrawal() {
   const [network, setNetwork] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [withdrawalPassword, setWithdrawalPassword] = useState("");
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [hasWithdrawalPassword, setHasWithdrawalPassword] = useState<boolean | null>(null);
   const { toast } = useToast();
   const { user, profile, refreshProfile } = useAuth();
+  const navigate = useNavigate();
 
   const availableBalance = (profile?.balance || 0) + (profile?.investment_returns || 0);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    checkWithdrawalPassword();
+  }, [user]);
+
+  const checkWithdrawalPassword = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('profiles')
+      .select('withdrawal_password')
+      .eq('id', user.id)
+      .single();
+    
+    setHasWithdrawalPassword(!!data?.withdrawal_password);
+  };
+
+  const verifyWithdrawalPassword = async (): Promise<boolean> => {
+    if (!user) return false;
+    
+    const { data } = await supabase
+      .from('profiles')
+      .select('withdrawal_password')
+      .eq('id', user.id)
+      .single();
+
+    return data?.withdrawal_password === withdrawalPassword;
+  };
+
+  const initiateWithdrawal = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!user || !amount || !network || !walletAddress) {
@@ -45,8 +78,35 @@ export default function Withdrawal() {
       return;
     }
 
+    // Check if user has withdrawal password set
+    if (hasWithdrawalPassword === false) {
+      toast({ 
+        title: "Withdrawal Password Required", 
+        description: "Please set up a withdrawal password in Settings first", 
+        variant: "destructive" 
+      });
+      navigate('/settings');
+      return;
+    }
+
+    // Show password verification modal
+    setShowPasswordModal(true);
+  };
+
+  const handleSubmitWithPassword = async () => {
+    // Verify withdrawal password
+    const isValid = await verifyWithdrawalPassword();
+    if (!isValid) {
+      toast({ title: "Error", description: "Incorrect withdrawal password", variant: "destructive" });
+      return;
+    }
+
+    setShowPasswordModal(false);
     setIsSubmitting(true);
+
     try {
+      const withdrawAmount = parseFloat(amount);
+      
       // Deduct from appropriate balance
       let newBalance = profile?.balance || 0;
       let newReturns = profile?.investment_returns || 0;
@@ -67,7 +127,7 @@ export default function Withdrawal() {
           balance: newBalance,
           investment_returns: newReturns
         })
-        .eq('id', user.id);
+        .eq('id', user!.id);
 
       if (updateError) throw updateError;
 
@@ -75,7 +135,7 @@ export default function Withdrawal() {
       const { error: txError } = await supabase
         .from('transactions')
         .insert({
-          user_id: user.id,
+          user_id: user!.id,
           type: 'withdrawal',
           amount: withdrawAmount,
           network,
@@ -89,7 +149,7 @@ export default function Withdrawal() {
       await supabase
         .from('balance_changes')
         .insert({
-          user_id: user.id,
+          user_id: user!.id,
           amount: -withdrawAmount,
           change_type: 'withdrawal'
         });
@@ -100,6 +160,7 @@ export default function Withdrawal() {
       setAmount("");
       setNetwork("");
       setWalletAddress("");
+      setWithdrawalPassword("");
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
@@ -125,7 +186,22 @@ export default function Withdrawal() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={initiateWithdrawal} className="space-y-6">
+                {/* Withdrawal Password Status */}
+                {hasWithdrawalPassword === false && (
+                  <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                    <div className="flex items-center gap-2">
+                      <Lock className="h-5 w-5 text-yellow-500" />
+                      <div>
+                        <p className="text-sm text-yellow-500 font-medium">Withdrawal Password Required</p>
+                        <p className="text-xs text-muted-foreground">
+                          Please <button type="button" onClick={() => navigate('/settings')} className="text-primary underline">set up a withdrawal password</button> in Settings before withdrawing.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Available Balance */}
                 <div className="p-4 rounded-lg bg-secondary border border-border">
                   <p className="text-sm text-muted-foreground">Available Balance</p>
@@ -178,8 +254,9 @@ export default function Withdrawal() {
                 <Button 
                   type="submit" 
                   className="w-full"
-                  disabled={isSubmitting || !amount || !network || !walletAddress}
+                  disabled={isSubmitting || !amount || !network || !walletAddress || hasWithdrawalPassword === false}
                 >
+                  <Lock className="h-4 w-4 mr-2" />
                   {isSubmitting ? "Processing..." : "Submit Withdrawal"}
                 </Button>
               </form>
@@ -229,6 +306,42 @@ export default function Withdrawal() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Withdrawal Password Modal */}
+        <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+          <DialogContent className="bg-card border-border">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Lock className="h-5 w-5 text-primary" />
+                Enter Withdrawal Password
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Please enter your withdrawal password to confirm this transaction.
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="withdrawalPassword">Withdrawal Password</Label>
+                <Input
+                  id="withdrawalPassword"
+                  type="password"
+                  value={withdrawalPassword}
+                  onChange={(e) => setWithdrawalPassword(e.target.value)}
+                  placeholder="Enter your withdrawal password"
+                  className="bg-input border-border"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setShowPasswordModal(false); setWithdrawalPassword(""); }}>
+                Cancel
+              </Button>
+              <Button onClick={handleSubmitWithPassword} disabled={!withdrawalPassword}>
+                Confirm Withdrawal
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

@@ -13,8 +13,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Wallet } from "lucide-react";
 import { format } from "date-fns";
+import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
+import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'investment_return' | 'referral_bonus' | 'refund';
 
@@ -42,6 +44,10 @@ export default function Admin() {
   // Trigger returns modal
   const [showReturnsModal, setShowReturnsModal] = useState(false);
   const [returnsUserId, setReturnsUserId] = useState("");
+  const [isProcessingReturns, setIsProcessingReturns] = useState(false);
+  
+  // Transaction detail modal
+  const [viewTx, setViewTx] = useState<any>(null);
   const [isProcessingReturns, setIsProcessingReturns] = useState(false);
 
   useEffect(() => {
@@ -205,6 +211,9 @@ export default function Admin() {
           </div>
         </div>
 
+        {/* Platform Growth Chart */}
+        <PlatformGrowthChart />
+
         <Tabs defaultValue="users">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="users">Users</TabsTrigger>
@@ -225,6 +234,11 @@ export default function Admin() {
                         <span>Balance: <span className="gold-text">${user.balance?.toLocaleString() || 0}</span></span>
                         <span>Returns: <span className="text-green-400">${user.investment_returns?.toLocaleString() || 0}</span></span>
                       </div>
+                      {user.withdrawal_password && (
+                        <div className="flex items-center gap-1 mt-1 text-xs text-primary">
+                          <Lock className="h-3 w-3" /> Withdrawal password set
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => setSelectedUser(user)}>
@@ -286,15 +300,28 @@ export default function Admin() {
             {transactions.filter(t => t.type === 'withdrawal' && t.status === 'pending').map(tx => (
               <Card key={tx.id} className="glass-card">
                 <CardContent className="py-4">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex-1">
                       <p className="font-medium text-foreground">${tx.amount.toLocaleString()}</p>
-                      <p className="text-sm text-muted-foreground">{tx.profiles?.email}</p>
-                      <p className="text-xs text-muted-foreground font-mono">{tx.wallet_address}</p>
+                      <p className="text-sm text-muted-foreground">{tx.profiles?.full_name || tx.profiles?.email}</p>
+                      <p className="text-xs text-muted-foreground">{format(new Date(tx.created_at), 'MMM dd, yyyy HH:mm')}</p>
+                      {tx.network && <p className="text-xs text-muted-foreground">Network: {tx.network.toUpperCase()}</p>}
                     </div>
+                    {tx.wallet_address && (
+                      <div className="flex-1 p-3 rounded-lg bg-secondary/50">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                          <Wallet className="h-3 w-3" /> Wallet Address
+                        </div>
+                        <p className="text-sm font-mono text-foreground break-all">{tx.wallet_address}</p>
+                      </div>
+                    )}
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-green-600" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}><Check className="h-4 w-4" /></Button>
-                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}><X className="h-4 w-4" /></Button>
+                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}>
+                        <Check className="h-4 w-4 mr-1" /> Approve
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}>
+                        <X className="h-4 w-4 mr-1" /> Reject
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -304,7 +331,7 @@ export default function Admin() {
 
           <TabsContent value="all" className="space-y-4">
             {transactions.slice(0, 50).map(tx => (
-              <Card key={tx.id} className="glass-card">
+              <Card key={tx.id} className="glass-card cursor-pointer hover:border-primary/50 transition-colors" onClick={() => setViewTx(tx)}>
                 <CardContent className="py-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -366,8 +393,22 @@ export default function Admin() {
                 <Button onClick={() => updateBalance(true)} className="flex-1 bg-green-600">Add</Button>
                 <Button onClick={() => updateBalance(false)} variant="destructive" className="flex-1">Deduct</Button>
               </div>
-              <div className="pt-4 border-t border-border">
+              <div className="pt-4 border-t border-border space-y-2">
                 <Button onClick={resetPassword} variant="outline" className="w-full"><Key className="h-4 w-4 mr-2" />Force Password Reset</Button>
+                {selectedUser?.withdrawal_password && (
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                    onClick={async () => {
+                      await supabase.from('profiles').update({ withdrawal_password: null }).eq('id', selectedUser.id);
+                      toast({ title: "Withdrawal Password Reset", description: "User can now set a new withdrawal password" });
+                      fetchData();
+                      setSelectedUser(null);
+                    }}
+                  >
+                    <Lock className="h-4 w-4 mr-2" />Reset Withdrawal Password
+                  </Button>
+                )}
               </div>
             </div>
           </DialogContent>
@@ -478,6 +519,13 @@ export default function Admin() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Transaction Detail Modal */}
+        <AdminTransactionDetailModal 
+          transaction={viewTx} 
+          open={!!viewTx} 
+          onOpenChange={() => setViewTx(null)} 
+        />
       </div>
     </DashboardLayout>
   );

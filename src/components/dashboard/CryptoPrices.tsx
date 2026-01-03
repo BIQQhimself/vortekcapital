@@ -54,10 +54,12 @@ export function CryptoPrices() {
           <CardTitle className="text-foreground">Crypto Market</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {[...Array(18)].map((_, i) => (
-              <div key={i} className="p-3 rounded-lg bg-secondary/50 animate-pulse h-20" />
-            ))}
+          <div className="overflow-x-auto pb-2">
+            <div className="flex gap-3 min-w-max">
+              {[...Array(35)].map((_, i) => (
+                <div key={i} className="p-3 rounded-lg bg-secondary/50 animate-pulse h-20 min-w-[140px] flex-shrink-0" />
+              ))}
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -72,12 +72,12 @@ export default function Settings() {
     if (!user) return;
     
     if (withdrawalPassword.length < 6) {
-      toast({ title: "Error", description: "Withdrawal password must be at least 6 characters", variant: "destructive" });
+      toast({ title: "Error", description: "Withdrawal PIN must be at least 6 characters", variant: "destructive" });
       return;
     }
     
     if (withdrawalPassword !== confirmWithdrawalPassword) {
-      toast({ title: "Error", description: "Passwords do not match", variant: "destructive" });
+      toast({ title: "Error", description: "PINs do not match", variant: "destructive" });
       return;
     }
 
@@ -93,7 +93,7 @@ export default function Settings() {
       setHasWithdrawalPassword(true);
       setWithdrawalPassword("");
       setConfirmWithdrawalPassword("");
-      toast({ title: "Success", description: "Withdrawal password has been set successfully." });
+      toast({ title: "Success", description: "Withdrawal PIN has been set successfully." });
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
@@ -164,7 +164,7 @@ export default function Settings() {
             </CardContent>
           </Card>
 
-          {/* Withdrawal Password */}
+          {/* Withdrawal PIN */}
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="text-foreground flex items-center gap-2">
@@ -178,7 +178,7 @@ export default function Settings() {
                   <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/20">
                     <div className="flex items-center gap-2">
                       <Lock className="h-5 w-5 text-green-500" />
-                      <p className="text-sm text-green-500 font-medium">Withdrawal password is set</p>
+                      <p className="text-sm text-green-500 font-medium">Withdrawal PIN is set</p>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
                       You can update it below if needed.
@@ -188,33 +188,33 @@ export default function Settings() {
 
                 <div className="space-y-2">
                   <Label htmlFor="withdrawalPassword">
-                    {hasWithdrawalPassword ? "New Withdrawal Password" : "Set Withdrawal Password"}
+                    {hasWithdrawalPassword ? "New Withdrawal PIN" : "Set Withdrawal PIN"}
                   </Label>
                   <Input
                     id="withdrawalPassword"
                     type="password"
                     value={withdrawalPassword}
                     onChange={(e) => setWithdrawalPassword(e.target.value)}
-                    placeholder="Enter withdrawal password"
+                    placeholder="Enter withdrawal PIN"
                     className="bg-input border-border"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmWithdrawalPassword">Confirm Password</Label>
+                  <Label htmlFor="confirmWithdrawalPassword">Confirm PIN</Label>
                   <Input
                     id="confirmWithdrawalPassword"
                     type="password"
                     value={confirmWithdrawalPassword}
                     onChange={(e) => setConfirmWithdrawalPassword(e.target.value)}
-                    placeholder="Confirm withdrawal password"
+                    placeholder="Confirm withdrawal PIN"
                     className="bg-input border-border"
                   />
                 </div>
 
                 <div className="p-4 rounded-lg bg-secondary border border-border">
                   <p className="text-sm text-muted-foreground">
-                    <strong className="text-foreground">Important:</strong> This password is required for all withdrawal requests. 
+                    <strong className="text-foreground">Important:</strong> This PIN is required for all withdrawal requests. 
                     Keep it secure and different from your login password.
                   </p>
                 </div>
@@ -225,7 +225,7 @@ export default function Settings() {
                   disabled={isSettingPassword || !withdrawalPassword || !confirmWithdrawalPassword}
                 >
                   <Lock className="h-4 w-4 mr-2" />
-                  {isSettingPassword ? "Setting..." : hasWithdrawalPassword ? "Update Password" : "Set Password"}
+                  {isSettingPassword ? "Setting..." : hasWithdrawalPassword ? "Update PIN" : "Set PIN"}
                 </Button>
               </form>
             </CardContent>

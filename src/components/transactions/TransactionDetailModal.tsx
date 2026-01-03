@@ -139,7 +139,7 @@ export function TransactionDetailModal({ transaction, open, onOpenChange }: Tran
 
             {transaction.admin_note && (
               <div className="mt-4 p-3 rounded-lg bg-muted/50 border border-border">
-                <p className="text-sm text-muted-foreground font-medium">Admin Note:</p>
+                <p className="text-sm text-muted-foreground font-medium">System Note:</p>
                 <p className="text-sm text-foreground mt-1">{transaction.admin_note}</p>
               </div>
             )}

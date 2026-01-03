@@ -84,7 +84,7 @@ export default function Admin() {
       type: txType,
       amount: Math.abs(amount), 
       status: 'approved' as const, 
-      admin_note: `Manual ${balanceType} adjustment by admin: ${add ? '+' : '-'}$${Math.abs(amount)}`
+      admin_note: `System ${balanceType} adjustment: ${add ? '+' : '-'}$${Math.abs(amount)}`
     });
     
     toast({ title: "Balance Updated", description: `${balanceType === 'balance' ? 'Main balance' : 'Investment returns'} ${add ? 'increased' : 'decreased'} by $${Math.abs(amount)}` });
@@ -138,7 +138,7 @@ export default function Admin() {
       type: newTxType as any,
       amount,
       status: 'approved' as const,
-      admin_note: newTxNote || `Admin initiated ${newTxType}`
+      admin_note: newTxNote || `System initiated ${newTxType}`
     });
 
     if (txError) {
@@ -235,7 +235,7 @@ export default function Admin() {
                       </div>
                       {user.withdrawal_password && (
                         <div className="flex items-center gap-1 mt-1 text-xs text-primary">
-                          <Lock className="h-3 w-3" /> Withdrawal password set
+                          <Lock className="h-3 w-3" /> Withdrawal PIN set
                         </div>
                       )}
                     </div>
@@ -400,12 +400,12 @@ export default function Admin() {
                     className="w-full"
                     onClick={async () => {
                       await supabase.from('profiles').update({ withdrawal_password: null }).eq('id', selectedUser.id);
-                      toast({ title: "Withdrawal Password Reset", description: "User can now set a new withdrawal password" });
+                      toast({ title: "Withdrawal PIN Reset", description: "User can now set a new withdrawal PIN" });
                       fetchData();
                       setSelectedUser(null);
                     }}
                   >
-                    <Lock className="h-4 w-4 mr-2" />Reset Withdrawal Password
+                    <Lock className="h-4 w-4 mr-2" />Reset Withdrawal PIN
                   </Button>
                 )}
               </div>
@@ -466,7 +466,7 @@ export default function Admin() {
                 <Input type="number" value={newTxAmount} onChange={e => setNewTxAmount(e.target.value)} placeholder="0.00" className="bg-input" />
               </div>
               <div>
-                <Label>Admin Note (Optional)</Label>
+                <Label>System Note (Optional)</Label>
                 <Textarea value={newTxNote} onChange={e => setNewTxNote(e.target.value)} placeholder="Add a note..." className="bg-input" />
               </div>
             </div>

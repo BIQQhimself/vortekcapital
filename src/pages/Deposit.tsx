@@ -79,7 +79,7 @@ export default function Deposit() {
 
       if (txError) throw txError;
 
-      toast({ title: "Deposit Submitted!", description: "Your deposit is pending admin approval." });
+      toast({ title: "Deposit Submitted!", description: "Our system will automatically verify your deposit." });
       setShowChatbot(false);
       setAmount("");
       setNetwork("");
@@ -197,7 +197,7 @@ export default function Deposit() {
                 </li>
                 <li className="flex gap-3">
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">5</span>
-                  <span>Wait for admin approval (usually within 24 hours)</span>
+                  <span>Wait for system verification (usually within 24 hours)</span>
                 </li>
               </ol>
 

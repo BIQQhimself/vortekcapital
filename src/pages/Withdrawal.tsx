@@ -78,11 +78,11 @@ export default function Withdrawal() {
       return;
     }
 
-    // Check if user has withdrawal password set
+    // Check if user has withdrawal PIN set
     if (hasWithdrawalPassword === false) {
       toast({ 
-        title: "Withdrawal Password Required", 
-        description: "Please set up a withdrawal password in Settings first", 
+        title: "Withdrawal PIN Required", 
+        description: "Please set up a withdrawal PIN in Settings first", 
         variant: "destructive" 
       });
       navigate('/settings');
@@ -97,7 +97,7 @@ export default function Withdrawal() {
     // Verify withdrawal password
     const isValid = await verifyWithdrawalPassword();
     if (!isValid) {
-      toast({ title: "Error", description: "Incorrect withdrawal password", variant: "destructive" });
+      toast({ title: "Error", description: "Incorrect withdrawal PIN", variant: "destructive" });
       return;
     }
 
@@ -156,7 +156,7 @@ export default function Withdrawal() {
 
       await refreshProfile();
 
-      toast({ title: "Withdrawal Submitted!", description: "Your withdrawal is pending admin approval." });
+      toast({ title: "Withdrawal Submitted!", description: "Your withdrawal is pending system verification." });
       setAmount("");
       setNetwork("");
       setWalletAddress("");
@@ -187,15 +187,15 @@ export default function Withdrawal() {
             </CardHeader>
             <CardContent>
               <form onSubmit={initiateWithdrawal} className="space-y-6">
-                {/* Withdrawal Password Status */}
+                {/* Withdrawal PIN Status */}
                 {hasWithdrawalPassword === false && (
                   <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
                     <div className="flex items-center gap-2">
                       <Lock className="h-5 w-5 text-yellow-500" />
                       <div>
-                        <p className="text-sm text-yellow-500 font-medium">Withdrawal Password Required</p>
+                        <p className="text-sm text-yellow-500 font-medium">Withdrawal PIN Required</p>
                         <p className="text-xs text-muted-foreground">
-                          Please <button type="button" onClick={() => navigate('/settings')} className="text-primary underline">set up a withdrawal password</button> in Settings before withdrawing.
+                          Please <button type="button" onClick={() => navigate('/settings')} className="text-primary underline">set up a withdrawal PIN</button> in Settings before withdrawing.
                         </p>
                       </div>
                     </div>
@@ -307,27 +307,27 @@ export default function Withdrawal() {
           </Card>
         </div>
 
-        {/* Withdrawal Password Modal */}
+        {/* Withdrawal PIN Modal */}
         <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
           <DialogContent className="bg-card border-border">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Lock className="h-5 w-5 text-primary" />
-                Enter Withdrawal Password
+                Enter Withdrawal PIN
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Please enter your withdrawal password to confirm this transaction.
+                Please enter your withdrawal PIN to confirm this transaction.
               </p>
               <div className="space-y-2">
-                <Label htmlFor="withdrawalPassword">Withdrawal Password</Label>
+                <Label htmlFor="withdrawalPassword">Withdrawal PIN</Label>
                 <Input
                   id="withdrawalPassword"
                   type="password"
                   value={withdrawalPassword}
                   onChange={(e) => setWithdrawalPassword(e.target.value)}
-                  placeholder="Enter your withdrawal password"
+                  placeholder="Enter your withdrawal PIN"
                   className="bg-input border-border"
                 />
               </div>

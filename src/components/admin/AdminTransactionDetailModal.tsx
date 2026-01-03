@@ -182,10 +182,10 @@ export function AdminTransactionDetailModal({ transaction, open, onOpenChange }:
             </div>
           )}
 
-          {/* Admin Note */}
+          {/* System Note */}
           {transaction.admin_note && (
             <div className="p-4 rounded-lg bg-secondary border border-border">
-              <p className="text-sm font-medium text-foreground">Admin Note</p>
+              <p className="text-sm font-medium text-foreground">System Note</p>
               <p className="text-sm text-muted-foreground mt-1">{transaction.admin_note}</p>
             </div>
           )}

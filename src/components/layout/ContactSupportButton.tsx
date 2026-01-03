@@ -3,7 +3,7 @@ import { MessageCircle, X, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const WHATSAPP_NUMBER = "+17577139136";
+const WHATSAPP_NUMBER = "+17276439710";
 const EMAIL = "elementraproinvestment@gmail.com";
 
 export function ContactSupportButton() {
@@ -22,7 +22,7 @@ export function ContactSupportButton() {
       {/* Floating Button */}
       <Button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-50 rounded-full w-16 h-16 shadow-lg bg-gradient-to-br from-primary to-yellow-500 hover:from-primary/90 hover:to-yellow-400 transition-all duration-300 hover:scale-110"
+        className="fixed bottom-6 left-6 z-50 rounded-full w-16 h-16 shadow-lg bg-gradient-to-br from-primary to-yellow-500 hover:from-primary/90 hover:to-yellow-400 transition-all duration-300 hover:scale-110"
         size="icon"
       >
         {isOpen ? (
@@ -41,7 +41,7 @@ export function ContactSupportButton() {
 
       {/* Contact Panel */}
       {isOpen && (
-        <Card className="fixed bottom-24 right-6 z-50 w-80 glass-card shadow-2xl animate-scale-in">
+        <Card className="fixed bottom-24 left-6 z-50 w-80 glass-card shadow-2xl animate-scale-in">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-yellow-500 flex items-center justify-center">

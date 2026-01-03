@@ -14,7 +14,10 @@ interface CryptoPrice {
 const CRYPTO_IDS = [
   "bitcoin", "ethereum", "tether", "binancecoin", "ripple", "cardano", 
   "solana", "polkadot", "dogecoin", "avalanche-2", "chainlink", "polygon",
-  "litecoin", "uniswap", "stellar", "cosmos", "monero", "tron"
+  "litecoin", "uniswap", "stellar", "cosmos", "monero", "tron",
+  "shiba-inu", "wrapped-bitcoin", "dai", "bitcoin-cash", "near", "aptos",
+  "internet-computer", "filecoin", "hedera-hashgraph", "vechain", "lido-dao",
+  "arbitrum", "optimism", "injective-protocol", "render-token", "the-graph"
 ];
 
 export function CryptoPrices() {
@@ -70,11 +73,12 @@ export function CryptoPrices() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="overflow-x-auto pb-2">
+          <div className="flex gap-3 min-w-max">
           {prices.map((crypto) => (
             <div
               key={crypto.id}
-              className="p-3 rounded-lg bg-secondary/50 border border-border hover:bg-secondary transition-colors"
+              className="p-3 rounded-lg bg-secondary/50 border border-border hover:bg-secondary transition-colors min-w-[140px] flex-shrink-0"
             >
               <div className="flex items-center gap-2 mb-2">
                 <img src={crypto.image} alt={crypto.name} className="w-5 h-5" />
@@ -106,6 +110,7 @@ export function CryptoPrices() {
               </div>
             </div>
           ))}
+          </div>
         </div>
       </CardContent>
     </Card>

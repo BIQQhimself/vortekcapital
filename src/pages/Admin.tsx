@@ -18,7 +18,7 @@ import { format } from "date-fns";
 import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
 import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
 
-type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'investment_return' | 'referral_bonus' | 'refund';
+type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAuth();
@@ -48,7 +48,6 @@ export default function Admin() {
   
   // Transaction detail modal
   const [viewTx, setViewTx] = useState<any>(null);
-  const [isProcessingReturns, setIsProcessingReturns] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAdmin) {
@@ -154,7 +153,7 @@ export default function Admin() {
       await supabase.from('profiles').update({ balance: (profile?.balance || 0) + amount }).eq('id', newTxUserId);
     } else if (newTxType === 'withdrawal' || newTxType === 'investment') {
       await supabase.from('profiles').update({ balance: Math.max(0, (profile?.balance || 0) - amount) }).eq('id', newTxUserId);
-    } else if (newTxType === 'investment_return') {
+    } else if (newTxType === 'return') {
       await supabase.from('profiles').update({ investment_returns: (profile?.investment_returns || 0) + amount }).eq('id', newTxUserId);
     }
 
@@ -338,14 +337,14 @@ export default function Admin() {
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
                         tx.type === 'deposit' ? 'bg-green-500/20' :
                         tx.type === 'withdrawal' ? 'bg-red-500/20' :
-                        tx.type === 'investment_return' ? 'bg-primary/20' :
+                        tx.type === 'return' ? 'bg-primary/20' :
                         'bg-muted'
                       }`}>
                         {tx.type === 'deposit' && <ArrowDownCircle className="h-5 w-5 text-green-500" />}
                         {tx.type === 'withdrawal' && <ArrowUpCircle className="h-5 w-5 text-red-500" />}
-                        {tx.type === 'investment_return' && <TrendingUp className="h-5 w-5 text-primary" />}
+                        {tx.type === 'return' && <TrendingUp className="h-5 w-5 text-primary" />}
                         {tx.type === 'investment' && <TrendingUp className="h-5 w-5 text-blue-500" />}
-                        {(tx.type === 'referral_bonus' || tx.type === 'refund') && <DollarSign className="h-5 w-5 text-green-500" />}
+                        {(tx.type === 'referral_bonus' || tx.type === 'refund' || tx.type === 'referral_commission') && <DollarSign className="h-5 w-5 text-green-500" />}
                       </div>
                       <div>
                         <p className="font-medium text-foreground capitalize">{tx.type.replace('_', ' ')}</p>
@@ -456,7 +455,7 @@ export default function Admin() {
                     <SelectItem value="deposit">Deposit</SelectItem>
                     <SelectItem value="withdrawal">Withdrawal</SelectItem>
                     <SelectItem value="investment">Investment</SelectItem>
-                    <SelectItem value="investment_return">Investment Return</SelectItem>
+                    <SelectItem value="return">Investment Return</SelectItem>
                     <SelectItem value="referral_bonus">Referral Bonus</SelectItem>
                     <SelectItem value="refund">Refund</SelectItem>
                   </SelectContent>

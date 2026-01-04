@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,15 +11,8 @@ import { Copy, Upload, CheckCircle, MessageCircle, X, Send } from "lucide-react"
 
 const WALLET_ADDRESS = "0xf10611c621Ecd32Ed5207f6f160cACe55C953692";
 
-const networks = [
-  { value: "bep20", label: "BNB Smart Chain (BEP20)" },
-  { value: "erc20", label: "Ethereum (ERC20)" },
-  { value: "trc20", label: "Tron (TRC20)" },
-];
-
 export default function Deposit() {
   const [amount, setAmount] = useState("");
-  const [network, setNetwork] = useState("");
   const [receipt, setReceipt] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -44,7 +36,7 @@ export default function Deposit() {
   };
 
   const handleSubmit = async () => {
-    if (!user || !amount || !network || !receipt) {
+    if (!user || !amount || !receipt) {
       toast({ title: "Error", description: "Please fill all fields and upload receipt", variant: "destructive" });
       return;
     }
@@ -72,17 +64,23 @@ export default function Deposit() {
           user_id: user.id,
           type: 'deposit',
           amount: parseFloat(amount),
-          network,
+          network: 'bep20',
           receipt_url: urlData.publicUrl,
           status: 'pending'
         });
 
       if (txError) throw txError;
 
-      toast({ title: "Deposit Submitted!", description: "Our system will automatically verify your deposit." });
+      // Log activity
+      await supabase.from('activity_logs').insert({
+        user_id: user.id,
+        action_type: 'deposit_request',
+        description: `Requested deposit of $${amount} via USDT BNB`
+      });
+
+      toast({ title: "Deposit Submitted!", description: "Our cutting-edge technology will process your deposit instantly." });
       setShowChatbot(false);
       setAmount("");
-      setNetwork("");
       setReceipt(null);
       setChatStep(0);
     } catch (error: any) {
@@ -125,23 +123,15 @@ export default function Deposit() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="network">Network</Label>
-                <Select value={network} onValueChange={setNetwork}>
-                  <SelectTrigger className="bg-input border-border">
-                    <SelectValue placeholder="Select network" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {networks.map((n) => (
-                      <SelectItem key={n.value} value={n.value}>{n.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Network Info - Auto Selected */}
+              <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                <p className="text-sm font-medium text-primary">Network: USDT BNB (BEP20)</p>
+                <p className="text-xs text-muted-foreground mt-1">All deposits are processed via BNB Smart Chain</p>
               </div>
 
               {/* Wallet Address */}
               <div className="space-y-2">
-                <Label>Deposit Address (BNB USDT)</Label>
+                <Label>Deposit Address (USDT BNB)</Label>
                 <div className="p-4 rounded-lg bg-secondary border border-border">
                   <div className="flex items-center justify-between gap-2">
                     <code className="text-sm text-primary break-all">{WALLET_ADDRESS}</code>
@@ -164,7 +154,7 @@ export default function Deposit() {
               <Button
                 className="w-full"
                 onClick={() => setShowChatbot(true)}
-                disabled={!amount || !network}
+                disabled={!amount}
               >
                 <Upload className="h-4 w-4 mr-2" />
                 Upload Receipt & Submit
@@ -185,11 +175,11 @@ export default function Deposit() {
                 </li>
                 <li className="flex gap-3">
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">2</span>
-                  <span>Select the network you'll use for transfer</span>
+                  <span>Our deposits are usually processed instantly by our cutting-edge technology</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">3</span>
-                  <span>Copy the wallet address and send USDT</span>
+                  <span>Copy the wallet address and send USDT via BNB Smart Chain</span>
                 </li>
                 <li className="flex gap-3">
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">4</span>
@@ -197,7 +187,7 @@ export default function Deposit() {
                 </li>
                 <li className="flex gap-3">
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">5</span>
-                  <span>Wait for system verification (usually within 24 hours)</span>
+                  <span>Our system will verify and credit your deposit automatically</span>
                 </li>
               </ol>
 
@@ -205,7 +195,7 @@ export default function Deposit() {
                 <p className="text-sm text-primary font-medium">Important Notes:</p>
                 <ul className="mt-2 text-xs text-muted-foreground space-y-1">
                   <li>• Minimum deposit: $50</li>
-                  <li>• Deposits are processed within 24 hours</li>
+                  <li>• Deposits are processed instantly by our cutting-edge technology</li>
                   <li>• Make sure to send the exact amount</li>
                   <li>• Contact support if you have any issues</li>
                 </ul>

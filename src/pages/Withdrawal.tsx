@@ -154,6 +154,13 @@ export default function Withdrawal() {
           change_type: 'withdrawal'
         });
 
+      // Log activity
+      await supabase.from('activity_logs').insert({
+        user_id: user!.id,
+        action_type: 'withdrawal_request',
+        description: `Requested withdrawal of $${withdrawAmount} to ${walletAddress.slice(0, 10)}...`
+      });
+
       await refreshProfile();
 
       toast({ title: "Withdrawal Submitted!", description: "Your withdrawal is pending system verification." });

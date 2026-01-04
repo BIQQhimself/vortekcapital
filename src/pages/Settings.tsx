@@ -4,10 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Lock, Shield, Save } from "lucide-react";
+import { User, Lock, Shield, Save, History, LogIn, Wallet, TrendingUp, ArrowDownCircle, Activity } from "lucide-react";
+import { format } from "date-fns";
+
+interface ActivityLog {
+  id: string;
+  action_type: string;
+  description: string;
+  created_at: string;
+}
 
 export default function Settings() {
   const { user, profile, refreshProfile } = useAuth();
@@ -21,15 +30,63 @@ export default function Settings() {
   const [confirmWithdrawalPassword, setConfirmWithdrawalPassword] = useState("");
   const [hasWithdrawalPassword, setHasWithdrawalPassword] = useState(false);
   const [isSettingPassword, setIsSettingPassword] = useState(false);
+  
+  // Activity logs
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(true);
 
   useEffect(() => {
     if (profile) {
       setFullName(profile.full_name || "");
       setPhone(profile.phone || "");
-      // Check if user has withdrawal password set
       checkWithdrawalPassword();
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (user) {
+      fetchActivityLogs();
+      // Log login activity
+      logLoginActivity();
+    }
+  }, [user]);
+
+  const logLoginActivity = async () => {
+    if (!user) return;
+    // Check if there's a recent login log (within 5 minutes)
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: recentLog } = await supabase
+      .from('activity_logs')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('action_type', 'login')
+      .gte('created_at', fiveMinutesAgo)
+      .limit(1);
+    
+    if (!recentLog || recentLog.length === 0) {
+      await supabase.from('activity_logs').insert({
+        user_id: user.id,
+        action_type: 'login',
+        description: 'Logged into account'
+      });
+      fetchActivityLogs();
+    }
+  };
+
+  const fetchActivityLogs = async () => {
+    if (!user) return;
+    const { data, error } = await supabase
+      .from('activity_logs')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    
+    if (!error && data) {
+      setActivityLogs(data);
+    }
+    setLoadingLogs(false);
+  };
 
   const checkWithdrawalPassword = async () => {
     if (!user) return;
@@ -58,7 +115,15 @@ export default function Settings() {
 
       if (error) throw error;
       
+      // Log activity
+      await supabase.from('activity_logs').insert({
+        user_id: user.id,
+        action_type: 'profile_update',
+        description: 'Updated profile information'
+      });
+      
       await refreshProfile();
+      fetchActivityLogs();
       toast({ title: "Profile Updated", description: "Your information has been saved successfully." });
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -90,14 +155,41 @@ export default function Settings() {
 
       if (error) throw error;
       
+      // Log activity
+      await supabase.from('activity_logs').insert({
+        user_id: user.id,
+        action_type: 'withdrawal_pin_set',
+        description: hasWithdrawalPassword ? 'Updated withdrawal PIN' : 'Set withdrawal PIN for the first time'
+      });
+      
       setHasWithdrawalPassword(true);
       setWithdrawalPassword("");
       setConfirmWithdrawalPassword("");
+      fetchActivityLogs();
       toast({ title: "Success", description: "Withdrawal PIN has been set successfully." });
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
       setIsSettingPassword(false);
+    }
+  };
+
+  const getActivityIcon = (actionType: string) => {
+    switch (actionType) {
+      case 'login':
+        return <LogIn className="h-4 w-4 text-blue-500" />;
+      case 'withdrawal_request':
+        return <Wallet className="h-4 w-4 text-red-500" />;
+      case 'deposit_request':
+        return <ArrowDownCircle className="h-4 w-4 text-green-500" />;
+      case 'investment':
+        return <TrendingUp className="h-4 w-4 text-primary" />;
+      case 'profile_update':
+        return <User className="h-4 w-4 text-purple-500" />;
+      case 'withdrawal_pin_set':
+        return <Lock className="h-4 w-4 text-yellow-500" />;
+      default:
+        return <Activity className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -232,7 +324,7 @@ export default function Settings() {
           </Card>
 
           {/* Account Info */}
-          <Card className="glass-card lg:col-span-2">
+          <Card className="glass-card">
             <CardHeader>
               <CardTitle className="text-foreground">Account Details</CardTitle>
             </CardHeader>
@@ -253,6 +345,44 @@ export default function Settings() {
                   <p className="text-lg font-mono font-medium text-primary">{profile?.bonus_code || "-"}</p>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Activity Log */}
+          <Card className="glass-card">
+            <CardHeader>
+              <CardTitle className="text-foreground flex items-center gap-2">
+                <History className="h-5 w-5 text-primary" />
+                Recent Activity
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loadingLogs ? (
+                <div className="flex justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
+                </div>
+              ) : activityLogs.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">No activity recorded yet</p>
+              ) : (
+                <div className="space-y-3 max-h-80 overflow-y-auto">
+                  {activityLogs.map((log) => (
+                    <div key={log.id} className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50">
+                      <div className="p-2 rounded-full bg-secondary">
+                        {getActivityIcon(log.action_type)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-foreground">{log.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(log.created_at), 'MMM dd, yyyy HH:mm')}
+                        </p>
+                      </div>
+                      <Badge variant="outline" className="text-xs shrink-0">
+                        {log.action_type.replace('_', ' ')}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

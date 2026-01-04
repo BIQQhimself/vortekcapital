@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { 
   Menu, 
@@ -20,6 +20,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { VortekLogo } from "./VortekLogo";
 
+// Create context for sidebar state
+export const SidebarContext = createContext<{ isOpen: boolean }>({ isOpen: false });
+
+export function useSidebar() {
+  return useContext(SidebarContext);
+}
+
 const userMenuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
   { title: "Deposit", url: "/deposit", icon: ArrowDownCircle },
@@ -32,13 +39,33 @@ const userMenuItems = [
 ];
 
 const adminMenuItems = [
-  { title: "Admin Panel", url: "/admin", icon: Shield },
+  { title: "System Panel", url: "/admin", icon: Shield },
 ];
+
+// Export the sidebar open state setter for use in other components
+let setSidebarOpenGlobal: ((open: boolean) => void) | null = null;
+
+export function getSidebarState() {
+  return setSidebarOpenGlobal;
+}
 
 export function AppSidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const { isAdmin, signOut, profile } = useAuth();
+
+  // Set global reference
+  useEffect(() => {
+    setSidebarOpenGlobal = setIsOpen;
+    return () => {
+      setSidebarOpenGlobal = null;
+    };
+  }, []);
+
+  // Broadcast sidebar state changes
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('sidebarStateChange', { detail: { isOpen } }));
+  }, [isOpen]);
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -48,7 +75,7 @@ export function AppSidebar() {
   };
 
   return (
-    <>
+    <SidebarContext.Provider value={{ isOpen }}>
       {/* Mobile Menu Button */}
       <Button
         variant="ghost"
@@ -123,7 +150,7 @@ export function AppSidebar() {
             {isAdmin && (
               <>
                 <div className="my-4 border-t border-sidebar-border" />
-                <p className="px-3 text-xs text-muted-foreground uppercase tracking-wider mb-2">Admin</p>
+                <p className="px-3 text-xs text-muted-foreground uppercase tracking-wider mb-2">System</p>
                 {adminMenuItems.map((item) => (
                   <Link
                     key={item.title}
@@ -157,6 +184,6 @@ export function AppSidebar() {
           </div>
         </div>
       </aside>
-    </>
+    </SidebarContext.Provider>
   );
 }

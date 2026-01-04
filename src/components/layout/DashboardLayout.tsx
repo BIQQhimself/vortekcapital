@@ -2,6 +2,7 @@ import { ReactNode, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppSidebar } from "./AppSidebar";
 import { ScrollingBanner } from "./ScrollingBanner";
+import { GlobalNotifications } from "./GlobalNotifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
 
@@ -44,6 +45,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {children}
         </div>
       </main>
+
+      {/* Global Notifications - Fake Transactions & Customer Support */}
+      <GlobalNotifications />
 
       {/* Password Reset Dialog */}
       {profile?.password_reset_required && <PasswordResetDialog />}

@@ -3,10 +3,14 @@ import { MessageCircle, X, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const WHATSAPP_NUMBER = "+17276439710";
+const WHATSAPP_NUMBER = "+19382806047";
 const EMAIL = "elementraproinvestment@gmail.com";
 
-export function ContactSupportButton() {
+interface ContactSupportButtonProps {
+  hidden?: boolean;
+}
+
+export function ContactSupportButton({ hidden = false }: ContactSupportButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleWhatsApp = () => {
@@ -16,6 +20,8 @@ export function ContactSupportButton() {
   const handleEmail = () => {
     window.open(`mailto:${EMAIL}`, '_blank');
   };
+
+  if (hidden) return null;
 
   return (
     <>

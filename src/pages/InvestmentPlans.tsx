@@ -114,6 +114,13 @@ export default function InvestmentPlans() {
           change_type: 'investment'
         });
 
+      // Log activity
+      await supabase.from('activity_logs').insert({
+        user_id: user.id,
+        action_type: 'investment',
+        description: `Invested $${amount} in ${selectedPlan.name} plan`
+      });
+
       await refreshProfile();
 
       toast({ title: "Investment Successful!", description: `You've invested $${amount} in ${selectedPlan.name}` });

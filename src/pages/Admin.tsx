@@ -44,7 +44,7 @@ export default function Admin() {
   // Trigger returns modal
   const [showReturnsModal, setShowReturnsModal] = useState(false);
   const [returnsUserId, setReturnsUserId] = useState("");
-  const [isProcessingReturns, setIsProcessingReturns] = useState(false);
+  const [processingReturns, setProcessingReturns] = useState(false);
   
   // Transaction detail modal
   const [viewTx, setViewTx] = useState<any>(null);
@@ -84,7 +84,7 @@ export default function Admin() {
       type: txType,
       amount: Math.abs(amount), 
       status: 'approved' as const, 
-      admin_note: `System ${balanceType} adjustment: ${add ? '+' : '-'}$${Math.abs(amount)}`
+      admin_note: `System ${balanceType} adjustment: ${add ? '+' : '-'}$${Math.abs(amount)} - Automatically approved by the system`
     });
     
     toast({ title: "Balance Updated", description: `${balanceType === 'balance' ? 'Main balance' : 'Investment returns'} ${add ? 'increased' : 'decreased'} by $${Math.abs(amount)}` });
@@ -105,16 +105,23 @@ export default function Admin() {
     if (!selectedTx) return;
     const status = approve ? 'approved' : 'rejected';
     
-    await supabase.from('transactions').update({ 
+    const updateData: any = { 
       status, 
-      rejection_reason: approve ? null : rejectionReason 
-    }).eq('id', selectedTx.id);
+      rejection_reason: approve ? null : rejectionReason,
+      admin_note: approve ? 'Automatically approved by the system' : `Rejected by the system: ${rejectionReason}`
+    };
+    
+    await supabase.from('transactions').update(updateData).eq('id', selectedTx.id);
 
+    // Handle deposit approval - add to balance
     if (selectedTx.type === 'deposit' && approve) {
       const { data: profile } = await supabase.from('profiles').select('balance').eq('id', selectedTx.user_id).single();
       await supabase.from('profiles').update({ balance: (profile?.balance || 0) + selectedTx.amount }).eq('id', selectedTx.user_id);
-    } else if (selectedTx.type === 'withdrawal' && !approve) {
-      const { data: profile } = await supabase.from('profiles').select('balance').eq('id', selectedTx.user_id).single();
+    }
+    
+    // Handle withdrawal rejection - refund the amount
+    if (selectedTx.type === 'withdrawal' && !approve) {
+      const { data: profile } = await supabase.from('profiles').select('balance, investment_returns').eq('id', selectedTx.user_id).single();
       await supabase.from('profiles').update({ balance: (profile?.balance || 0) + selectedTx.amount }).eq('id', selectedTx.user_id);
     }
 
@@ -138,7 +145,7 @@ export default function Admin() {
       type: newTxType as any,
       amount,
       status: 'approved' as const,
-      admin_note: newTxNote || `System initiated ${newTxType}`
+      admin_note: newTxNote ? `${newTxNote} - Automatically approved by the system` : `System initiated ${newTxType} - Automatically approved by the system`
     });
 
     if (txError) {
@@ -167,7 +174,7 @@ export default function Admin() {
   };
 
   const triggerDailyReturns = async () => {
-    setIsProcessingReturns(true);
+    setProcessingReturns(true);
     
     try {
       const response = await supabase.functions.invoke('process-daily-returns', {
@@ -188,7 +195,7 @@ export default function Admin() {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
     
-    setIsProcessingReturns(false);
+    setProcessingReturns(false);
   };
 
   if (loading) return <DashboardLayout><div className="flex justify-center py-12"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-primary"></div></div></DashboardLayout>;
@@ -197,7 +204,7 @@ export default function Admin() {
     <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Admin Panel</h1>
+          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">System Panel</h1>
           <div className="flex gap-2">
             <Button onClick={() => setShowNewTxModal(true)} className="gap-2">
               <Plus className="h-4 w-4" />
@@ -216,8 +223,8 @@ export default function Admin() {
         <Tabs defaultValue="users">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="deposits">Deposits</TabsTrigger>
-            <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
+            <TabsTrigger value="deposits">Pending Deposits</TabsTrigger>
+            <TabsTrigger value="withdrawals">Pending Withdrawals</TabsTrigger>
             <TabsTrigger value="all">All Transactions</TabsTrigger>
           </TabsList>
 
@@ -235,7 +242,7 @@ export default function Admin() {
                       </div>
                       {user.withdrawal_password && (
                         <div className="flex items-center gap-1 mt-1 text-xs text-primary">
-                          <Lock className="h-3 w-3" /> Withdrawal PIN set
+                          <Lock className="h-3 w-3" /> Withdrawal PIN: {user.withdrawal_password}
                         </div>
                       )}
                     </div>
@@ -262,7 +269,7 @@ export default function Admin() {
                       <p className="font-medium text-foreground">${tx.amount.toLocaleString()}</p>
                       <p className="text-sm text-muted-foreground">{tx.profiles?.full_name || tx.profiles?.email}</p>
                       <p className="text-xs text-muted-foreground">{format(new Date(tx.created_at), 'MMM dd, yyyy HH:mm')}</p>
-                      {tx.network && <p className="text-xs text-muted-foreground">Network: {tx.network}</p>}
+                      {tx.network && <p className="text-xs text-muted-foreground">Network: {tx.network.toUpperCase()}</p>}
                     </div>
                     {tx.receipt_url && (
                       <div className="flex-shrink-0">
@@ -329,7 +336,7 @@ export default function Admin() {
           </TabsContent>
 
           <TabsContent value="all" className="space-y-4">
-            {transactions.slice(0, 50).map(tx => (
+            {transactions.map(tx => (
               <Card key={tx.id} className="glass-card cursor-pointer hover:border-primary/50 transition-colors" onClick={() => setViewTx(tx)}>
                 <CardContent className="py-4">
                   <div className="flex items-center justify-between">
@@ -502,8 +509,8 @@ export default function Admin() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowReturnsModal(false)}>Cancel</Button>
-              <Button onClick={triggerDailyReturns} disabled={isProcessingReturns}>
-                {isProcessingReturns ? (
+              <Button onClick={triggerDailyReturns} disabled={processingReturns}>
+                {processingReturns ? (
                   <>
                     <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
                     Processing...

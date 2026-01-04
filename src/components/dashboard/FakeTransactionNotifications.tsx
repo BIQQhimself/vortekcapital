@@ -82,7 +82,11 @@ const getTypeLabel = (type: FakeTransaction['type']) => {
   }
 };
 
-export function FakeTransactionNotifications() {
+interface FakeTransactionNotificationsProps {
+  hidden?: boolean;
+}
+
+export function FakeTransactionNotifications({ hidden = false }: FakeTransactionNotificationsProps) {
   const [transactions, setTransactions] = useState<FakeTransaction[]>([]);
   const [visible, setVisible] = useState(true);
 
@@ -107,12 +111,12 @@ export function FakeTransactionNotifications() {
     return () => clearInterval(interval);
   }, []);
 
-  if (transactions.length === 0) return null;
+  if (transactions.length === 0 || hidden) return null;
 
   const latestTx = transactions[0];
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 max-w-sm">
+    <div className="fixed bottom-28 left-6 z-40 max-w-sm">
       <div
         className={cn(
           "p-4 rounded-lg glass-card border border-border shadow-lg transition-all duration-300",

@@ -7,7 +7,9 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Copy, Upload, CheckCircle, MessageCircle, X, Send } from "lucide-react";
+import { Copy, Upload, CheckCircle, MessageCircle, X, Send, Wallet } from "lucide-react";
+import { Web3WalletConnect } from "@/components/deposit/Web3WalletConnect";
+import { Separator } from "@/components/ui/separator";
 
 const WALLET_ADDRESS = "0xf10611c621Ecd32Ed5207f6f160cACe55C953692";
 
@@ -159,6 +161,25 @@ export default function Deposit() {
                 <Upload className="h-4 w-4 mr-2" />
                 Upload Receipt & Submit
               </Button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <Separator className="w-full" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">Or connect wallet</span>
+                </div>
+              </div>
+
+              {/* Web3 Wallet Connection */}
+              <Web3WalletConnect 
+                amount={amount} 
+                onSuccess={() => {
+                  setAmount("");
+                  setReceipt(null);
+                  setChatStep(0);
+                }} 
+              />
             </CardContent>
           </Card>
 

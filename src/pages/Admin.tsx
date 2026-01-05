@@ -50,9 +50,12 @@ export default function Admin() {
   const [viewTx, setViewTx] = useState<any>(null);
 
   useEffect(() => {
+    console.log('Admin check - isLoading:', isLoading, 'isAdmin:', isAdmin);
     if (!isLoading && !isAdmin) {
+      console.log('Not admin, redirecting to dashboard');
       navigate('/dashboard');
-    } else if (isAdmin) {
+    } else if (!isLoading && isAdmin) {
+      console.log('Admin confirmed, fetching data');
       fetchData();
     }
   }, [isAdmin, isLoading]);
@@ -99,32 +102,57 @@ export default function Admin() {
   }, [isAdmin]);
 
   const fetchData = async () => {
+    setLoading(true);
     try {
-      const [usersRes, txRes] = await Promise.all([
-        supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-        supabase.from('transactions').select('*, profiles!transactions_user_id_fkey(full_name, email)').order('created_at', { ascending: false }).limit(500)
-      ]);
+      console.log('Fetching admin data...');
       
+      // Fetch users
+      const usersRes = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
       console.log('Users fetched:', usersRes.data?.length, usersRes.error);
+      if (usersRes.data) setUsers(usersRes.data);
+      if (usersRes.error) console.error('Users fetch error:', usersRes.error);
+      
+      // Fetch transactions - try with join first
+      let txData: any[] = [];
+      const txRes = await supabase
+        .from('transactions')
+        .select('*, profiles!transactions_user_id_fkey(full_name, email)')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      
       console.log('Transactions fetched:', txRes.data?.length, txRes.error);
       
-      if (usersRes.data) setUsers(usersRes.data);
-      if (txRes.data) setTransactions(txRes.data);
-      if (txRes.error) {
-        console.error('Transaction fetch error:', txRes.error);
-        // Try without the join if there's an error
-        const fallbackTxRes = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(500);
-        if (fallbackTxRes.data) {
-          // Manually add profile info
-          const enrichedTx = await Promise.all(fallbackTxRes.data.map(async (tx) => {
-            const { data: profile } = await supabase.from('profiles').select('full_name, email').eq('id', tx.user_id).single();
+      if (txRes.data && !txRes.error) {
+        txData = txRes.data;
+      } else {
+        console.warn('Transactions join failed, trying fallback...');
+        // Fallback: fetch transactions without join
+        const fallbackRes = await supabase
+          .from('transactions')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(500);
+        
+        console.log('Fallback transactions:', fallbackRes.data?.length, fallbackRes.error);
+        
+        if (fallbackRes.data) {
+          // Enrich with profile data
+          txData = await Promise.all(fallbackRes.data.map(async (tx) => {
+            const { data: profile } = await supabase
+              .from('profiles')
+              .select('full_name, email')
+              .eq('id', tx.user_id)
+              .single();
             return { ...tx, profiles: profile };
           }));
-          setTransactions(enrichedTx);
         }
       }
+      
+      setTransactions(txData);
+      console.log('Final transactions count:', txData.length);
     } catch (error) {
       console.error('Fetch error:', error);
+      toast({ title: "Error", description: "Failed to load data. Please refresh.", variant: "destructive" });
     }
     setLoading(false);
   };
@@ -268,6 +296,9 @@ export default function Admin() {
         <div className="flex items-center justify-between">
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">System Panel</h1>
           <div className="flex gap-2">
+            <Button onClick={fetchData} variant="outline" size="icon" title="Refresh">
+              <RefreshCw className="h-4 w-4" />
+            </Button>
             <Button onClick={() => setShowNewTxModal(true)} className="gap-2">
               <Plus className="h-4 w-4" />
               New Transaction

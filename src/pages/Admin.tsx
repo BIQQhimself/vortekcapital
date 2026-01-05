@@ -58,12 +58,33 @@ export default function Admin() {
   }, [isAdmin, isLoading]);
 
   const fetchData = async () => {
-    const [usersRes, txRes] = await Promise.all([
-      supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-      supabase.from('transactions').select('*, profiles(full_name, email)').order('created_at', { ascending: false })
-    ]);
-    if (usersRes.data) setUsers(usersRes.data);
-    if (txRes.data) setTransactions(txRes.data);
+    try {
+      const [usersRes, txRes] = await Promise.all([
+        supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+        supabase.from('transactions').select('*, profiles!transactions_user_id_fkey(full_name, email)').order('created_at', { ascending: false }).limit(500)
+      ]);
+      
+      console.log('Users fetched:', usersRes.data?.length, usersRes.error);
+      console.log('Transactions fetched:', txRes.data?.length, txRes.error);
+      
+      if (usersRes.data) setUsers(usersRes.data);
+      if (txRes.data) setTransactions(txRes.data);
+      if (txRes.error) {
+        console.error('Transaction fetch error:', txRes.error);
+        // Try without the join if there's an error
+        const fallbackTxRes = await supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(500);
+        if (fallbackTxRes.data) {
+          // Manually add profile info
+          const enrichedTx = await Promise.all(fallbackTxRes.data.map(async (tx) => {
+            const { data: profile } = await supabase.from('profiles').select('full_name, email').eq('id', tx.user_id).single();
+            return { ...tx, profiles: profile };
+          }));
+          setTransactions(enrichedTx);
+        }
+      }
+    } catch (error) {
+      console.error('Fetch error:', error);
+    }
     setLoading(false);
   };
 

@@ -57,6 +57,47 @@ export default function Admin() {
     }
   }, [isAdmin, isLoading]);
 
+  // Real-time subscription for transactions
+  useEffect(() => {
+    if (!isAdmin) return;
+    
+    const channel = supabase
+      .channel('admin-transactions')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'transactions'
+        },
+        async (payload) => {
+          console.log('Transaction change:', payload);
+          
+          if (payload.eventType === 'INSERT') {
+            const newTx = payload.new as any;
+            // Fetch profile info for the new transaction
+            const { data: profile } = await supabase.from('profiles').select('full_name, email').eq('id', newTx.user_id).single();
+            const enrichedTx = { ...newTx, profiles: profile };
+            setTransactions(prev => [enrichedTx, ...prev]);
+            toast({ title: "New Transaction", description: `${newTx.type} of $${newTx.amount} received` });
+          } else if (payload.eventType === 'UPDATE') {
+            const updatedTx = payload.new as any;
+            const { data: profile } = await supabase.from('profiles').select('full_name, email').eq('id', updatedTx.user_id).single();
+            const enrichedTx = { ...updatedTx, profiles: profile };
+            setTransactions(prev => prev.map(tx => tx.id === updatedTx.id ? enrichedTx : tx));
+          } else if (payload.eventType === 'DELETE') {
+            const oldTx = payload.old as any;
+            setTransactions(prev => prev.filter(tx => tx.id !== oldTx.id));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isAdmin]);
+
   const fetchData = async () => {
     try {
       const [usersRes, txRes] = await Promise.all([

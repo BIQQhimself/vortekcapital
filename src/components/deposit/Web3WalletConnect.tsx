@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useConnect, useAccount, useDisconnect, useBalance, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi';
-import { parseUnits } from 'viem';
+import { useConnect, useAccount, useDisconnect, useBalance, useWriteContract, useWaitForTransactionReceipt, useReadContract, useSendTransaction } from 'wagmi';
+import { parseUnits, parseEther } from 'viem';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Wallet, X, CheckCircle, Loader2, ExternalLink, Check, AlertCircle } from 'lucide-react';
-import { USDT_CONTRACT, DEPOSIT_ADDRESS, ERC20_ABI, detectInstalledWallets, supportedWallets } from '@/config/web3';
+import { DEPOSIT_ADDRESS, ERC20_ABI, detectInstalledWallets, supportedWallets, SUPPORTED_TOKENS, TokenId } from '@/config/web3';
 
 interface Web3WalletConnectProps {
   amount: string;
@@ -18,6 +18,7 @@ interface Web3WalletConnectProps {
 export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [installedWallets, setInstalledWallets] = useState<string[]>([]);
+  const [selectedToken, setSelectedToken] = useState<TokenId>('usdt');
   const { toast } = useToast();
   const { user } = useAuth();
   
@@ -25,21 +26,34 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
   const { address, isConnected, connector } = useAccount();
   const { disconnect } = useDisconnect();
   const { data: bnbBalance } = useBalance({ address });
+
+  const currentToken = SUPPORTED_TOKENS.find(t => t.id === selectedToken)!;
   
-  // Read USDT balance
-  const { data: usdtBalance, isLoading: isLoadingBalance } = useReadContract({
-    address: USDT_CONTRACT,
+  // Read token balances for ERC20 tokens
+  const { data: usdtBalance } = useReadContract({
+    address: SUPPORTED_TOKENS.find(t => t.id === 'usdt')!.contract!,
     abi: ERC20_ABI,
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
   });
 
-  // Format USDT balance (18 decimals on BSC)
-  const formattedUsdtBalance = useMemo(() => {
-    if (!usdtBalance) return '0.00';
-    return (Number(usdtBalance) / 1e18).toFixed(2);
-  }, [usdtBalance]);
+  const { data: busdBalance } = useReadContract({
+    address: SUPPORTED_TOKENS.find(t => t.id === 'busd')!.contract!,
+    abi: ERC20_ABI,
+    functionName: 'balanceOf',
+    args: address ? [address] : undefined,
+  });
+
+  // Format balances
+  const tokenBalances = useMemo(() => ({
+    bnb: bnbBalance ? (Number(bnbBalance.value) / 1e18).toFixed(4) : '0.00',
+    usdt: usdtBalance ? (Number(usdtBalance) / 1e18).toFixed(2) : '0.00',
+    busd: busdBalance ? (Number(busdBalance) / 1e18).toFixed(2) : '0.00',
+  }), [bnbBalance, usdtBalance, busdBalance]);
+
+  const currentBalance = tokenBalances[selectedToken];
   
+  // For ERC20 transfers
   const { 
     data: txHash, 
     writeContract, 
@@ -48,8 +62,21 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
     reset: resetWrite
   } = useWriteContract();
 
+  // For native BNB transfers
+  const {
+    data: bnbTxHash,
+    sendTransaction,
+    isPending: isSendPending,
+    error: sendError,
+    reset: resetSend
+  } = useSendTransaction();
+
+  const activeTxHash = txHash || bnbTxHash;
+  const isPending = isWritePending || isSendPending;
+  const activeError = writeError || sendError;
+
   const { isLoading: isConfirming, isSuccess: isConfirmed } = useWaitForTransactionReceipt({
-    hash: txHash,
+    hash: activeTxHash,
   });
 
   // Detect installed wallets on mount
@@ -60,33 +87,35 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
 
   // Handle transaction confirmation
   useEffect(() => {
-    if (isConfirmed && txHash && user) {
-      recordTransaction(txHash);
+    if (isConfirmed && activeTxHash && user) {
+      recordTransaction(activeTxHash);
     }
-  }, [isConfirmed, txHash]);
+  }, [isConfirmed, activeTxHash]);
 
   // Show errors
   useEffect(() => {
-    if (writeError) {
+    if (activeError) {
       toast({ 
         title: 'Transaction Error', 
-        description: writeError.message.slice(0, 100), 
+        description: activeError.message.slice(0, 100), 
         variant: 'destructive' 
       });
     }
-  }, [writeError]);
+  }, [activeError]);
 
   const recordTransaction = async (hash: string) => {
     if (!user) return;
     
     try {
+      const network = currentToken.isNative ? 'bnb_native' : `${currentToken.id}_bep20`;
+      
       const { error } = await supabase
         .from('transactions')
         .insert({
           user_id: user.id,
           type: 'deposit',
           amount: parseFloat(amount),
-          network: 'usdt_bep20',
+          network,
           reference_id: hash,
           wallet_address: address,
           status: 'pending'
@@ -97,13 +126,13 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
       await supabase.from('activity_logs').insert({
         user_id: user.id,
         action_type: 'web3_deposit',
-        description: `Web3 USDT deposit of $${amount} via ${connector?.name || 'wallet'}`,
-        metadata: { tx_hash: hash, wallet_address: address, token: 'USDT' }
+        description: `Web3 ${currentToken.symbol} deposit of ${amount} via ${connector?.name || 'wallet'}`,
+        metadata: { tx_hash: hash, wallet_address: address, token: currentToken.symbol }
       });
 
       toast({ 
         title: 'Deposit Submitted!', 
-        description: 'Your USDT transaction is being processed.' 
+        description: `Your ${currentToken.symbol} transaction is being processed.` 
       });
       
       setIsOpen(false);
@@ -128,14 +157,23 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
     }
 
     resetWrite();
+    resetSend();
     
-    // Send USDT tokens to the deposit address
-    writeContract({
-      address: USDT_CONTRACT,
-      abi: ERC20_ABI,
-      functionName: 'transfer',
-      args: [DEPOSIT_ADDRESS, parseUnits(amount, 18)],
-    } as any);
+    if (currentToken.isNative) {
+      // Send native BNB
+      sendTransaction({
+        to: DEPOSIT_ADDRESS,
+        value: parseEther(amount),
+      });
+    } else {
+      // Send ERC20 tokens
+      writeContract({
+        address: currentToken.contract!,
+        abi: ERC20_ABI,
+        functionName: 'transfer',
+        args: [DEPOSIT_ADDRESS, parseUnits(amount, currentToken.decimals)],
+      } as any);
+    }
   };
 
   const getConnectorIcon = (connectorName: string) => {
@@ -151,11 +189,10 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
 
   const isWalletInstalled = (connectorName: string) => {
     const name = connectorName.toLowerCase();
-    if (name.includes('walletconnect')) return true; // Always available
+    if (name.includes('walletconnect')) return true;
     return installedWallets.some(w => name.includes(w));
   };
 
-  // Sort connectors: installed first, then WalletConnect
   const sortedConnectors = useMemo(() => {
     return [...connectors].sort((a, b) => {
       const aInstalled = isWalletInstalled(a.name);
@@ -168,6 +205,8 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
     });
   }, [connectors, installedWallets]);
 
+  const hasInsufficientBalance = parseFloat(currentBalance) < parseFloat(amount || '0');
+
   return (
     <>
       <Button
@@ -177,23 +216,21 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
         disabled={!amount || parseFloat(amount) <= 0}
       >
         <Wallet className="h-4 w-4 mr-2" />
-        Connect Web3 Wallet (USDT)
+        Connect Web3 Wallet
       </Button>
 
       {isOpen && (
         <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <Card className="w-full max-w-md glass-card">
+          <Card className="w-full max-w-md glass-card max-h-[90vh] overflow-y-auto">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-foreground flex items-center gap-2">
                 <Wallet className="h-5 w-5 text-primary" />
-                {isConnected ? 'Send USDT Deposit' : 'Connect Wallet'}
+                {isConnected ? 'Send Deposit' : 'Connect Wallet'}
               </CardTitle>
               <Button 
                 size="icon" 
                 variant="ghost" 
-                onClick={() => {
-                  setIsOpen(false);
-                }}
+                onClick={() => setIsOpen(false)}
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -202,7 +239,7 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
               {!isConnected ? (
                 <>
                   <p className="text-sm text-muted-foreground">
-                    Connect your wallet to deposit {amount} USDT directly
+                    Connect your wallet to deposit {amount} in crypto
                   </p>
                   
                   {installedWallets.length > 0 && (
@@ -264,29 +301,34 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
                     <p className="text-xs text-muted-foreground mt-1 font-mono">
                       {address?.slice(0, 6)}...{address?.slice(-4)}
                     </p>
-                    <div className="mt-2 space-y-1">
-                      {isLoadingBalance ? (
-                        <p className="text-xs text-muted-foreground">Loading balance...</p>
-                      ) : (
-                        <>
-                          <p className="text-xs text-muted-foreground">
-                            USDT Balance: <span className="text-primary font-medium">{formattedUsdtBalance} USDT</span>
-                          </p>
-                          {bnbBalance && (
-                            <p className="text-xs text-muted-foreground">
-                              BNB (for gas): {(Number(bnbBalance.value) / 1e18).toFixed(4)} BNB
-                            </p>
-                          )}
-                        </>
-                      )}
+                  </div>
+
+                  {/* Token Selection */}
+                  <div className="space-y-2">
+                    <Label>Select Token</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {SUPPORTED_TOKENS.map((token) => (
+                        <Button
+                          key={token.id}
+                          variant={selectedToken === token.id ? 'default' : 'outline'}
+                          className="flex flex-col h-auto py-3"
+                          onClick={() => setSelectedToken(token.id)}
+                        >
+                          <span className="text-xl">{token.icon}</span>
+                          <span className="text-xs font-medium">{token.symbol}</span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {tokenBalances[token.id]}
+                          </span>
+                        </Button>
+                      ))}
                     </div>
                   </div>
 
-                  {parseFloat(formattedUsdtBalance) < parseFloat(amount || '0') && (
+                  {hasInsufficientBalance && (
                     <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20">
                       <p className="text-xs text-destructive flex items-center gap-1">
                         <AlertCircle className="h-3 w-3" />
-                        Insufficient USDT balance
+                        Insufficient {currentToken.symbol} balance
                       </p>
                     </div>
                   )}
@@ -294,7 +336,7 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
                   <div className="space-y-2">
                     <Label>Amount to Send</Label>
                     <div className="p-3 rounded-lg bg-secondary border border-border">
-                      <p className="text-lg font-bold text-foreground">{amount} USDT</p>
+                      <p className="text-lg font-bold text-foreground">{amount} {currentToken.symbol}</p>
                     </div>
                   </div>
 
@@ -305,16 +347,24 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
                     </div>
                   </div>
 
-                  {txHash && (
+                  {!currentToken.isNative && (
+                    <div className="p-2 rounded-lg bg-muted/50">
+                      <p className="text-xs text-muted-foreground">
+                        BNB for gas: {tokenBalances.bnb} BNB
+                      </p>
+                    </div>
+                  )}
+
+                  {activeTxHash && (
                     <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                       <p className="text-xs text-muted-foreground">Transaction Hash:</p>
                       <a 
-                        href={`https://bscscan.com/tx/${txHash}`}
+                        href={`https://bscscan.com/tx/${activeTxHash}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs text-primary flex items-center gap-1 hover:underline"
                       >
-                        {txHash.slice(0, 10)}...{txHash.slice(-8)}
+                        {activeTxHash.slice(0, 10)}...{activeTxHash.slice(-8)}
                         <ExternalLink className="h-3 w-3" />
                       </a>
                     </div>
@@ -323,9 +373,9 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
                   <Button
                     className="w-full"
                     onClick={handleSendTransaction}
-                    disabled={isWritePending || isConfirming || parseFloat(formattedUsdtBalance) < parseFloat(amount || '0')}
+                    disabled={isPending || isConfirming || hasInsufficientBalance}
                   >
-                    {isWritePending ? (
+                    {isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Confirm in Wallet...
@@ -341,7 +391,7 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
                         Confirmed!
                       </>
                     ) : (
-                      'Send USDT'
+                      `Send ${currentToken.symbol}`
                     )}
                   </Button>
 

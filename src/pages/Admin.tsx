@@ -13,11 +13,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Wallet, Activity } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Wallet, Activity, MessageCircle } from "lucide-react";
 import { format } from "date-fns";
 import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
 import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
 import { AdminActivityLogs } from "@/components/admin/AdminActivityLogs";
+import { AdminChat } from "@/components/chat/AdminChat";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
 
@@ -315,12 +316,16 @@ export default function Admin() {
         <PlatformGrowthChart />
 
         <Tabs defaultValue="users">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="deposits">Pending Deposits</TabsTrigger>
             <TabsTrigger value="withdrawals">Pending Withdrawals</TabsTrigger>
             <TabsTrigger value="all">All Transactions</TabsTrigger>
             <TabsTrigger value="activity">Activity Logs</TabsTrigger>
+            <TabsTrigger value="chat" className="flex items-center gap-1">
+              <MessageCircle className="h-3 w-3" />
+              Chat
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-4">
@@ -470,6 +475,10 @@ export default function Admin() {
 
           <TabsContent value="activity">
             <AdminActivityLogs />
+          </TabsContent>
+
+          <TabsContent value="chat">
+            <AdminChat />
           </TabsContent>
         </Tabs>
 

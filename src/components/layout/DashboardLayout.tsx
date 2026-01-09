@@ -5,6 +5,7 @@ import { ScrollingBanner } from "./ScrollingBanner";
 import { GlobalNotifications } from "./GlobalNotifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
+import { UserChat } from "@/components/chat/UserChat";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -48,6 +49,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       {/* Global Notifications - Fake Transactions & Customer Support */}
       <GlobalNotifications />
+
+      {/* User Chat Button */}
+      <UserChat />
 
       {/* Password Reset Dialog */}
       {profile?.password_reset_required && <PasswordResetDialog />}

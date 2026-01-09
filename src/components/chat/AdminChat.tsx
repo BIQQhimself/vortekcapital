@@ -1,0 +1,357 @@
+import { useState, useEffect, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { MessageCircle, Send, Loader2, User, ArrowLeft } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface ChatMessage {
+  id: string;
+  sender_id: string;
+  receiver_id: string | null;
+  message: string;
+  is_from_admin: boolean;
+  is_read: boolean;
+  created_at: string;
+}
+
+interface UserConversation {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  last_message: string;
+  last_message_time: string;
+  unread_count: number;
+}
+
+export function AdminChat() {
+  const [conversations, setConversations] = useState<UserConversation[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserConversation | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  // Fetch all conversations (grouped by user)
+  const fetchConversations = async () => {
+    if (!user) return;
+    setIsLoading(true);
+
+    try {
+      // Get all messages not from admins
+      const { data: chatMessages, error: chatError } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .eq('is_from_admin', false)
+        .order('created_at', { ascending: false });
+
+      if (chatError) throw chatError;
+
+      // Group by sender and get user details
+      const userMap = new Map<string, { messages: ChatMessage[]; unread: number }>();
+      
+      chatMessages?.forEach(msg => {
+        const existing = userMap.get(msg.sender_id);
+        if (existing) {
+          existing.messages.push(msg);
+          if (!msg.is_read) existing.unread++;
+        } else {
+          userMap.set(msg.sender_id, { 
+            messages: [msg], 
+            unread: msg.is_read ? 0 : 1 
+          });
+        }
+      });
+
+      // Fetch user profiles
+      const userIds = Array.from(userMap.keys());
+      if (userIds.length === 0) {
+        setConversations([]);
+        setIsLoading(false);
+        return;
+      }
+
+      const { data: profiles, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, email, full_name')
+        .in('id', userIds);
+
+      if (profileError) throw profileError;
+
+      const convos: UserConversation[] = [];
+      userMap.forEach((value, key) => {
+        const profile = profiles?.find(p => p.id === key);
+        if (profile && value.messages.length > 0) {
+          convos.push({
+            user_id: key,
+            email: profile.email,
+            full_name: profile.full_name,
+            last_message: value.messages[0].message,
+            last_message_time: value.messages[0].created_at,
+            unread_count: value.unread,
+          });
+        }
+      });
+
+      // Sort by last message time
+      convos.sort((a, b) => 
+        new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime()
+      );
+
+      setConversations(convos);
+    } catch (error: any) {
+      console.error('Error fetching conversations:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Fetch messages for selected user
+  const fetchUserMessages = async (userId: string) => {
+    if (!user) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('chat_messages')
+        .select('*')
+        .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+      setMessages(data || []);
+
+      // Mark as read
+      await supabase
+        .from('chat_messages')
+        .update({ is_read: true })
+        .eq('sender_id', userId)
+        .eq('is_from_admin', false)
+        .eq('is_read', false);
+
+      // Update conversation unread count
+      setConversations(prev => 
+        prev.map(c => c.user_id === userId ? { ...c, unread_count: 0 } : c)
+      );
+    } catch (error: any) {
+      console.error('Error fetching messages:', error);
+    }
+  };
+
+  // Send message
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !selectedUser || !newMessage.trim()) return;
+
+    setIsSending(true);
+    try {
+      const { error } = await supabase
+        .from('chat_messages')
+        .insert({
+          sender_id: user.id,
+          receiver_id: selectedUser.user_id,
+          message: newMessage.trim(),
+          is_from_admin: true,
+        });
+
+      if (error) throw error;
+      setNewMessage('');
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: 'Failed to send message',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  // Subscribe to real-time messages
+  useEffect(() => {
+    if (!user) return;
+
+    fetchConversations();
+
+    const channel = supabase
+      .channel('admin-chat')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+        },
+        (payload) => {
+          const newMsg = payload.new as ChatMessage;
+          
+          // If viewing this user's conversation, add message
+          if (selectedUser && (newMsg.sender_id === selectedUser.user_id || newMsg.receiver_id === selectedUser.user_id)) {
+            setMessages(prev => [...prev, newMsg]);
+          }
+
+          // Update conversations list
+          if (!newMsg.is_from_admin) {
+            fetchConversations();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, selectedUser]);
+
+  // Fetch messages when user selected
+  useEffect(() => {
+    if (selectedUser) {
+      fetchUserMessages(selectedUser.user_id);
+    }
+  }, [selectedUser]);
+
+  // Auto-scroll
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const totalUnread = conversations.reduce((sum, c) => sum + c.unread_count, 0);
+
+  return (
+    <Card className="glass-card">
+      <CardHeader className="py-4">
+        <CardTitle className="flex items-center gap-2">
+          <MessageCircle className="h-5 w-5 text-primary" />
+          Support Chat
+          {totalUnread > 0 && (
+            <Badge variant="destructive">{totalUnread} new</Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {!selectedUser ? (
+          // Conversations List
+          <div className="space-y-2">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : conversations.length === 0 ? (
+              <div className="text-center text-muted-foreground py-8">
+                <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <p>No conversations yet</p>
+              </div>
+            ) : (
+              conversations.map((convo) => (
+                <button
+                  key={convo.user_id}
+                  onClick={() => setSelectedUser(convo)}
+                  className="w-full p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left flex items-start gap-3"
+                >
+                  <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-medium text-sm truncate">
+                        {convo.full_name || convo.email}
+                      </p>
+                      {convo.unread_count > 0 && (
+                        <Badge variant="destructive" className="text-xs">
+                          {convo.unread_count}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">{convo.email}</p>
+                    <p className="text-xs text-muted-foreground truncate mt-1">
+                      {convo.last_message}
+                    </p>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        ) : (
+          // Chat View
+          <div className="space-y-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSelectedUser(null);
+                setMessages([]);
+              }}
+              className="mb-2"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to conversations
+            </Button>
+
+            <div className="p-3 rounded-lg bg-muted/50">
+              <p className="font-medium text-sm">{selectedUser.full_name || 'User'}</p>
+              <p className="text-xs text-muted-foreground">{selectedUser.email}</p>
+            </div>
+
+            <ScrollArea className="h-64 border rounded-lg p-3" ref={scrollRef}>
+              {messages.length === 0 ? (
+                <div className="text-center text-muted-foreground py-8 text-sm">
+                  No messages yet
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex ${msg.is_from_admin ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[80%] rounded-lg px-3 py-2 ${
+                          msg.is_from_admin
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted text-foreground'
+                        }`}
+                      >
+                        <p className="text-sm break-words">{msg.message}</p>
+                        <p className="text-[10px] opacity-70 mt-1">
+                          {new Date(msg.created_at).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+
+            <form onSubmit={sendMessage} className="flex gap-2">
+              <Input
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Type your reply..."
+                className="flex-1"
+                disabled={isSending}
+              />
+              <Button type="submit" size="icon" disabled={isSending || !newMessage.trim()}>
+                {isSending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </form>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

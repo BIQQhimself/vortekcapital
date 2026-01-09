@@ -5,9 +5,43 @@ import { injected, walletConnect } from 'wagmi/connectors';
 // WalletConnect Project ID - You can get one at https://cloud.walletconnect.com
 const projectId = 'c4f79cc821aa6c9c7e0caaef0dbec1f6';
 
-// USDT BEP20 Contract on BSC
+// Token contracts on BSC
 export const USDT_CONTRACT = '0x55d398326f99059fF775485246999027B3197955' as `0x${string}`;
+export const BUSD_CONTRACT = '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56' as `0x${string}`;
 export const DEPOSIT_ADDRESS = '0xf10611c621Ecd32Ed5207f6f160cACe55C953692' as `0x${string}`;
+
+// Supported tokens configuration
+export const SUPPORTED_TOKENS = [
+  { 
+    id: 'bnb', 
+    name: 'BNB', 
+    symbol: 'BNB', 
+    decimals: 18, 
+    isNative: true, 
+    icon: '🟡',
+    contract: null 
+  },
+  { 
+    id: 'usdt', 
+    name: 'USDT', 
+    symbol: 'USDT', 
+    decimals: 18, 
+    isNative: false, 
+    icon: '💵',
+    contract: USDT_CONTRACT 
+  },
+  { 
+    id: 'busd', 
+    name: 'BUSD', 
+    symbol: 'BUSD', 
+    decimals: 18, 
+    isNative: false, 
+    icon: '💛',
+    contract: BUSD_CONTRACT 
+  },
+] as const;
+
+export type TokenId = typeof SUPPORTED_TOKENS[number]['id'];
 
 // ERC20 ABI for transfer
 export const ERC20_ABI = [

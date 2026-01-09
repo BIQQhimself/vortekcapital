@@ -13,10 +13,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Wallet } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Wallet, Activity } from "lucide-react";
 import { format } from "date-fns";
 import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
 import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
+import { AdminActivityLogs } from "@/components/admin/AdminActivityLogs";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
 
@@ -314,11 +315,12 @@ export default function Admin() {
         <PlatformGrowthChart />
 
         <Tabs defaultValue="users">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="deposits">Pending Deposits</TabsTrigger>
             <TabsTrigger value="withdrawals">Pending Withdrawals</TabsTrigger>
             <TabsTrigger value="all">All Transactions</TabsTrigger>
+            <TabsTrigger value="activity">Activity Logs</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-4">
@@ -464,6 +466,10 @@ export default function Admin() {
                 </CardContent>
               </Card>
             ))}
+          </TabsContent>
+
+          <TabsContent value="activity">
+            <AdminActivityLogs />
           </TabsContent>
         </Tabs>
 

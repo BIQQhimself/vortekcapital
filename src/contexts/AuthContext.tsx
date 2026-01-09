@@ -133,14 +133,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+    
+    // Log login activity on successful login
+    if (!error && data.user) {
+      try {
+        await supabase.from('activity_logs').insert({
+          user_id: data.user.id,
+          action_type: 'login',
+          description: `User logged in from ${navigator.userAgent.includes('Mobile') ? 'mobile' : 'desktop'} device`,
+          metadata: {
+            user_agent: navigator.userAgent,
+            platform: navigator.platform,
+            timestamp: new Date().toISOString()
+          }
+        });
+      } catch (logError) {
+        console.error('Failed to log login activity:', logError);
+      }
+    }
+    
     return { error };
   };
 
   const signOut = async () => {
+    // Log logout activity before signing out
+    if (user) {
+      try {
+        await supabase.from('activity_logs').insert({
+          user_id: user.id,
+          action_type: 'logout',
+          description: 'User logged out',
+          metadata: { timestamp: new Date().toISOString() }
+        });
+      } catch (logError) {
+        console.error('Failed to log logout activity:', logError);
+      }
+    }
+    
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

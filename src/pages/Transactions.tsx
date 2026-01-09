@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { TransactionDetailModal } from "@/components/transactions/TransactionDetailModal";
+import { Web3TransactionHistory } from "@/components/transactions/Web3TransactionHistory";
 import { format } from "date-fns";
 import { ArrowDownCircle, ArrowUpCircle, TrendingUp, Gift, RefreshCw, History } from "lucide-react";
 
@@ -140,6 +141,9 @@ export default function Transactions() {
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Transaction History</h1>
           <p className="text-muted-foreground mt-1">View all your transactions</p>
         </div>
+
+        {/* Web3 Wallet Deposits Section */}
+        <Web3TransactionHistory />
 
         <Card className="glass-card">
           <CardHeader>

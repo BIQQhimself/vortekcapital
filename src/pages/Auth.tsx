@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { VortekLogo } from "@/components/layout/VortekLogo";
+import vortekLogo from "@/assets/vortek-logo.jpeg";
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
@@ -92,11 +92,29 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen relative flex items-center justify-center p-4 overflow-hidden">
+      {/* Video Background */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover z-0"
+      >
+        <source src="/videos/intro-video.mp4" type="video/mp4" />
+      </video>
+      
+      {/* Overlay */}
+      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10" />
+
+      <div className="w-full max-w-md relative z-20">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
-            <VortekLogo size="large" />
+            <img 
+              src={vortekLogo} 
+              alt="Vortek Logo" 
+              className="w-16 h-16 rounded-xl object-cover shadow-lg shadow-primary/20"
+            />
             <div className="text-left">
               <h1 className="font-display font-black text-2xl text-foreground tracking-tight">VORTEK</h1>
               <p className="text-xs text-muted-foreground uppercase tracking-wider">Investment Inc</p>
@@ -104,12 +122,12 @@ export default function Auth() {
           </div>
           
           {/* Rebrand notice */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mt-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mt-2 backdrop-blur-sm">
             <span className="text-xs text-primary">⚡ Formerly ELEMENTRAPO</span>
           </div>
         </div>
 
-        <Card className="glass-card">
+        <Card className="glass-card backdrop-blur-md bg-card/90">
           <Tabs defaultValue="login">
             <CardHeader>
               <TabsList className="grid w-full grid-cols-2">

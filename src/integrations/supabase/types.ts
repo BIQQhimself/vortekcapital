@@ -104,6 +104,27 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_typing: {
+        Row: {
+          id: string
+          is_admin: boolean | null
+          last_typed: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          is_admin?: boolean | null
+          last_typed?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          is_admin?: boolean | null
+          last_typed?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       investment_plans: {
         Row: {
           created_at: string | null

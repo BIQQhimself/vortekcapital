@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { FakeTransactionNotifications } from "@/components/dashboard/FakeTransactionNotifications";
-import { ContactSupportButton } from "@/components/layout/ContactSupportButton";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function GlobalNotifications() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { isAdmin } = useAuth();
 
   useEffect(() => {
     const handleSidebarChange = (e: CustomEvent<{ isOpen: boolean }>) => {
@@ -16,10 +17,10 @@ export function GlobalNotifications() {
     };
   }, []);
 
+  // Don't show fake transactions to admin
+  if (isAdmin) return null;
+
   return (
-    <>
-      <FakeTransactionNotifications hidden={sidebarOpen} />
-      <ContactSupportButton hidden={sidebarOpen} />
-    </>
+    <FakeTransactionNotifications hidden={sidebarOpen} />
   );
 }

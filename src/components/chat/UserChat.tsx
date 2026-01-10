@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Send, X, Loader2 } from 'lucide-react';
+import { MessageCircle, Send, X, Loader2, Image, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface ChatMessage {
@@ -13,6 +13,7 @@ interface ChatMessage {
   sender_id: string;
   receiver_id: string | null;
   message: string;
+  image_url?: string | null;
   is_from_admin: boolean;
   is_read: boolean;
   created_at: string;
@@ -24,8 +25,10 @@ export function UserChat() {
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -67,6 +70,50 @@ export function UserChat() {
     setUnreadCount(0);
   };
 
+  // Upload image
+  const handleImageUpload = async (file: File) => {
+    if (!user) return;
+    
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('chat-attachments')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('chat-attachments')
+        .getPublicUrl(fileName);
+
+      // Send message with image
+      const { error } = await supabase
+        .from('chat_messages')
+        .insert({
+          sender_id: user.id,
+          receiver_id: null,
+          message: newMessage.trim() || 'Sent an image',
+          image_url: publicUrl,
+          is_from_admin: false,
+        });
+
+      if (error) throw error;
+      setNewMessage('');
+      toast({ title: 'Image sent', description: 'Your screenshot has been sent' });
+    } catch (error: any) {
+      toast({
+        title: 'Upload failed',
+        description: error.message || 'Failed to upload image',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   // Send message
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +125,7 @@ export function UserChat() {
         .from('chat_messages')
         .insert({
           sender_id: user.id,
-          receiver_id: null, // Admin will pick it up
+          receiver_id: null,
           message: newMessage.trim(),
           is_from_admin: false,
         });
@@ -114,7 +161,6 @@ export function UserChat() {
         (payload) => {
           if (payload.eventType === 'INSERT') {
             const newMsg = payload.new as ChatMessage;
-            // Only add if it's our message or sent to us
             if (newMsg.sender_id === user.id || newMsg.receiver_id === user.id) {
               setMessages(prev => [...prev, newMsg]);
               if (newMsg.is_from_admin && !isOpen) {
@@ -149,6 +195,21 @@ export function UserChat() {
 
   return (
     <>
+      {/* Hidden file input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            handleImageUpload(file);
+            e.target.value = '';
+          }
+        }}
+      />
+
       {/* Chat Button */}
       <Button
         className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg z-40"
@@ -201,6 +262,15 @@ export function UserChat() {
                               : 'bg-primary text-primary-foreground'
                           }`}
                         >
+                          {msg.image_url && (
+                            <a href={msg.image_url} target="_blank" rel="noopener noreferrer">
+                              <img 
+                                src={msg.image_url} 
+                                alt="Attachment" 
+                                className="max-w-full rounded-md mb-2 cursor-pointer hover:opacity-90 transition-opacity"
+                              />
+                            </a>
+                          )}
                           <p className="text-sm break-words">{msg.message}</p>
                           <p className="text-[10px] opacity-70 mt-1">
                             {new Date(msg.created_at).toLocaleTimeString([], { 
@@ -217,14 +287,27 @@ export function UserChat() {
               
               <form onSubmit={sendMessage} className="p-3 border-t border-border">
                 <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                  >
+                    {isUploading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Image className="h-4 w-4" />
+                    )}
+                  </Button>
                   <Input
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Type a message..."
                     className="flex-1"
-                    disabled={isSending}
+                    disabled={isSending || isUploading}
                   />
-                  <Button type="submit" size="icon" disabled={isSending || !newMessage.trim()}>
+                  <Button type="submit" size="icon" disabled={isSending || !newMessage.trim() || isUploading}>
                     {isSending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (

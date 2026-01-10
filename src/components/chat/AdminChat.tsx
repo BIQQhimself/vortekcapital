@@ -6,14 +6,16 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Send, Loader2, User, ArrowLeft } from 'lucide-react';
+import { MessageCircle, Send, Loader2, User, ArrowLeft, Bell, Image } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 interface ChatMessage {
   id: string;
   sender_id: string;
   receiver_id: string | null;
   message: string;
+  image_url?: string | null;
   is_from_admin: boolean;
   is_read: boolean;
   created_at: string;
@@ -35,9 +37,31 @@ export function AdminChat() {
   const [newMessage, setNewMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+  const { requestPermission, sendNotification } = usePushNotifications();
+
+  // Request notification permission
+  const enableNotifications = async () => {
+    const granted = await requestPermission();
+    setNotificationsEnabled(granted);
+    if (granted) {
+      toast({ title: 'Notifications enabled', description: 'You will receive alerts for new messages' });
+    } else {
+      toast({ title: 'Notifications blocked', description: 'Please enable notifications in browser settings', variant: 'destructive' });
+    }
+  };
+
+  // Check notification permission on mount
+  useEffect(() => {
+    if ('Notification' in window) {
+      setNotificationsEnabled(Notification.permission === 'granted');
+    }
+  }, []);
 
   // Fetch all conversations (grouped by user)
   const fetchConversations = async () => {
@@ -45,7 +69,6 @@ export function AdminChat() {
     setIsLoading(true);
 
     try {
-      // Get all messages not from admins
       const { data: chatMessages, error: chatError } = await supabase
         .from('chat_messages')
         .select('*')
@@ -54,7 +77,6 @@ export function AdminChat() {
 
       if (chatError) throw chatError;
 
-      // Group by sender and get user details
       const userMap = new Map<string, { messages: ChatMessage[]; unread: number }>();
       
       chatMessages?.forEach(msg => {
@@ -70,7 +92,6 @@ export function AdminChat() {
         }
       });
 
-      // Fetch user profiles
       const userIds = Array.from(userMap.keys());
       if (userIds.length === 0) {
         setConversations([]);
@@ -100,7 +121,6 @@ export function AdminChat() {
         }
       });
 
-      // Sort by last message time
       convos.sort((a, b) => 
         new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime()
       );
@@ -127,7 +147,6 @@ export function AdminChat() {
       if (error) throw error;
       setMessages(data || []);
 
-      // Mark as read
       await supabase
         .from('chat_messages')
         .update({ is_read: true })
@@ -135,12 +154,54 @@ export function AdminChat() {
         .eq('is_from_admin', false)
         .eq('is_read', false);
 
-      // Update conversation unread count
       setConversations(prev => 
         prev.map(c => c.user_id === userId ? { ...c, unread_count: 0 } : c)
       );
     } catch (error: any) {
       console.error('Error fetching messages:', error);
+    }
+  };
+
+  // Upload image
+  const handleImageUpload = async (file: File) => {
+    if (!user || !selectedUser) return;
+    
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('chat-attachments')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('chat-attachments')
+        .getPublicUrl(fileName);
+
+      const { error } = await supabase
+        .from('chat_messages')
+        .insert({
+          sender_id: user.id,
+          receiver_id: selectedUser.user_id,
+          message: newMessage.trim() || 'Sent an image',
+          image_url: publicUrl,
+          is_from_admin: true,
+        });
+
+      if (error) throw error;
+      setNewMessage('');
+      toast({ title: 'Image sent' });
+    } catch (error: any) {
+      toast({
+        title: 'Upload failed',
+        description: error.message || 'Failed to upload image',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -191,12 +252,19 @@ export function AdminChat() {
         (payload) => {
           const newMsg = payload.new as ChatMessage;
           
-          // If viewing this user's conversation, add message
           if (selectedUser && (newMsg.sender_id === selectedUser.user_id || newMsg.receiver_id === selectedUser.user_id)) {
             setMessages(prev => [...prev, newMsg]);
           }
 
-          // Update conversations list
+          // Push notification for new user messages
+          if (!newMsg.is_from_admin && notificationsEnabled) {
+            const senderConvo = conversations.find(c => c.user_id === newMsg.sender_id);
+            sendNotification('New Support Message', {
+              body: `${senderConvo?.full_name || senderConvo?.email || 'User'}: ${newMsg.message}`,
+              tag: 'chat-message',
+            });
+          }
+
           if (!newMsg.is_from_admin) {
             fetchConversations();
           }
@@ -207,16 +275,14 @@ export function AdminChat() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, selectedUser]);
+  }, [user, selectedUser, notificationsEnabled, conversations]);
 
-  // Fetch messages when user selected
   useEffect(() => {
     if (selectedUser) {
       fetchUserMessages(selectedUser.user_id);
     }
   }, [selectedUser]);
 
-  // Auto-scroll
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -226,132 +292,180 @@ export function AdminChat() {
   const totalUnread = conversations.reduce((sum, c) => sum + c.unread_count, 0);
 
   return (
-    <Card className="glass-card">
-      <CardHeader className="py-4">
-        <CardTitle className="flex items-center gap-2">
-          <MessageCircle className="h-5 w-5 text-primary" />
-          Support Chat
-          {totalUnread > 0 && (
-            <Badge variant="destructive">{totalUnread} new</Badge>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {!selectedUser ? (
-          // Conversations List
-          <div className="space-y-2">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : conversations.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
-                <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                <p>No conversations yet</p>
-              </div>
-            ) : (
-              conversations.map((convo) => (
-                <button
-                  key={convo.user_id}
-                  onClick={() => setSelectedUser(convo)}
-                  className="w-full p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left flex items-start gap-3"
-                >
-                  <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium text-sm truncate">
-                        {convo.full_name || convo.email}
-                      </p>
-                      {convo.unread_count > 0 && (
-                        <Badge variant="destructive" className="text-xs">
-                          {convo.unread_count}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate">{convo.email}</p>
-                    <p className="text-xs text-muted-foreground truncate mt-1">
-                      {convo.last_message}
-                    </p>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        ) : (
-          // Chat View
-          <div className="space-y-3">
+    <>
+      {/* Hidden file input */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            handleImageUpload(file);
+            e.target.value = '';
+          }
+        }}
+      />
+
+      <Card className="glass-card">
+        <CardHeader className="py-4">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <MessageCircle className="h-5 w-5 text-primary" />
+              Support Chat
+              {totalUnread > 0 && (
+                <Badge variant="destructive">{totalUnread} new</Badge>
+              )}
+            </CardTitle>
             <Button
-              variant="ghost"
+              variant={notificationsEnabled ? "secondary" : "outline"}
               size="sm"
-              onClick={() => {
-                setSelectedUser(null);
-                setMessages([]);
-              }}
-              className="mb-2"
+              onClick={enableNotifications}
+              className="gap-2"
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to conversations
+              <Bell className={`h-4 w-4 ${notificationsEnabled ? 'text-primary' : ''}`} />
+              {notificationsEnabled ? 'Notifications On' : 'Enable Notifications'}
             </Button>
-
-            <div className="p-3 rounded-lg bg-muted/50">
-              <p className="font-medium text-sm">{selectedUser.full_name || 'User'}</p>
-              <p className="text-xs text-muted-foreground">{selectedUser.email}</p>
-            </div>
-
-            <ScrollArea className="h-64 border rounded-lg p-3" ref={scrollRef}>
-              {messages.length === 0 ? (
-                <div className="text-center text-muted-foreground py-8 text-sm">
-                  No messages yet
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!selectedUser ? (
+            <div className="space-y-2">
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : conversations.length === 0 ? (
+                <div className="text-center text-muted-foreground py-8">
+                  <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                  <p>No conversations yet</p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {messages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`flex ${msg.is_from_admin ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[80%] rounded-lg px-3 py-2 ${
-                          msg.is_from_admin
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-foreground'
-                        }`}
-                      >
-                        <p className="text-sm break-words">{msg.message}</p>
-                        <p className="text-[10px] opacity-70 mt-1">
-                          {new Date(msg.created_at).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </p>
-                      </div>
+                conversations.map((convo) => (
+                  <button
+                    key={convo.user_id}
+                    onClick={() => setSelectedUser(convo)}
+                    className="w-full p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left flex items-start gap-3"
+                  >
+                    <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                      <User className="h-5 w-5 text-primary" />
                     </div>
-                  ))}
-                </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium text-sm truncate">
+                          {convo.full_name || convo.email}
+                        </p>
+                        {convo.unread_count > 0 && (
+                          <Badge variant="destructive" className="text-xs">
+                            {convo.unread_count}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{convo.email}</p>
+                      <p className="text-xs text-muted-foreground truncate mt-1">
+                        {convo.last_message}
+                      </p>
+                    </div>
+                  </button>
+                ))
               )}
-            </ScrollArea>
-
-            <form onSubmit={sendMessage} className="flex gap-2">
-              <Input
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type your reply..."
-                className="flex-1"
-                disabled={isSending}
-              />
-              <Button type="submit" size="icon" disabled={isSending || !newMessage.trim()}>
-                {isSending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedUser(null);
+                  setMessages([]);
+                }}
+                className="mb-2"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to conversations
               </Button>
-            </form>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+
+              <div className="p-3 rounded-lg bg-muted/50">
+                <p className="font-medium text-sm">{selectedUser.full_name || 'User'}</p>
+                <p className="text-xs text-muted-foreground">{selectedUser.email}</p>
+              </div>
+
+              <ScrollArea className="h-64 border rounded-lg p-3" ref={scrollRef}>
+                {messages.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-8 text-sm">
+                    No messages yet
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex ${msg.is_from_admin ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-[80%] rounded-lg px-3 py-2 ${
+                            msg.is_from_admin
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted text-foreground'
+                          }`}
+                        >
+                          {msg.image_url && (
+                            <a href={msg.image_url} target="_blank" rel="noopener noreferrer">
+                              <img 
+                                src={msg.image_url} 
+                                alt="Attachment" 
+                                className="max-w-full rounded-md mb-2 cursor-pointer hover:opacity-90 transition-opacity"
+                              />
+                            </a>
+                          )}
+                          <p className="text-sm break-words">{msg.message}</p>
+                          <p className="text-[10px] opacity-70 mt-1">
+                            {new Date(msg.created_at).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+
+              <form onSubmit={sendMessage} className="flex gap-2">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                >
+                  {isUploading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Image className="h-4 w-4" />
+                  )}
+                </Button>
+                <Input
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  placeholder="Type your reply..."
+                  className="flex-1"
+                  disabled={isSending || isUploading}
+                />
+                <Button type="submit" size="icon" disabled={isSending || !newMessage.trim() || isUploading}>
+                  {isSending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              </form>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </>
   );
 }

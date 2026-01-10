@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { MessageCircle, Send, Loader2, User, ArrowLeft, Bell, Image } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useTypingIndicator } from '@/hooks/useTypingIndicator';
 
 interface ChatMessage {
   id: string;
@@ -44,6 +45,7 @@ export function AdminChat() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { requestPermission, sendNotification } = usePushNotifications();
+  const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, true, selectedUser?.user_id);
 
   // Request notification permission
   const enableNotifications = async () => {
@@ -63,30 +65,32 @@ export function AdminChat() {
     }
   }, []);
 
-  // Fetch all conversations (grouped by user)
+  // Fetch all conversations (grouped by user) - optimized
   const fetchConversations = async () => {
     if (!user) return;
     setIsLoading(true);
 
     try {
+      // Fetch only recent messages with a limit
       const { data: chatMessages, error: chatError } = await supabase
         .from('chat_messages')
-        .select('*')
+        .select('id, sender_id, message, is_read, created_at')
         .eq('is_from_admin', false)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(200);
 
       if (chatError) throw chatError;
 
-      const userMap = new Map<string, { messages: ChatMessage[]; unread: number }>();
+      const userMap = new Map<string, { lastMessage: string; lastTime: string; unread: number }>();
       
       chatMessages?.forEach(msg => {
         const existing = userMap.get(msg.sender_id);
         if (existing) {
-          existing.messages.push(msg);
           if (!msg.is_read) existing.unread++;
         } else {
           userMap.set(msg.sender_id, { 
-            messages: [msg], 
+            lastMessage: msg.message,
+            lastTime: msg.created_at,
             unread: msg.is_read ? 0 : 1 
           });
         }
@@ -109,13 +113,13 @@ export function AdminChat() {
       const convos: UserConversation[] = [];
       userMap.forEach((value, key) => {
         const profile = profiles?.find(p => p.id === key);
-        if (profile && value.messages.length > 0) {
+        if (profile) {
           convos.push({
             user_id: key,
             email: profile.email,
             full_name: profile.full_name,
-            last_message: value.messages[0].message,
-            last_message_time: value.messages[0].created_at,
+            last_message: value.lastMessage,
+            last_message_time: value.lastTime,
             unread_count: value.unread,
           });
         }
@@ -133,30 +137,33 @@ export function AdminChat() {
     }
   };
 
-  // Fetch messages for selected user
+  // Fetch messages for selected user - optimized
   const fetchUserMessages = async (userId: string) => {
     if (!user) return;
 
     try {
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('*')
+        .select('id, sender_id, receiver_id, message, image_url, is_from_admin, is_read, created_at')
         .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: false })
+        .limit(100);
 
       if (error) throw error;
-      setMessages(data || []);
+      setMessages((data || []).reverse());
 
-      await supabase
+      // Mark as read in background
+      supabase
         .from('chat_messages')
         .update({ is_read: true })
         .eq('sender_id', userId)
         .eq('is_from_admin', false)
-        .eq('is_read', false);
-
-      setConversations(prev => 
-        prev.map(c => c.user_id === userId ? { ...c, unread_count: 0 } : c)
-      );
+        .eq('is_read', false)
+        .then(() => {
+          setConversations(prev => 
+            prev.map(c => c.user_id === userId ? { ...c, unread_count: 0 } : c)
+          );
+        });
     } catch (error: any) {
       console.error('Error fetching messages:', error);
     }
@@ -431,6 +438,20 @@ export function AdminChat() {
                     ))}
                   </div>
                 )}
+                
+                {/* Typing indicator */}
+                {isOtherTyping && (
+                  <div className="flex justify-start mt-2">
+                    <div className="bg-muted rounded-lg px-3 py-2 flex items-center gap-1">
+                      <span className="flex gap-1">
+                        <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </span>
+                      <span className="text-xs text-muted-foreground ml-1">User is typing...</span>
+                    </div>
+                  </div>
+                )}
               </ScrollArea>
 
               <form onSubmit={sendMessage} className="flex gap-2">
@@ -449,7 +470,10 @@ export function AdminChat() {
                 </Button>
                 <Input
                   value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
+                  onChange={(e) => {
+                    setNewMessage(e.target.value);
+                    updateTypingStatus();
+                  }}
                   placeholder="Type your reply..."
                   className="flex-1"
                   disabled={isSending || isUploading}

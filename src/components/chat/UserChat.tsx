@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Send, X, Loader2, Image, Paperclip } from 'lucide-react';
+import { MessageCircle, Send, X, Loader2, Image } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useTypingIndicator } from '@/hooks/useTypingIndicator';
 
 interface ChatMessage {
   id: string;
@@ -31,8 +32,9 @@ export function UserChat() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, false);
 
-  // Fetch messages
+  // Fetch messages - optimized with limit
   const fetchMessages = async () => {
     if (!user) return;
     setIsLoading(true);
@@ -40,15 +42,17 @@ export function UserChat() {
     try {
       const { data, error } = await supabase
         .from('chat_messages')
-        .select('*')
+        .select('id, sender_id, receiver_id, message, image_url, is_from_admin, is_read, created_at')
         .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: false })
+        .limit(50);
 
       if (error) throw error;
-      setMessages(data || []);
+      const sortedData = (data || []).reverse();
+      setMessages(sortedData);
 
       // Count unread messages from admin
-      const unread = (data || []).filter(m => m.is_from_admin && !m.is_read).length;
+      const unread = sortedData.filter(m => m.is_from_admin && !m.is_read).length;
       setUnreadCount(unread);
     } catch (error: any) {
       console.error('Error fetching messages:', error);
@@ -283,6 +287,20 @@ export function UserChat() {
                     ))}
                   </div>
                 )}
+                
+                {/* Typing indicator */}
+                {isOtherTyping && (
+                  <div className="flex justify-start mt-2">
+                    <div className="bg-muted rounded-lg px-3 py-2 flex items-center gap-1">
+                      <span className="flex gap-1">
+                        <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </span>
+                      <span className="text-xs text-muted-foreground ml-1">Admin is typing...</span>
+                    </div>
+                  </div>
+                )}
               </ScrollArea>
               
               <form onSubmit={sendMessage} className="p-3 border-t border-border">
@@ -302,7 +320,10 @@ export function UserChat() {
                   </Button>
                   <Input
                     value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
+                    onChange={(e) => {
+                      setNewMessage(e.target.value);
+                      updateTypingStatus();
+                    }}
                     placeholder="Type a message..."
                     className="flex-1"
                     disabled={isSending || isUploading}

@@ -3,13 +3,15 @@ import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { CryptoPrices } from "@/components/dashboard/CryptoPrices";
 import { useAuth } from "@/contexts/AuthContext";
+import { VideoBackground } from "@/components/layout/VideoBackground";
 
 export default function Dashboard() {
   const { profile } = useAuth();
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <VideoBackground />
+      <div className="space-y-6 relative z-10">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">
             Welcome back, {profile?.full_name?.split(' ')[0] || 'Investor'}

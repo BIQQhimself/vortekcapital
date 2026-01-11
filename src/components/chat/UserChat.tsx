@@ -329,12 +329,30 @@ export function UserChat() {
                             </a>
                           )}
                           <p className="text-sm break-words">{highlightText(msg.message)}</p>
-                          <p className="text-[10px] opacity-70 mt-1">
-                            {new Date(msg.created_at).toLocaleTimeString([], { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            })}
-                          </p>
+                          <div className="flex items-center gap-1 mt-1">
+                            <p className="text-[10px] opacity-70">
+                              {new Date(msg.created_at).toLocaleTimeString([], { 
+                                hour: '2-digit', 
+                                minute: '2-digit' 
+                              })}
+                            </p>
+                            {!msg.is_from_admin && (
+                              msg.is_read ? (
+                                <span className="text-[10px] text-blue-400 flex items-center gap-0.5">
+                                  <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M12.354 4.354a.5.5 0 0 0-.708-.708L5 10.293 1.854 7.146a.5.5 0 1 0-.708.708l3.5 3.5a.5.5 0 0 0 .708 0l7-7zm-4.208 7-.896-.897.707-.707.543.543 6.646-6.647a.5.5 0 0 1 .708.708l-7 7a.5.5 0 0 1-.708 0z"/>
+                                    <path d="m5.354 7.146.896.897-.707.707-.897-.896a.5.5 0 1 1 .708-.708z"/>
+                                  </svg>
+                                </span>
+                              ) : (
+                                <span className="text-[10px] opacity-70 flex items-center gap-0.5">
+                                  <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                                  </svg>
+                                </span>
+                              )
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}

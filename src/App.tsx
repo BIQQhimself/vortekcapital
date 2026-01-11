@@ -15,6 +15,7 @@ import Transactions from "./pages/Transactions";
 import InvestmentPlans from "./pages/InvestmentPlans";
 import ActiveInvestments from "./pages/ActiveInvestments";
 import Admin from "./pages/Admin";
+import AdminChatPage from "./pages/AdminChat";
 import Settings from "./pages/Settings";
 import Referrals from "./pages/Referrals";
 import NotFound from "./pages/NotFound";
@@ -41,6 +42,7 @@ const App = () => (
               <Route path="/settings" element={<Settings />} />
               <Route path="/referrals" element={<Referrals />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/chat" element={<AdminChatPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AuthProvider>

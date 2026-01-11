@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Copy, Upload, CheckCircle, MessageCircle, X, Send, Wallet } from "lucide-react";
 import { Web3WalletConnect } from "@/components/deposit/Web3WalletConnect";
 import { Separator } from "@/components/ui/separator";
+import { VideoBackground } from "@/components/layout/VideoBackground";
 
 const WALLET_ADDRESS = "0xf10611c621Ecd32Ed5207f6f160cACe55C953692";
 
@@ -100,7 +101,8 @@ export default function Deposit() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <VideoBackground />
+      <div className="space-y-6 relative z-10">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Deposit Funds</h1>
           <p className="text-muted-foreground mt-1">Add funds to your investment account</p>

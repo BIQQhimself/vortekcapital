@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { TrendingUp, Clock, DollarSign, Percent } from "lucide-react";
+import { VideoBackground } from "@/components/layout/VideoBackground";
 
 interface Plan {
   id: string;
@@ -156,7 +157,8 @@ export default function InvestmentPlans() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <VideoBackground />
+      <div className="space-y-6 relative z-10">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Investment Plans</h1>
           <p className="text-muted-foreground mt-1">Choose a plan that suits your investment goals</p>

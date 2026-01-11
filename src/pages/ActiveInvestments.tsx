@@ -13,6 +13,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { VideoBackground } from "@/components/layout/VideoBackground";
 
 interface Investment {
   id: string;
@@ -111,7 +112,8 @@ export default function ActiveInvestments() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <VideoBackground />
+      <div className="space-y-6 relative z-10">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Active Investments</h1>
           <p className="text-muted-foreground mt-1">Track your investment progress and earnings</p>

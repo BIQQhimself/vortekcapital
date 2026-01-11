@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Wallet, AlertTriangle, Lock, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { VideoBackground } from "@/components/layout/VideoBackground";
 
 const networks = [
   { value: "bep20", label: "BNB Smart Chain (BEP20)" },
@@ -177,7 +178,8 @@ export default function Withdrawal() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <VideoBackground />
+      <div className="space-y-6 relative z-10">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Withdraw Funds</h1>
           <p className="text-muted-foreground mt-1">Withdraw your earnings to your wallet</p>

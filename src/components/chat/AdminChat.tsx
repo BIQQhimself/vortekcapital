@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,7 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Send, Loader2, User, ArrowLeft, Bell, Image } from 'lucide-react';
+import { MessageCircle, Send, Loader2, User, ArrowLeft, Bell, Image, Search, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useTypingIndicator } from '@/hooks/useTypingIndicator';
@@ -40,12 +40,31 @@ export function AdminChat() {
   const [isSending, setIsSending] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const { requestPermission, sendNotification } = usePushNotifications();
   const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, true, selectedUser?.user_id);
+
+  // Filter conversations or messages based on search query
+  const filteredConversations = useMemo(() => {
+    if (!searchQuery.trim()) return conversations;
+    const query = searchQuery.toLowerCase();
+    return conversations.filter(c => 
+      c.email.toLowerCase().includes(query) ||
+      (c.full_name && c.full_name.toLowerCase().includes(query)) ||
+      c.last_message.toLowerCase().includes(query)
+    );
+  }, [conversations, searchQuery]);
+
+  const filteredMessages = useMemo(() => {
+    if (!searchQuery.trim()) return messages;
+    const query = searchQuery.toLowerCase();
+    return messages.filter(msg => msg.message.toLowerCase().includes(query));
+  }, [messages, searchQuery]);
 
   // Request notification permission
   const enableNotifications = async () => {
@@ -325,16 +344,47 @@ export function AdminChat() {
                 <Badge variant="destructive">{totalUnread} new</Badge>
               )}
             </CardTitle>
-            <Button
-              variant={notificationsEnabled ? "secondary" : "outline"}
-              size="sm"
-              onClick={enableNotifications}
-              className="gap-2"
-            >
-              <Bell className={`h-4 w-4 ${notificationsEnabled ? 'text-primary' : ''}`} />
-              {notificationsEnabled ? 'Notifications On' : 'Enable Notifications'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={showSearch ? "secondary" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setShowSearch(!showSearch);
+                  if (showSearch) setSearchQuery('');
+                }}
+              >
+                {showSearch ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+              </Button>
+              <Button
+                variant={notificationsEnabled ? "secondary" : "outline"}
+                size="sm"
+                onClick={enableNotifications}
+                className="gap-2"
+              >
+                <Bell className={`h-4 w-4 ${notificationsEnabled ? 'text-primary' : ''}`} />
+                {notificationsEnabled ? 'Notifications On' : 'Enable Notifications'}
+              </Button>
+            </div>
           </div>
+          {/* Search Input */}
+          {showSearch && (
+            <div className="mt-3">
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={selectedUser ? "Search messages..." : "Search conversations or messages..."}
+                className="w-full"
+              />
+              {searchQuery && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {selectedUser 
+                    ? `Found ${filteredMessages.length} message${filteredMessages.length !== 1 ? 's' : ''}`
+                    : `Found ${filteredConversations.length} conversation${filteredConversations.length !== 1 ? 's' : ''}`
+                  }
+                </p>
+              )}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           {!selectedUser ? (
@@ -343,39 +393,53 @@ export function AdminChat() {
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
-              ) : conversations.length === 0 ? (
+              ) : filteredConversations.length === 0 ? (
                 <div className="text-center text-muted-foreground py-8">
                   <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                  <p>No conversations yet</p>
+                  {searchQuery ? <p>No conversations match your search</p> : <p>No conversations yet</p>}
                 </div>
               ) : (
-                conversations.map((convo) => (
-                  <button
-                    key={convo.user_id}
-                    onClick={() => setSelectedUser(convo)}
-                    className="w-full p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left flex items-start gap-3"
-                  >
-                    <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                      <User className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-medium text-sm truncate">
-                          {convo.full_name || convo.email}
-                        </p>
-                        {convo.unread_count > 0 && (
-                          <Badge variant="destructive" className="text-xs">
-                            {convo.unread_count}
-                          </Badge>
-                        )}
+                filteredConversations.map((convo) => {
+                  // Highlight matching text in search
+                  const highlightText = (text: string) => {
+                    if (!searchQuery.trim()) return text;
+                    const regex = new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                    const parts = text.split(regex);
+                    return parts.map((part, i) => 
+                      regex.test(part) ? (
+                        <mark key={i} className="bg-yellow-300 text-black rounded px-0.5">{part}</mark>
+                      ) : part
+                    );
+                  };
+
+                  return (
+                    <button
+                      key={convo.user_id}
+                      onClick={() => setSelectedUser(convo)}
+                      className="w-full p-3 rounded-lg bg-secondary/50 hover:bg-secondary transition-colors text-left flex items-start gap-3"
+                    >
+                      <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                        <User className="h-5 w-5 text-primary" />
                       </div>
-                      <p className="text-xs text-muted-foreground truncate">{convo.email}</p>
-                      <p className="text-xs text-muted-foreground truncate mt-1">
-                        {convo.last_message}
-                      </p>
-                    </div>
-                  </button>
-                ))
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-medium text-sm truncate">
+                            {highlightText(convo.full_name || convo.email)}
+                          </p>
+                          {convo.unread_count > 0 && (
+                            <Badge variant="destructive" className="text-xs">
+                              {convo.unread_count}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{highlightText(convo.email)}</p>
+                        <p className="text-xs text-muted-foreground truncate mt-1">
+                          {highlightText(convo.last_message)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
               )}
             </div>
           ) : (
@@ -399,43 +463,57 @@ export function AdminChat() {
               </div>
 
               <ScrollArea className="h-64 border rounded-lg p-3" ref={scrollRef}>
-                {messages.length === 0 ? (
+                {filteredMessages.length === 0 ? (
                   <div className="text-center text-muted-foreground py-8 text-sm">
-                    No messages yet
+                    {searchQuery ? 'No messages match your search' : 'No messages yet'}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {messages.map((msg) => (
-                      <div
-                        key={msg.id}
-                        className={`flex ${msg.is_from_admin ? 'justify-end' : 'justify-start'}`}
-                      >
+                    {filteredMessages.map((msg) => {
+                      // Highlight matching text in search
+                      const highlightText = (text: string) => {
+                        if (!searchQuery.trim()) return text;
+                        const regex = new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                        const parts = text.split(regex);
+                        return parts.map((part, i) => 
+                          regex.test(part) ? (
+                            <mark key={i} className="bg-yellow-300 text-black rounded px-0.5">{part}</mark>
+                          ) : part
+                        );
+                      };
+
+                      return (
                         <div
-                          className={`max-w-[80%] rounded-lg px-3 py-2 ${
-                            msg.is_from_admin
-                              ? 'bg-primary text-primary-foreground'
-                              : 'bg-muted text-foreground'
-                          }`}
+                          key={msg.id}
+                          className={`flex ${msg.is_from_admin ? 'justify-end' : 'justify-start'}`}
                         >
-                          {msg.image_url && (
-                            <a href={msg.image_url} target="_blank" rel="noopener noreferrer">
-                              <img 
-                                src={msg.image_url} 
-                                alt="Attachment" 
-                                className="max-w-full rounded-md mb-2 cursor-pointer hover:opacity-90 transition-opacity"
-                              />
-                            </a>
-                          )}
-                          <p className="text-sm break-words">{msg.message}</p>
-                          <p className="text-[10px] opacity-70 mt-1">
-                            {new Date(msg.created_at).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </p>
+                          <div
+                            className={`max-w-[80%] rounded-lg px-3 py-2 ${
+                              msg.is_from_admin
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-muted text-foreground'
+                            }`}
+                          >
+                            {msg.image_url && (
+                              <a href={msg.image_url} target="_blank" rel="noopener noreferrer">
+                                <img 
+                                  src={msg.image_url} 
+                                  alt="Attachment" 
+                                  className="max-w-full rounded-md mb-2 cursor-pointer hover:opacity-90 transition-opacity"
+                                />
+                              </a>
+                            )}
+                            <p className="text-sm break-words">{highlightText(msg.message)}</p>
+                            <p className="text-[10px] opacity-70 mt-1">
+                              {new Date(msg.created_at).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
                 

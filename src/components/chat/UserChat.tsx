@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Send, X, Loader2, Image } from 'lucide-react';
+import { MessageCircle, Send, X, Loader2, Image, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTypingIndicator } from '@/hooks/useTypingIndicator';
 
@@ -28,11 +28,20 @@ export function UserChat() {
   const [isSending, setIsSending] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, false);
+
+  // Filter messages based on search query
+  const filteredMessages = useMemo(() => {
+    if (!searchQuery.trim()) return messages;
+    const query = searchQuery.toLowerCase();
+    return messages.filter(msg => msg.message.toLowerCase().includes(query));
+  }, [messages, searchQuery]);
 
   // Fetch messages - optimized with limit
   const fetchMessages = async () => {
@@ -197,6 +206,18 @@ export function UserChat() {
 
   if (!user) return null;
 
+  // Highlight matching text in search
+  const highlightText = (text: string) => {
+    if (!searchQuery.trim()) return text;
+    const regex = new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    const parts = text.split(regex);
+    return parts.map((part, i) => 
+      regex.test(part) ? (
+        <mark key={i} className="bg-yellow-300 text-black rounded px-0.5">{part}</mark>
+      ) : part
+    );
+  };
+
   return (
     <>
       {/* Hidden file input */}
@@ -236,25 +257,57 @@ export function UserChat() {
                 <MessageCircle className="h-4 w-4 text-primary" />
                 Support Chat
               </CardTitle>
-              <Button size="icon" variant="ghost" onClick={() => setIsOpen(false)}>
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button 
+                  size="icon" 
+                  variant="ghost" 
+                  onClick={() => setShowSearch(!showSearch)}
+                  className={showSearch ? 'bg-secondary' : ''}
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={() => setIsOpen(false)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
+              {/* Search Input */}
+              {showSearch && (
+                <div className="px-4 pb-2">
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search messages..."
+                    className="h-8 text-sm"
+                  />
+                  {searchQuery && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Found {filteredMessages.length} message{filteredMessages.length !== 1 ? 's' : ''}
+                    </p>
+                  )}
+                </div>
+              )}
               <ScrollArea className="h-72 p-4" ref={scrollRef}>
                 {isLoading ? (
                   <div className="flex items-center justify-center h-full">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                   </div>
-                ) : messages.length === 0 ? (
+                ) : filteredMessages.length === 0 ? (
                   <div className="text-center text-muted-foreground text-sm py-8">
                     <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    <p>No messages yet</p>
-                    <p className="text-xs">Send a message to get started</p>
+                    {searchQuery ? (
+                      <p>No messages match your search</p>
+                    ) : (
+                      <>
+                        <p>No messages yet</p>
+                        <p className="text-xs">Send a message to get started</p>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {messages.map((msg) => (
+                    {filteredMessages.map((msg) => (
                       <div
                         key={msg.id}
                         className={`flex ${msg.is_from_admin ? 'justify-start' : 'justify-end'}`}
@@ -275,7 +328,7 @@ export function UserChat() {
                               />
                             </a>
                           )}
-                          <p className="text-sm break-words">{msg.message}</p>
+                          <p className="text-sm break-words">{highlightText(msg.message)}</p>
                           <p className="text-[10px] opacity-70 mt-1">
                             {new Date(msg.created_at).toLocaleTimeString([], { 
                               hour: '2-digit', 

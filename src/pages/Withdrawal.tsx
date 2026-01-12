@@ -19,10 +19,18 @@ const networks = [
   { value: "trc20", label: "Tron (TRC20)" },
 ];
 
+const balanceSources = [
+  { value: "returns_first", label: "Investment Returns First" },
+  { value: "balance_first", label: "Main Balance First" },
+  { value: "returns_only", label: "Investment Returns Only" },
+  { value: "balance_only", label: "Main Balance Only" },
+];
+
 export default function Withdrawal() {
   const [amount, setAmount] = useState("");
   const [network, setNetwork] = useState("");
   const [walletAddress, setWalletAddress] = useState("");
+  const [balanceSource, setBalanceSource] = useState("returns_first");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [withdrawalPassword, setWithdrawalPassword] = useState("");
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -31,7 +39,18 @@ export default function Withdrawal() {
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
-  const availableBalance = (profile?.balance || 0) + (profile?.investment_returns || 0);
+  const mainBalance = profile?.balance || 0;
+  const investmentReturns = profile?.investment_returns || 0;
+  
+  const getAvailableBalance = () => {
+    switch (balanceSource) {
+      case "returns_only": return investmentReturns;
+      case "balance_only": return mainBalance;
+      default: return mainBalance + investmentReturns;
+    }
+  };
+  
+  const availableBalance = getAvailableBalance();
 
   useEffect(() => {
     checkWithdrawalPassword();
@@ -108,17 +127,32 @@ export default function Withdrawal() {
     try {
       const withdrawAmount = parseFloat(amount);
       
-      // Deduct from appropriate balance
-      let newBalance = profile?.balance || 0;
-      let newReturns = profile?.investment_returns || 0;
+      // Deduct from appropriate balance based on user selection
+      let newBalance = mainBalance;
+      let newReturns = investmentReturns;
 
-      // First deduct from investment returns, then from balance
-      if (withdrawAmount <= newReturns) {
+      if (balanceSource === "returns_only") {
         newReturns -= withdrawAmount;
-      } else {
-        const remainingAmount = withdrawAmount - newReturns;
-        newReturns = 0;
-        newBalance -= remainingAmount;
+      } else if (balanceSource === "balance_only") {
+        newBalance -= withdrawAmount;
+      } else if (balanceSource === "returns_first") {
+        // First deduct from investment returns, then from balance
+        if (withdrawAmount <= newReturns) {
+          newReturns -= withdrawAmount;
+        } else {
+          const remainingAmount = withdrawAmount - newReturns;
+          newReturns = 0;
+          newBalance -= remainingAmount;
+        }
+      } else if (balanceSource === "balance_first") {
+        // First deduct from balance, then from investment returns
+        if (withdrawAmount <= newBalance) {
+          newBalance -= withdrawAmount;
+        } else {
+          const remainingAmount = withdrawAmount - newBalance;
+          newBalance = 0;
+          newReturns -= remainingAmount;
+        }
       }
 
       // Update profile balance immediately
@@ -219,6 +253,27 @@ export default function Withdrawal() {
                     <span>Balance: ${profile?.balance?.toLocaleString() || 0}</span>
                     <span>Returns: ${profile?.investment_returns?.toLocaleString() || 0}</span>
                   </div>
+                </div>
+
+                {/* Balance Source Selector */}
+                <div className="space-y-2">
+                  <Label htmlFor="balanceSource">Withdraw From</Label>
+                  <Select value={balanceSource} onValueChange={setBalanceSource}>
+                    <SelectTrigger className="bg-input border-border">
+                      <SelectValue placeholder="Select source" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {balanceSources.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {balanceSource === "returns_first" && "Uses investment returns first, then main balance"}
+                    {balanceSource === "balance_first" && "Uses main balance first, then investment returns"}
+                    {balanceSource === "returns_only" && "Only withdraws from investment returns"}
+                    {balanceSource === "balance_only" && "Only withdraws from main balance"}
+                  </p>
                 </div>
 
                 <div className="space-y-2">

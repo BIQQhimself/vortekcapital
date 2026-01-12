@@ -176,8 +176,8 @@ export function UserChat() {
             const newMsg = payload.new as ChatMessage;
             if (newMsg.sender_id === user.id || newMsg.receiver_id === user.id) {
               setMessages(prev => [...prev, newMsg]);
-              if (newMsg.is_from_admin && !isOpen) {
-                setUnreadCount(prev => prev + 1);
+              if (newMsg.is_from_admin) {
+                setIsOpen(true); // Auto-open chat on new admin message
               }
             }
           }

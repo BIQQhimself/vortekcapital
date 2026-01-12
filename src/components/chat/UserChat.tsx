@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { MessageCircle, Send, X, Loader2, Image, Search } from 'lucide-react';
+import { MessageCircle, Send, X, Loader2, Image, Search, Headphones } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTypingIndicator } from '@/hooks/useTypingIndicator';
 
@@ -237,10 +237,14 @@ export function UserChat() {
 
       {/* Chat Button */}
       <Button
-        className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg z-40"
+        className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg z-40 p-0 overflow-hidden"
         onClick={() => setIsOpen(true)}
       >
-        <MessageCircle className="h-6 w-6" />
+        <div className="w-full h-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-background/20 flex items-center justify-center">
+            <Headphones className="h-5 w-5 text-primary-foreground" />
+          </div>
+        </div>
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
             {unreadCount}

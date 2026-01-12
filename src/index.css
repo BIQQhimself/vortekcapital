@@ -106,8 +106,8 @@
     --background: 222 47% 6%;
     --foreground: 60 9% 98%;
 
-    --card: 222 47% 8%;
-    --card-foreground: 60 9% 98%;
+    --card: 215 83% 70%;
+    --card-foreground: 210 40% 96.0784%;
 
     --popover: 222 47% 10%;
     --popover-foreground: 60 9% 98%;
@@ -135,9 +135,9 @@
 
     --border: 222 30% 18%;
     --input: 222 30% 14%;
-    --ring: 45 100% 50%;
+    --ring: 215 19.3182% 34.5098%;
 
-    --radius: 0.75rem;
+    --radius: 1rem;
 
     --sidebar-background: 222 47% 5%;
     --sidebar-foreground: 60 9% 98%;
@@ -158,6 +158,10 @@
     --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
     --font-serif: "EB Garamond", ui-serif, Georgia, Cambria, Times New Roman, Times, serif;
     --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+    --shadow-sm: 0px 1px 6px 0px hsla(194, 70%, 27%, 0.12);
+    --shadow: 0px 1px 12px 0px hsla(194, 70%, 27%, 0.12);
+    --shadow-md: 0px 1px 18px 0px hsla(194, 70%, 27%, 0.12);
+    --shadow-lg: 0px 1px 30px 0px hsla(194, 70%, 27%, 0.12);
   }
 
   .dark {
@@ -166,6 +170,11 @@
     --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
     --font-serif: "EB Garamond", ui-serif, Georgia, Cambria, Times New Roman, Times, serif;
     --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+    --radius: 1rem;
+    --shadow-sm: 0px 1px 6px 0px hsla(194, 70%, 27%, 0.12);
+    --shadow: 0px 1px 12px 0px hsla(194, 70%, 27%, 0.12);
+    --shadow-md: 0px 1px 18px 0px hsla(194, 70%, 27%, 0.12);
+    --shadow-lg: 0px 1px 30px 0px hsla(194, 70%, 27%, 0.12);
   }
 }
 

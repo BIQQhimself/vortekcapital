@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowDownCircle, Wallet, TrendingUp, BarChart3 } from "lucide-react";
+import { ArrowDownCircle, Wallet, TrendingUp, CandlestickChart } from "lucide-react";
 
 const actions = [
   {
@@ -30,7 +30,7 @@ const actions = [
   {
     title: "Active Investments",
     description: "Track progress",
-    icon: BarChart3,
+    icon: CandlestickChart,
     href: "/active-investments",
     color: "text-blue-400",
     bgColor: "bg-blue-400/10",

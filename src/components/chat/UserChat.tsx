@@ -178,8 +178,15 @@ export function UserChat() {
               setMessages(prev => [...prev, newMsg]);
               if (newMsg.is_from_admin) {
                 setIsOpen(true); // Auto-open chat on new admin message
+                // Increment unread count if chat is closed or just opened
+                if (!newMsg.is_read) {
+                  setUnreadCount(prev => prev + 1);
+                }
               }
             }
+          } else if (payload.eventType === 'UPDATE') {
+            const updatedMsg = payload.new as ChatMessage;
+            setMessages(prev => prev.map(msg => msg.id === updatedMsg.id ? updatedMsg : msg));
           }
         }
       )

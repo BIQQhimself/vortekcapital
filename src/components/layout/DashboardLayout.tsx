@@ -6,6 +6,7 @@ import { GlobalNotifications } from "./GlobalNotifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
 import { UserChat } from "@/components/chat/UserChat";
+import { useAutoLanguage } from "@/hooks/useAutoLanguage";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -14,6 +15,9 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, isLoading, profile } = useAuth();
   const navigate = useNavigate();
+  
+  // Auto-detect and set language based on user's location
+  useAutoLanguage();
 
   useEffect(() => {
     if (!isLoading && !user) {

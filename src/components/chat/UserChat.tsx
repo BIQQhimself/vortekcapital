@@ -30,11 +30,23 @@ export function UserChat() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [hasAutoOpened, setHasAutoOpened] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, false);
+
+  // Auto-open chat on first dashboard visit with welcome message
+  useEffect(() => {
+    if (user && !hasAutoOpened) {
+      const timer = setTimeout(() => {
+        setIsOpen(true);
+        setHasAutoOpened(true);
+      }, 1500); // Delay to let the page load first
+      return () => clearTimeout(timer);
+    }
+  }, [user, hasAutoOpened]);
 
   // Filter messages based on search query
   const filteredMessages = useMemo(() => {
@@ -311,8 +323,8 @@ export function UserChat() {
                       <p>No messages match your search</p>
                     ) : (
                       <>
-                        <p>No messages yet</p>
-                        <p className="text-xs">Send a message to get started</p>
+                        <p className="font-medium text-foreground">👋 Hello! How can we help you today?</p>
+                        <p className="text-xs mt-2">Our support team is here to assist you with any questions about your investments, deposits, or account.</p>
                       </>
                     )}
                   </div>

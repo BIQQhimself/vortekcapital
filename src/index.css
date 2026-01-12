@@ -72,6 +72,30 @@
   animation: spark-3 0.8s ease-in-out infinite 0.5s;
 }
 
+/* Icon bounce animation for dashboard load */
+@keyframes icon-bounce {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-8px); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(-4px); }
+}
+
+.animate-icon-bounce {
+  animation: icon-bounce 0.6s ease-out;
+}
+
+.animate-icon-bounce-delay-1 {
+  animation: icon-bounce 0.6s ease-out 0.1s both;
+}
+
+.animate-icon-bounce-delay-2 {
+  animation: icon-bounce 0.6s ease-out 0.2s both;
+}
+
+.animate-icon-bounce-delay-3 {
+  animation: icon-bounce 0.6s ease-out 0.3s both;
+}
+
 /* ELEMENTRAPO FINANCIALS SOLUTIONS Inc - Dark Professional Theme */
 
 @layer base {

@@ -1,13 +1,10 @@
+import dashboardBg from "@/assets/dashboard-bg.jfif";
+
 export function VideoBackground() {
   return (
-    <video
-      autoPlay
-      loop
-      muted
-      playsInline
-      className="fixed inset-0 w-full h-full object-cover opacity-15 pointer-events-none -z-10"
-    >
-      <source src="/videos/intro-video.mp4" type="video/mp4" />
-    </video>
+    <div
+      className="fixed inset-0 w-full h-full bg-cover bg-center bg-no-repeat opacity-20 pointer-events-none -z-10"
+      style={{ backgroundImage: `url(${dashboardBg})` }}
+    />
   );
 }

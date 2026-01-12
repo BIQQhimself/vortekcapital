@@ -99,7 +99,7 @@ export function AppSidebar() {
         "fixed top-0 left-0 h-full w-64 bg-sidebar border-r border-sidebar-border z-50 transform transition-transform duration-300 ease-in-out",
         isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
-        <div className="flex flex-col h-full p-4">
+        <div className="flex flex-col h-full p-4 overflow-y-auto scrollbar-thin scrollbar-thumb-sidebar-accent scrollbar-track-transparent">
           {/* Logo */}
           <div className="mb-8 pt-4">
             <Link to="/" className="flex items-center gap-3" onClick={() => setIsOpen(false)}>

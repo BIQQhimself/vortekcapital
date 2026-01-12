@@ -84,25 +84,37 @@ export function AdminChat() {
     }
   }, []);
 
-  // Fetch all conversations (grouped by user) - optimized
+  // Fetch all conversations (grouped by user) - optimized with parallel queries
   const fetchConversations = async () => {
     if (!user) return;
     setIsLoading(true);
 
     try {
-      // Fetch only recent messages with a limit
-      const { data: chatMessages, error: chatError } = await supabase
-        .from('chat_messages')
-        .select('id, sender_id, message, is_read, created_at')
-        .eq('is_from_admin', false)
-        .order('created_at', { ascending: false })
-        .limit(200);
+      // Fetch messages and profiles in parallel
+      const [messagesResult, profilesResult] = await Promise.all([
+        supabase
+          .from('chat_messages')
+          .select('sender_id, message, is_read, created_at')
+          .eq('is_from_admin', false)
+          .order('created_at', { ascending: false })
+          .limit(150),
+        supabase
+          .from('profiles')
+          .select('id, email, full_name')
+      ]);
 
-      if (chatError) throw chatError;
+      if (messagesResult.error) throw messagesResult.error;
+      if (profilesResult.error) throw profilesResult.error;
+
+      const chatMessages = messagesResult.data || [];
+      const profiles = profilesResult.data || [];
+      
+      // Create profile lookup map for O(1) access
+      const profileMap = new Map(profiles.map(p => [p.id, p]));
 
       const userMap = new Map<string, { lastMessage: string; lastTime: string; unread: number }>();
       
-      chatMessages?.forEach(msg => {
+      chatMessages.forEach(msg => {
         const existing = userMap.get(msg.sender_id);
         if (existing) {
           if (!msg.is_read) existing.unread++;
@@ -115,23 +127,9 @@ export function AdminChat() {
         }
       });
 
-      const userIds = Array.from(userMap.keys());
-      if (userIds.length === 0) {
-        setConversations([]);
-        setIsLoading(false);
-        return;
-      }
-
-      const { data: profiles, error: profileError } = await supabase
-        .from('profiles')
-        .select('id, email, full_name')
-        .in('id', userIds);
-
-      if (profileError) throw profileError;
-
       const convos: UserConversation[] = [];
       userMap.forEach((value, key) => {
-        const profile = profiles?.find(p => p.id === key);
+        const profile = profileMap.get(key);
         if (profile) {
           convos.push({
             user_id: key,
@@ -260,14 +258,27 @@ export function AdminChat() {
     }
   };
 
-  // Subscribe to real-time messages
+  // Store refs for stable real-time handlers
+  const selectedUserRef = useRef(selectedUser);
+  const conversationsRef = useRef(conversations);
+  const notificationsEnabledRef = useRef(notificationsEnabled);
+
+  useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
+  useEffect(() => { conversationsRef.current = conversations; }, [conversations]);
+  useEffect(() => { notificationsEnabledRef.current = notificationsEnabled; }, [notificationsEnabled]);
+
+  // Initial fetch - only run once
+  useEffect(() => {
+    if (!user) return;
+    fetchConversations();
+  }, [user]);
+
+  // Subscribe to real-time messages - stable subscription
   useEffect(() => {
     if (!user) return;
 
-    fetchConversations();
-
     const channel = supabase
-      .channel('admin-chat')
+      .channel('admin-chat-component')
       .on(
         'postgres_changes',
         {
@@ -277,22 +288,39 @@ export function AdminChat() {
         },
         (payload) => {
           const newMsg = payload.new as ChatMessage;
+          const currentSelectedUser = selectedUserRef.current;
           
-          if (selectedUser && (newMsg.sender_id === selectedUser.user_id || newMsg.receiver_id === selectedUser.user_id)) {
+          if (currentSelectedUser && (newMsg.sender_id === currentSelectedUser.user_id || newMsg.receiver_id === currentSelectedUser.user_id)) {
             setMessages(prev => [...prev, newMsg]);
           }
 
           // Push notification for new user messages
-          if (!newMsg.is_from_admin && notificationsEnabled) {
-            const senderConvo = conversations.find(c => c.user_id === newMsg.sender_id);
+          if (!newMsg.is_from_admin && notificationsEnabledRef.current) {
+            const senderConvo = conversationsRef.current.find(c => c.user_id === newMsg.sender_id);
             sendNotification('New Support Message', {
               body: `${senderConvo?.full_name || senderConvo?.email || 'User'}: ${newMsg.message}`,
               tag: 'chat-message',
             });
           }
 
+          // Update conversations list without full refetch
           if (!newMsg.is_from_admin) {
-            fetchConversations();
+            setConversations(prev => {
+              const existingIdx = prev.findIndex(c => c.user_id === newMsg.sender_id);
+              if (existingIdx >= 0) {
+                const updated = [...prev];
+                updated[existingIdx] = {
+                  ...updated[existingIdx],
+                  last_message: newMsg.message,
+                  last_message_time: newMsg.created_at,
+                  unread_count: updated[existingIdx].unread_count + 1
+                };
+                return updated.sort((a, b) => 
+                  new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime()
+                );
+              }
+              return prev;
+            });
           }
         }
       )
@@ -301,7 +329,7 @@ export function AdminChat() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, selectedUser, notificationsEnabled, conversations]);
+  }, [user, sendNotification]);
 
   useEffect(() => {
     if (selectedUser) {

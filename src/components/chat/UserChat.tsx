@@ -8,6 +8,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { MessageCircle, Send, X, Loader2, Image, Search, Headphones } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useTypingIndicator } from '@/hooks/useTypingIndicator';
+import { useNotificationSound } from '@/hooks/useNotificationSound';
+import { TypingWelcome } from './TypingWelcome';
 
 interface ChatMessage {
   id: string;
@@ -36,6 +38,7 @@ export function UserChat() {
   const { user } = useAuth();
   const { toast } = useToast();
   const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, false);
+  const { playNotificationSound } = useNotificationSound();
 
   // Auto-open chat on first dashboard visit with welcome message
   useEffect(() => {
@@ -190,6 +193,7 @@ export function UserChat() {
               setMessages(prev => [...prev, newMsg]);
               if (newMsg.is_from_admin) {
                 setIsOpen(true); // Auto-open chat on new admin message
+                playNotificationSound(); // Play notification sound
                 // Increment unread count if chat is closed or just opened
                 if (!newMsg.is_read) {
                   setUnreadCount(prev => prev + 1);
@@ -317,17 +321,14 @@ export function UserChat() {
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                   </div>
                 ) : filteredMessages.length === 0 ? (
-                  <div className="text-center text-muted-foreground text-sm py-8">
-                    <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                    {searchQuery ? (
+                  searchQuery ? (
+                    <div className="text-center text-muted-foreground text-sm py-8">
+                      <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
                       <p>No messages match your search</p>
-                    ) : (
-                      <>
-                        <p className="font-medium text-foreground">👋 Hello! How can we help you today?</p>
-                        <p className="text-xs mt-2">Our support team is here to assist you with any questions about your investments, deposits, or account.</p>
-                      </>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <TypingWelcome />
+                  )
                 ) : (
                   <div className="space-y-3">
                     {filteredMessages.map((msg) => (

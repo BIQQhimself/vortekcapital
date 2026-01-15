@@ -130,6 +130,20 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
         metadata: { tx_hash: hash, wallet_address: address, token: currentToken.symbol }
       });
 
+      // Send admin notification
+      await supabase.functions.invoke('send-admin-notification', {
+        body: {
+          type: 'deposit',
+          data: {
+            userEmail: user.email,
+            userName: user.user_metadata?.full_name || 'User',
+            amount: parseFloat(amount),
+            network: `${currentToken.symbol} (Web3)`,
+            timestamp: new Date().toLocaleString()
+          }
+        }
+      });
+
       toast({ 
         title: 'Deposit Submitted!', 
         description: `Your ${currentToken.symbol} transaction is being processed.` 

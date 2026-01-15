@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
 import { UserChat } from "@/components/chat/UserChat";
 import { useAutoLanguage } from "@/hooks/useAutoLanguage";
+import { useVisitorTracking } from "@/hooks/useVisitorTracking";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -18,6 +19,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   
   // Auto-detect and set language based on user's location
   useAutoLanguage();
+  
+  // Track visitor and send admin notification
+  useVisitorTracking();
 
   useEffect(() => {
     if (!isLoading && !user) {

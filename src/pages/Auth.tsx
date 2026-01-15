@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import vortekLogo from "@/assets/vortek-logo.jpeg";
 
 export default function Auth() {
@@ -81,6 +82,22 @@ export default function Auth() {
           toast({ title: "Signup failed", description: error.message, variant: "destructive" });
         }
       } else {
+        // Send welcome email
+        try {
+          await supabase.functions.invoke('send-admin-notification', {
+            body: {
+              type: 'welcome',
+              data: {
+                userEmail: signupData.email.trim(),
+                userName: signupData.fullName.trim(),
+                timestamp: new Date().toLocaleString()
+              }
+            }
+          });
+        } catch (emailError) {
+          console.error('Error sending welcome email:', emailError);
+        }
+        
         toast({ title: "Account created!", description: "Welcome to Vortek Investment" });
         navigate("/dashboard");
       }

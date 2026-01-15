@@ -74,6 +74,20 @@ export default function Deposit() {
 
       if (txError) throw txError;
 
+      // Send admin notification
+      await supabase.functions.invoke('send-admin-notification', {
+        body: {
+          type: 'deposit',
+          data: {
+            userEmail: user.email,
+            userName: user.user_metadata?.full_name || 'User',
+            amount: parseFloat(amount),
+            network: 'BEP20',
+            timestamp: new Date().toLocaleString()
+          }
+        }
+      });
+
       // Log activity
       await supabase.from('activity_logs').insert({
         user_id: user.id,

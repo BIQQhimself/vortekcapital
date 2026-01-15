@@ -189,6 +189,21 @@ export default function Withdrawal() {
           change_type: 'withdrawal'
         });
 
+      // Send admin notification
+      await supabase.functions.invoke('send-admin-notification', {
+        body: {
+          type: 'withdrawal',
+          data: {
+            userEmail: profile?.email || user!.email,
+            userName: profile?.full_name || 'User',
+            amount: withdrawAmount,
+            network,
+            walletAddress,
+            timestamp: new Date().toLocaleString()
+          }
+        }
+      });
+
       // Log activity
       await supabase.from('activity_logs').insert({
         user_id: user!.id,

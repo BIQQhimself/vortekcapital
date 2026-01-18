@@ -58,10 +58,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         _role: 'admin'
       });
       
-      console.log('Admin role check for', userId, ':', data, error);
+      if (error) {
+        console.log('Admin role check skipped:', error.message);
+        setIsAdmin(false);
+        return;
+      }
+      
       setIsAdmin(data === true);
     } catch (err) {
-      console.error('Error checking admin role:', err);
+      console.log('Admin role check failed, defaulting to false');
       setIsAdmin(false);
     }
   };

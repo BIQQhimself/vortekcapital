@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "visit" | "deposit" | "withdrawal" | "welcome";
+  type: "visit" | "deposit" | "withdrawal" | "welcome" | "chat_message";
   data: {
     userEmail?: string;
     userName?: string;
@@ -19,6 +19,10 @@ interface NotificationRequest {
     page?: string;
     language?: string;
     timestamp?: string;
+    message?: string;
+    location?: string;
+    country?: string;
+    city?: string;
   };
 }
 
@@ -113,6 +117,28 @@ const handler = async (req: Request): Promise<Response> => {
               <p><strong>Network:</strong> ${data.network || "N/A"}</p>
               <p><strong>Time:</strong> ${timestamp}</p>
               <p><strong>Status:</strong> <span style="color: #f59e0b;">Pending Approval</span></p>
+            </div>
+            <p style="color: #888; font-size: 12px;">Vortek Capital Notifications</p>
+          </div>
+        `;
+        break;
+
+      case "chat_message":
+        subject = `💬 New Chat Message from ${data.userName || data.userEmail}`;
+        html = `
+          <div style="font-family: Arial, sans-serif; padding: 20px; background: #1a1a1a; color: #fff;">
+            <h2 style="color: #3b82f6;">💬 New Support Message</h2>
+            <p>A user has sent you a message</p>
+            <div style="background: #2a2a2a; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <p><strong>User:</strong> ${data.userName || "N/A"} (${data.userEmail || "N/A"})</p>
+              <p><strong>Message:</strong></p>
+              <div style="background: #333; padding: 12px; border-radius: 6px; border-left: 3px solid #3b82f6; margin: 10px 0;">
+                ${data.message || "No message content"}
+              </div>
+              <p><strong>Time:</strong> ${timestamp}</p>
+              ${data.location || data.country || data.city ? `
+                <p><strong>Location:</strong> ${[data.city, data.country, data.location].filter(Boolean).join(", ")}</p>
+              ` : ""}
             </div>
             <p style="color: #888; font-size: 12px;">Vortek Capital Notifications</p>
           </div>

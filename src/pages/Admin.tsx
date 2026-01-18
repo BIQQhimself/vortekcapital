@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Wallet, Activity, MessageCircle, ExternalLink } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Unlock, Wallet, Activity, MessageCircle, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
 import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
@@ -336,7 +336,14 @@ export default function Admin() {
                 <CardContent className="py-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="font-medium text-foreground">{user.full_name || 'No Name'}</p>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-foreground">{user.full_name || 'No Name'}</p>
+                        {user.balance_locked && (
+                          <Badge variant="destructive" className="text-xs gap-1">
+                            <Lock className="h-3 w-3" /> Locked
+                          </Badge>
+                        )}
+                      </div>
                       <p className="text-sm text-muted-foreground">{user.email}</p>
                       <div className="flex gap-4 text-xs text-muted-foreground mt-1">
                         <span>Balance: <span className="gold-text">${user.balance?.toLocaleString() || 0}</span></span>
@@ -349,6 +356,22 @@ export default function Admin() {
                       )}
                     </div>
                     <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        variant={user.balance_locked ? "default" : "outline"}
+                        onClick={async () => {
+                          const newLockState = !user.balance_locked;
+                          await supabase.from('profiles').update({ balance_locked: newLockState }).eq('id', user.id);
+                          toast({ 
+                            title: newLockState ? "Balance Locked" : "Balance Unlocked",
+                            description: `${user.full_name || user.email}'s balance has been ${newLockState ? 'locked' : 'unlocked'}`
+                          });
+                          fetchData();
+                        }}
+                        title={user.balance_locked ? "Unlock Balance" : "Lock Balance"}
+                      >
+                        {user.balance_locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                      </Button>
                       <Button size="sm" variant="outline" onClick={() => setSelectedUser(user)}>
                         <Edit className="h-4 w-4" />
                       </Button>

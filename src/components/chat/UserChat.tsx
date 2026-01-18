@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import { MessageCircle, Send, X, Loader2, Image, Search, Headphones } from 'luci
 import { useToast } from '@/hooks/use-toast';
 import { useTypingIndicator } from '@/hooks/useTypingIndicator';
 import { useNotificationSound } from '@/hooks/useNotificationSound';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { TypingWelcome } from './TypingWelcome';
 
 interface ChatMessage {
@@ -22,6 +23,9 @@ interface ChatMessage {
   created_at: string;
 }
 
+const CHAT_POPUP_KEY = 'vortek_chat_last_popup';
+const CHAT_INTERACTION_KEY = 'vortek_chat_interacted';
+
 export function UserChat() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -32,24 +36,75 @@ export function UserChat() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
-  const [hasAutoOpened, setHasAutoOpened] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const autoCloseTimer = useRef<NodeJS.Timeout | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, false);
   const { playNotificationSound } = useNotificationSound();
+  const { requestPermission, sendNotification } = usePushNotifications();
 
-  // Auto-open chat on first dashboard visit with welcome message
+  // Track user interaction
+  const handleInteraction = useCallback(() => {
+    if (!hasInteracted) {
+      setHasInteracted(true);
+      localStorage.setItem(CHAT_INTERACTION_KEY, 'true');
+    }
+    // Clear auto-close timer on any interaction
+    if (autoCloseTimer.current) {
+      clearTimeout(autoCloseTimer.current);
+      autoCloseTimer.current = null;
+    }
+  }, [hasInteracted]);
+
+  // Smart auto-open logic: only on first login of the day, not every refresh
   useEffect(() => {
-    if (user && !hasAutoOpened) {
+    if (!user) return;
+
+    const lastPopup = localStorage.getItem(CHAT_POPUP_KEY);
+    const today = new Date().toDateString();
+    const interacted = localStorage.getItem(CHAT_INTERACTION_KEY);
+
+    // Only popup if it's the first visit today and user hasn't interacted before
+    if (lastPopup !== today && !interacted) {
       const timer = setTimeout(() => {
         setIsOpen(true);
-        setHasAutoOpened(true);
-      }, 1500); // Delay to let the page load first
+        localStorage.setItem(CHAT_POPUP_KEY, today);
+        
+        // Auto-close after 20 seconds if no interaction
+        autoCloseTimer.current = setTimeout(() => {
+          if (!hasInteracted) {
+            setIsOpen(false);
+          }
+        }, 20000);
+      }, 1500);
+      
       return () => clearTimeout(timer);
     }
-  }, [user, hasAutoOpened]);
+  }, [user, hasInteracted]);
+
+  // Request push notification permission
+  useEffect(() => {
+    if (user && isOpen) {
+      requestPermission();
+    }
+  }, [user, isOpen, requestPermission]);
+
+  // Clear auto-close timer when chat closes or interaction happens
+  useEffect(() => {
+    if (!isOpen && autoCloseTimer.current) {
+      clearTimeout(autoCloseTimer.current);
+      autoCloseTimer.current = null;
+    }
+    
+    return () => {
+      if (autoCloseTimer.current) {
+        clearTimeout(autoCloseTimer.current);
+      }
+    };
+  }, [isOpen]);
 
   // Filter messages based on search query
   const filteredMessages = useMemo(() => {
@@ -58,7 +113,7 @@ export function UserChat() {
     return messages.filter(msg => msg.message.toLowerCase().includes(query));
   }, [messages, searchQuery]);
 
-  // Fetch messages - optimized with limit
+  // Fetch messages
   const fetchMessages = async () => {
     if (!user) return;
     setIsLoading(true);
@@ -75,7 +130,6 @@ export function UserChat() {
       const sortedData = (data || []).reverse();
       setMessages(sortedData);
 
-      // Count unread messages from admin
       const unread = sortedData.filter(m => m.is_from_admin && !m.is_read).length;
       setUnreadCount(unread);
     } catch (error: any) {
@@ -101,6 +155,7 @@ export function UserChat() {
   // Upload image
   const handleImageUpload = async (file: File) => {
     if (!user) return;
+    handleInteraction();
     
     setIsUploading(true);
     try {
@@ -117,7 +172,6 @@ export function UserChat() {
         .from('chat-attachments')
         .getPublicUrl(fileName);
 
-      // Send message with image
       const { error } = await supabase
         .from('chat_messages')
         .insert({
@@ -130,6 +184,10 @@ export function UserChat() {
 
       if (error) throw error;
       setNewMessage('');
+      
+      // Send email notification to admin
+      sendChatNotification('Sent an image');
+      
       toast({ title: 'Image sent', description: 'Your screenshot has been sent' });
     } catch (error: any) {
       toast({
@@ -142,24 +200,65 @@ export function UserChat() {
     }
   };
 
+  // Send email notification to admin
+  const sendChatNotification = async (messageContent: string) => {
+    try {
+      // Try to get user's location
+      let locationData: { country?: string; city?: string } = {};
+      try {
+        const geoResponse = await fetch('https://ipapi.co/json/');
+        if (geoResponse.ok) {
+          const geoData = await geoResponse.json();
+          locationData = {
+            country: geoData.country_name,
+            city: geoData.city,
+          };
+        }
+      } catch (e) {
+        console.log('Could not get location');
+      }
+
+      await supabase.functions.invoke('send-admin-notification', {
+        body: {
+          type: 'chat_message',
+          data: {
+            userEmail: user?.email,
+            userName: user?.user_metadata?.full_name || user?.email,
+            message: messageContent,
+            timestamp: new Date().toISOString(),
+            ...locationData,
+          },
+        },
+      });
+    } catch (error) {
+      console.error('Failed to send chat notification:', error);
+    }
+  };
+
   // Send message
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !newMessage.trim()) return;
+    handleInteraction();
     
+    const messageContent = newMessage.trim();
     setIsSending(true);
+    
     try {
       const { error } = await supabase
         .from('chat_messages')
         .insert({
           sender_id: user.id,
           receiver_id: null,
-          message: newMessage.trim(),
+          message: messageContent,
           is_from_admin: false,
         });
 
       if (error) throw error;
       setNewMessage('');
+      
+      // Send email notification to admin
+      sendChatNotification(messageContent);
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -192,9 +291,15 @@ export function UserChat() {
             if (newMsg.sender_id === user.id || newMsg.receiver_id === user.id) {
               setMessages(prev => [...prev, newMsg]);
               if (newMsg.is_from_admin) {
-                setIsOpen(true); // Auto-open chat on new admin message
-                playNotificationSound(); // Play notification sound
-                // Increment unread count if chat is closed or just opened
+                setIsOpen(true);
+                playNotificationSound();
+                
+                // Send push notification for mobile
+                sendNotification('New message from Support', {
+                  body: newMsg.message,
+                  tag: 'chat-message',
+                });
+                
                 if (!newMsg.is_read) {
                   setUnreadCount(prev => prev + 1);
                 }
@@ -211,7 +316,7 @@ export function UserChat() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, playNotificationSound, sendNotification]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -261,7 +366,10 @@ export function UserChat() {
       {/* Chat Button */}
       <Button
         className="fixed bottom-4 right-4 h-14 w-14 rounded-full shadow-lg z-40 p-0 overflow-hidden"
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          setIsOpen(true);
+          handleInteraction();
+        }}
       >
         <div className="w-full h-full bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
           <div className="w-10 h-10 rounded-full bg-background/20 flex items-center justify-center">
@@ -277,7 +385,7 @@ export function UserChat() {
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="fixed bottom-4 right-4 z-50 w-80 sm:w-96">
+        <div className="fixed bottom-4 right-4 z-50 w-80 sm:w-96" onClick={handleInteraction}>
           <Card className="glass-card shadow-2xl">
             <CardHeader className="flex flex-row items-center justify-between py-3 px-4">
               <CardTitle className="text-sm flex items-center gap-2">
@@ -418,10 +526,12 @@ export function UserChat() {
                     onChange={(e) => {
                       setNewMessage(e.target.value);
                       updateTypingStatus();
+                      handleInteraction();
                     }}
                     placeholder="Type a message..."
                     className="flex-1"
                     disabled={isSending || isUploading}
+                    onFocus={handleInteraction}
                   />
                   <Button type="submit" size="icon" disabled={isSending || !newMessage.trim() || isUploading}>
                     {isSending ? (

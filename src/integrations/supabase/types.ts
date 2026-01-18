@@ -167,6 +167,7 @@ export type Database = {
       profiles: {
         Row: {
           balance: number | null
+          balance_locked: boolean | null
           bonus_code: string | null
           created_at: string | null
           email: string
@@ -182,6 +183,7 @@ export type Database = {
         }
         Insert: {
           balance?: number | null
+          balance_locked?: boolean | null
           bonus_code?: string | null
           created_at?: string | null
           email: string
@@ -197,6 +199,7 @@ export type Database = {
         }
         Update: {
           balance?: number | null
+          balance_locked?: boolean | null
           bonus_code?: string | null
           created_at?: string | null
           email?: string

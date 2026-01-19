@@ -13,8 +13,10 @@ import {
   Settings,
   Users,
   Shield,
-  Gift
+  Gift,
+  Eye
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
@@ -52,7 +54,10 @@ export function getSidebarState() {
 export function AppSidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const { isAdmin, signOut, profile } = useAuth();
+  const { isAdmin, isModerator, signOut, profile } = useAuth();
+  
+  // Check if user has any elevated access
+  const hasElevatedAccess = isAdmin || isModerator;
 
   // Set global reference
   useEffect(() => {
@@ -147,10 +152,18 @@ export function AppSidebar() {
               </Link>
             ))}
 
-            {isAdmin && (
+            {hasElevatedAccess && (
               <>
                 <div className="my-4 border-t border-sidebar-border" />
-                <p className="px-3 text-xs text-muted-foreground uppercase tracking-wider mb-2">System</p>
+                <div className="px-3 mb-2 flex items-center gap-2">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">System</p>
+                  {isModerator && !isAdmin && (
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                      <Eye className="h-2.5 w-2.5 mr-0.5" />
+                      View Only
+                    </Badge>
+                  )}
+                </div>
                 {adminMenuItems.map((item) => (
                   <Link
                     key={item.title}
@@ -159,12 +172,17 @@ export function AppSidebar() {
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
                       isActive(item.url)
-                        ? "bg-destructive text-destructive-foreground"
+                        ? isModerator && !isAdmin 
+                          ? "bg-secondary text-secondary-foreground"
+                          : "bg-destructive text-destructive-foreground"
                         : "text-sidebar-foreground hover:bg-sidebar-accent"
                     )}
                   >
                     <item.icon className="h-5 w-5" />
                     {item.title}
+                    {isModerator && !isAdmin && (
+                      <Badge variant="outline" className="ml-auto text-[8px] px-1">MOD</Badge>
+                    )}
                   </Link>
                 ))}
               </>

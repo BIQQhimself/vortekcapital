@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp, TrendingDown, Activity } from "lucide-react";
+import { TrendingUp, TrendingDown, Activity, Zap, Radio, Wifi } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   ResponsiveContainer,
@@ -9,8 +9,8 @@ import {
   Line,
   XAxis,
   YAxis,
-  Tooltip,
-  Cell,
+  Area,
+  AreaChart,
 } from "recharts";
 
 interface CryptoData {
@@ -24,6 +24,7 @@ interface CryptoData {
   high_24h: number;
   low_24h: number;
   total_volume: number;
+  market_cap: number;
 }
 
 interface CandleData {
@@ -59,112 +60,174 @@ function generateCandleData(prices: number[]): CandleData[] {
   return candles;
 }
 
-function CandlestickBar({ x, y, width, height, open, close, high, low, yScale }: any) {
-  const isGreen = close >= open;
-  const color = isGreen ? "#22c55e" : "#ef4444";
-  const bodyTop = Math.min(yScale(open), yScale(close));
-  const bodyHeight = Math.abs(yScale(close) - yScale(open)) || 2;
-  const wickX = x + width / 2;
-  
-  return (
-    <g>
-      {/* Wick */}
-      <line
-        x1={wickX}
-        y1={yScale(high)}
-        x2={wickX}
-        y2={yScale(low)}
-        stroke={color}
-        strokeWidth={1}
-      />
-      {/* Body */}
-      <rect
-        x={x + width * 0.2}
-        y={bodyTop}
-        width={width * 0.6}
-        height={Math.max(bodyHeight, 2)}
-        fill={isGreen ? color : color}
-        stroke={color}
-        strokeWidth={1}
-        rx={1}
-      />
-      {/* Glow effect */}
-      <rect
-        x={x + width * 0.2}
-        y={bodyTop}
-        width={width * 0.6}
-        height={Math.max(bodyHeight, 2)}
-        fill={color}
-        opacity={0.3}
-        filter="blur(3px)"
-        rx={1}
-      />
-    </g>
-  );
-}
-
-function MiniCandleChart({ data, isPositive }: { data: CandleData[]; isPositive: boolean }) {
+function UltraFuturisticChart({ data, isPositive }: { data: CandleData[]; isPositive: boolean }) {
   if (!data.length) return null;
   
-  const allValues = data.flatMap(d => [d.high, d.low]);
-  const minY = Math.min(...allValues);
-  const maxY = Math.max(...allValues);
-  const range = maxY - minY || 1;
-  
-  const yScale = (val: number) => {
-    return 80 - ((val - minY) / range) * 70;
-  };
+  const chartData = data.map(d => ({ ...d, value: d.close }));
+  const gradientId = `ultraGradient-${Math.random().toString(36).substr(2, 9)}`;
+  const glowId = `ultraGlow-${Math.random().toString(36).substr(2, 9)}`;
 
   return (
-    <div className="h-24 w-full relative overflow-hidden rounded-lg bg-gradient-to-b from-background/50 to-background/20 border border-border/30">
-      {/* Grid lines */}
-      <svg className="absolute inset-0 w-full h-full opacity-20">
-        <defs>
-          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-muted-foreground" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#grid)" />
-      </svg>
+    <div className="h-20 sm:h-24 w-full relative overflow-hidden rounded-lg">
+      {/* Animated grid background */}
+      <div className="absolute inset-0 opacity-20">
+        <svg className="w-full h-full">
+          <defs>
+            <pattern id="futuristicGrid" width="10" height="10" patternUnits="userSpaceOnUse">
+              <path d="M 10 0 L 0 0 0 10" fill="none" stroke="currentColor" strokeWidth="0.3" className="text-primary" />
+            </pattern>
+            <linearGradient id="gridFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="white" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="white" stopOpacity="0" />
+            </linearGradient>
+            <mask id="gridMask">
+              <rect width="100%" height="100%" fill="url(#gridFade)" />
+            </mask>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#futuristicGrid)" mask="url(#gridMask)" />
+        </svg>
+      </div>
+      
+      {/* Scanlines effect */}
+      <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
+        style={{
+          backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.1) 2px, rgba(255,255,255,0.1) 4px)'
+        }}
+      />
       
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 5, right: 5, bottom: 5, left: 5 }}>
+        <AreaChart data={chartData} margin={{ top: 5, right: 0, bottom: 0, left: 0 }}>
           <defs>
-            <linearGradient id={`volumeGradient-${isPositive}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={isPositive ? "#22c55e" : "#ef4444"} stopOpacity={0.4} />
-              <stop offset="100%" stopColor={isPositive ? "#22c55e" : "#ef4444"} stopOpacity={0.1} />
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={isPositive ? "#22c55e" : "#ef4444"} stopOpacity={0.6} />
+              <stop offset="50%" stopColor={isPositive ? "#22c55e" : "#ef4444"} stopOpacity={0.2} />
+              <stop offset="100%" stopColor={isPositive ? "#22c55e" : "#ef4444"} stopOpacity={0} />
             </linearGradient>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+            <filter id={glowId}>
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
               <feMerge>
                 <feMergeNode in="coloredBlur"/>
                 <feMergeNode in="SourceGraphic"/>
               </feMerge>
             </filter>
           </defs>
-          <Bar 
-            dataKey="volume" 
-            fill={`url(#volumeGradient-${isPositive})`}
-            opacity={0.3}
-            yAxisId="volume"
-          />
-          <Line
+          <Area
             type="monotone"
-            dataKey="close"
+            dataKey="value"
             stroke={isPositive ? "#22c55e" : "#ef4444"}
             strokeWidth={2}
-            dot={false}
-            filter="url(#glow)"
-            yAxisId="price"
+            fill={`url(#${gradientId})`}
+            filter={`url(#${glowId})`}
           />
-          <YAxis hide yAxisId="price" domain={[minY * 0.999, maxY * 1.001]} />
-          <YAxis hide yAxisId="volume" />
-        </ComposedChart>
+        </AreaChart>
       </ResponsiveContainer>
       
-      {/* Scanline effect */}
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-primary/5 to-transparent animate-pulse" />
+      {/* Animated pulse line */}
+      <div 
+        className="absolute bottom-0 left-0 right-0 h-[2px]"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${isPositive ? '#22c55e' : '#ef4444'}, transparent)`,
+          animation: 'pulse 2s ease-in-out infinite'
+        }}
+      />
     </div>
+  );
+}
+
+function CryptoCard({ crypto, isSelected, onClick }: { crypto: CryptoData; isSelected: boolean; onClick: () => void }) {
+  const candleData = crypto.sparkline_in_7d?.price 
+    ? generateCandleData(crypto.sparkline_in_7d.price)
+    : [];
+  const isPositive = crypto.price_change_percentage_24h >= 0;
+
+  return (
+    <button
+      onClick={onClick}
+      className={`relative p-2 sm:p-3 rounded-xl transition-all duration-500 text-left group overflow-hidden ${
+        isSelected
+          ? "bg-gradient-to-br from-primary/30 via-primary/10 to-transparent border-2 border-primary shadow-[0_0_30px_rgba(234,179,8,0.3)]"
+          : "bg-gradient-to-br from-secondary/40 via-secondary/20 to-transparent border border-border/30 hover:border-primary/50 hover:shadow-[0_0_20px_rgba(234,179,8,0.15)]"
+      }`}
+    >
+      {/* Animated corner accents */}
+      <div className="absolute top-0 left-0 w-3 h-3 sm:w-4 sm:h-4">
+        <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-primary to-transparent" />
+        <div className="absolute top-0 left-0 h-full w-[2px] bg-gradient-to-b from-primary to-transparent" />
+      </div>
+      <div className="absolute top-0 right-0 w-3 h-3 sm:w-4 sm:h-4">
+        <div className="absolute top-0 right-0 w-full h-[2px] bg-gradient-to-l from-primary to-transparent" />
+        <div className="absolute top-0 right-0 h-full w-[2px] bg-gradient-to-b from-primary to-transparent" />
+      </div>
+      <div className="absolute bottom-0 left-0 w-3 h-3 sm:w-4 sm:h-4">
+        <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-primary to-transparent" />
+        <div className="absolute bottom-0 left-0 h-full w-[2px] bg-gradient-to-t from-primary to-transparent" />
+      </div>
+      <div className="absolute bottom-0 right-0 w-3 h-3 sm:w-4 sm:h-4">
+        <div className="absolute bottom-0 right-0 w-full h-[2px] bg-gradient-to-l from-primary to-transparent" />
+        <div className="absolute bottom-0 right-0 h-full w-[2px] bg-gradient-to-t from-primary to-transparent" />
+      </div>
+      
+      {/* Holographic shimmer effect */}
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+        style={{
+          background: 'linear-gradient(105deg, transparent 20%, rgba(234,179,8,0.1) 40%, rgba(234,179,8,0.2) 50%, rgba(234,179,8,0.1) 60%, transparent 80%)',
+          animation: 'shimmer 3s infinite'
+        }}
+      />
+      
+      {/* Header with icon and stats */}
+      <div className="flex items-center gap-1.5 sm:gap-2 mb-2 relative z-10">
+        <div className="relative">
+          <img src={crypto.image} alt={crypto.name} className="w-5 h-5 sm:w-6 sm:h-6 rounded-full ring-1 ring-border" />
+          <div className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ${isPositive ? 'bg-green-500' : 'bg-red-500'} animate-pulse`} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-foreground text-xs sm:text-sm truncate tracking-wider">
+            {crypto.symbol.toUpperCase()}
+          </p>
+        </div>
+        <div className={`flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold ${
+          isPositive ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+        }`}>
+          {isPositive ? <TrendingUp className="h-2.5 w-2.5 sm:h-3 sm:w-3" /> : <TrendingDown className="h-2.5 w-2.5 sm:h-3 sm:w-3" />}
+          <span>{Math.abs(crypto.price_change_percentage_24h)?.toFixed(1)}%</span>
+        </div>
+      </div>
+      
+      {/* Price */}
+      <p className="text-sm sm:text-lg font-black text-foreground mb-2 font-mono tracking-tight">
+        ${crypto.current_price.toLocaleString(undefined, { 
+          minimumFractionDigits: crypto.current_price < 1 ? 4 : 2,
+          maximumFractionDigits: crypto.current_price < 1 ? 6 : 2
+        })}
+      </p>
+      
+      {/* Chart */}
+      <UltraFuturisticChart data={candleData} isPositive={isPositive} />
+      
+      {/* Volume bar */}
+      <div className="mt-2 relative z-10">
+        <div className="flex justify-between text-[8px] sm:text-[10px] text-muted-foreground mb-1">
+          <span className="flex items-center gap-1">
+            <span className="inline-block w-1 h-1 rounded-full bg-green-500" />
+            H: ${crypto.high_24h?.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="inline-block w-1 h-1 rounded-full bg-red-500" />
+            L: ${crypto.low_24h?.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+          </span>
+        </div>
+        <div className="h-1 bg-secondary/50 rounded-full overflow-hidden">
+          <div 
+            className="h-full rounded-full bg-gradient-to-r from-primary/50 via-primary to-primary/50"
+            style={{ 
+              width: `${Math.min(100, ((crypto.current_price - crypto.low_24h) / (crypto.high_24h - crypto.low_24h)) * 100)}%`,
+              boxShadow: '0 0 10px rgba(234,179,8,0.5)'
+            }}
+          />
+        </div>
+      </div>
+    </button>
   );
 }
 
@@ -198,17 +261,17 @@ export function TradingChart() {
 
   if (loading) {
     return (
-      <Card className="glass-card">
+      <Card className="glass-card relative overflow-hidden">
         <CardHeader className="pb-3">
           <CardTitle className="text-foreground flex items-center gap-2">
             <Activity className="h-5 w-5 text-primary animate-pulse" />
-            Live Trading
+            Live Trading Terminal
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="h-36 rounded-lg bg-secondary/50 animate-pulse" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
+            {[...Array(12)].map((_, i) => (
+              <div key={i} className="h-36 sm:h-44 rounded-xl bg-gradient-to-br from-secondary/50 to-secondary/20 animate-pulse" />
             ))}
           </div>
         </CardContent>
@@ -217,74 +280,82 @@ export function TradingChart() {
   }
 
   return (
-    <Card className="glass-card overflow-hidden">
+    <Card className="glass-card overflow-hidden relative">
+      {/* Animated top border */}
+      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
+      <div className="absolute top-0 left-0 right-0 h-[2px]"
+        style={{
+          background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)',
+          animation: 'slideRight 3s linear infinite'
+        }}
+      />
+      
       <CardHeader className="pb-3 relative">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50" />
-        <CardTitle className="text-foreground flex items-center gap-2">
-          <Activity className="h-5 w-5 text-primary" />
-          Live Trading
-          <Badge variant="outline" className="ml-2 text-xs animate-pulse border-primary/50 text-primary">
-            LIVE
-          </Badge>
+        <CardTitle className="text-foreground flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Activity className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+              <div className="absolute inset-0 animate-ping opacity-50">
+                <Activity className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+              </div>
+            </div>
+            <span className="text-base sm:text-lg font-black tracking-wider">LIVE TRADING TERMINAL</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-[10px] sm:text-xs animate-pulse border-green-500/50 text-green-400 gap-1">
+              <Radio className="h-2 w-2 sm:h-3 sm:w-3" />
+              LIVE
+            </Badge>
+            <Badge variant="outline" className="text-[10px] sm:text-xs border-primary/50 text-primary gap-1">
+              <Wifi className="h-2 w-2 sm:h-3 sm:w-3" />
+              24 PAIRS
+            </Badge>
+          </div>
         </CardTitle>
       </CardHeader>
-      <CardContent className="p-4">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-          {cryptos.map((crypto) => {
-            const candleData = crypto.sparkline_in_7d?.price 
-              ? generateCandleData(crypto.sparkline_in_7d.price)
-              : [];
-            const isPositive = crypto.price_change_percentage_24h >= 0;
-
-            return (
-              <button
-                key={crypto.id}
-                onClick={() => setSelectedCrypto(crypto)}
-                className={`relative p-3 rounded-xl transition-all duration-300 text-left group ${
-                  selectedCrypto?.id === crypto.id
-                    ? "bg-primary/20 border border-primary/50 shadow-lg shadow-primary/20"
-                    : "bg-secondary/30 hover:bg-secondary/50 border border-transparent hover:border-border/50"
-                }`}
-              >
-                {/* Futuristic corner accents */}
-                <div className="absolute top-0 left-0 w-2 h-2 border-l-2 border-t-2 border-primary/50 rounded-tl" />
-                <div className="absolute top-0 right-0 w-2 h-2 border-r-2 border-t-2 border-primary/50 rounded-tr" />
-                <div className="absolute bottom-0 left-0 w-2 h-2 border-l-2 border-b-2 border-primary/50 rounded-bl" />
-                <div className="absolute bottom-0 right-0 w-2 h-2 border-r-2 border-b-2 border-primary/50 rounded-br" />
-                
-                <div className="flex items-center gap-2 mb-2">
-                  <img src={crypto.image} alt={crypto.name} className="w-6 h-6 rounded-full" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-foreground text-sm truncate">
-                      {crypto.symbol.toUpperCase()}
-                    </p>
-                  </div>
-                  <div className={`flex items-center gap-0.5 ${isPositive ? "text-green-500" : "text-red-500"}`}>
-                    {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                    <span className="text-xs font-medium">
-                      {crypto.price_change_percentage_24h?.toFixed(1)}%
-                    </span>
-                  </div>
-                </div>
-                
-                <p className="text-lg font-bold text-foreground mb-2">
-                  ${crypto.current_price.toLocaleString(undefined, { 
-                    minimumFractionDigits: crypto.current_price < 1 ? 4 : 2,
-                    maximumFractionDigits: crypto.current_price < 1 ? 6 : 2
-                  })}
-                </p>
-                
-                <MiniCandleChart data={candleData} isPositive={isPositive} />
-                
-                <div className="flex justify-between text-[10px] text-muted-foreground mt-2">
-                  <span>H: ${crypto.high_24h?.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                  <span>L: ${crypto.low_24h?.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-                </div>
-              </button>
-            );
-          })}
+      
+      <CardContent className="p-2 sm:p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
+          {cryptos.map((crypto) => (
+            <CryptoCard
+              key={crypto.id}
+              crypto={crypto}
+              isSelected={selectedCrypto?.id === crypto.id}
+              onClick={() => setSelectedCrypto(crypto)}
+            />
+          ))}
+        </div>
+        
+        {/* Footer stats */}
+        <div className="mt-4 pt-4 border-t border-border/30 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-xs text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <Zap className="h-3 w-3 text-primary" />
+            <span>Real-time data from CoinGecko</span>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-green-500 animate-pulse" />
+              {cryptos.filter(c => c.price_change_percentage_24h >= 0).length} gainers
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse" />
+              {cryptos.filter(c => c.price_change_percentage_24h < 0).length} losers
+            </span>
+          </div>
         </div>
       </CardContent>
+      
+      {/* CSS for animations */}
+      <style>{`
+        @keyframes shimmer {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        @keyframes slideRight {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+      `}</style>
     </Card>
   );
 }

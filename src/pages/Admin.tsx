@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Unlock, Wallet, Activity, MessageCircle, ExternalLink } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Unlock, Wallet, Activity, MessageCircle, ExternalLink, UserCog, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
 import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
@@ -369,7 +369,7 @@ export default function Admin() {
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
                       <Button 
                         size="sm" 
                         variant={user.balance_locked ? "default" : "outline"}
@@ -386,6 +386,34 @@ export default function Admin() {
                         disabled={!canEdit}
                       >
                         {user.balance_locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="secondary"
+                        onClick={async () => {
+                          // Check current role status
+                          const { data: roleData } = await supabase
+                            .from('user_roles')
+                            .select('role')
+                            .eq('user_id', user.id)
+                            .eq('role', 'moderator')
+                            .single();
+                          
+                          if (roleData) {
+                            // Remove moderator role
+                            await supabase.from('user_roles').delete().eq('user_id', user.id).eq('role', 'moderator');
+                            toast({ title: "Role Removed", description: `${user.full_name || user.email} is no longer a moderator` });
+                          } else {
+                            // Add moderator role
+                            await supabase.from('user_roles').insert({ user_id: user.id, role: 'moderator' });
+                            toast({ title: "Moderator Assigned", description: `${user.full_name || user.email} is now a moderator` });
+                          }
+                          fetchData();
+                        }}
+                        title="Toggle Moderator Role"
+                        disabled={!canEdit}
+                      >
+                        <UserCog className="h-4 w-4" />
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setSelectedUser(user)} disabled={!canEdit}>
                         <Edit className="h-4 w-4" />

@@ -41,6 +41,7 @@ export default function Withdrawal() {
 
   const mainBalance = profile?.balance || 0;
   const investmentReturns = profile?.investment_returns || 0;
+  const isBalanceLocked = (profile as any)?.balance_locked;
   
   const getAvailableBalance = () => {
     switch (balanceSource) {
@@ -245,8 +246,23 @@ export default function Withdrawal() {
             </CardHeader>
             <CardContent>
               <form onSubmit={initiateWithdrawal} className="space-y-6">
+                {/* Balance Locked Warning */}
+                {isBalanceLocked && (
+                  <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
+                    <div className="flex items-center gap-3">
+                      <Lock className="h-6 w-6 text-destructive" />
+                      <div>
+                        <p className="text-sm text-destructive font-bold">Balance Frozen</p>
+                        <p className="text-xs text-muted-foreground">
+                          Your balance has been frozen by the system. Please contact support for assistance.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Withdrawal PIN Status */}
-                {hasWithdrawalPassword === false && (
+                {!isBalanceLocked && hasWithdrawalPassword === false && (
                   <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
                     <div className="flex items-center gap-2">
                       <Lock className="h-5 w-5 text-yellow-500" />
@@ -333,10 +349,10 @@ export default function Withdrawal() {
                 <Button 
                   type="submit" 
                   className="w-full"
-                  disabled={isSubmitting || !amount || !network || !walletAddress || hasWithdrawalPassword === false}
+                  disabled={isSubmitting || !amount || !network || !walletAddress || hasWithdrawalPassword === false || isBalanceLocked}
                 >
                   <Lock className="h-4 w-4 mr-2" />
-                  {isSubmitting ? "Processing..." : "Submit Withdrawal"}
+                  {isBalanceLocked ? "Balance Frozen" : isSubmitting ? "Processing..." : "Submit Withdrawal"}
                 </Button>
               </form>
             </CardContent>

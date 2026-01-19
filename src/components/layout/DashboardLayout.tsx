@@ -8,6 +8,7 @@ import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
 import { UserChat } from "@/components/chat/UserChat";
 import { useAutoLanguage } from "@/hooks/useAutoLanguage";
 import { useVisitorTracking } from "@/hooks/useVisitorTracking";
+import { InstallPrompt, FloatingInstallButton } from "@/components/pwa/InstallPrompt";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -63,6 +64,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       {/* Password Reset Dialog */}
       {profile?.password_reset_required && <PasswordResetDialog />}
+
+      {/* PWA Install Prompt */}
+      <InstallPrompt />
+      <FloatingInstallButton />
     </div>
   );
 }

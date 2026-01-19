@@ -23,6 +23,7 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   isAdmin: boolean;
+  isModerator: boolean;
   isLoading: boolean;
   signUp: (email: string, password: string, fullName: string, phone?: string, referralCode?: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
@@ -37,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isModerator, setIsModerator] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchProfile = async (userId: string) => {
@@ -53,21 +55,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const checkAdminRole = async (userId: string) => {
     try {
-      const { data, error } = await supabase.rpc('has_role', {
+      // Check admin role
+      const { data: adminData, error: adminError } = await supabase.rpc('has_role', {
         _user_id: userId,
         _role: 'admin'
       });
       
-      if (error) {
-        console.log('Admin role check skipped:', error.message);
+      if (adminError) {
+        console.log('Admin role check skipped:', adminError.message);
         setIsAdmin(false);
-        return;
+      } else {
+        setIsAdmin(adminData === true);
       }
+
+      // Check moderator role
+      const { data: modData, error: modError } = await supabase.rpc('has_role', {
+        _user_id: userId,
+        _role: 'moderator'
+      });
       
-      setIsAdmin(data === true);
+      if (modError) {
+        console.log('Moderator role check skipped:', modError.message);
+        setIsModerator(false);
+      } else {
+        setIsModerator(modData === true);
+      }
     } catch (err) {
-      console.log('Admin role check failed, defaulting to false');
+      console.log('Role check failed, defaulting to false');
       setIsAdmin(false);
+      setIsModerator(false);
     }
   };
 
@@ -93,6 +109,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           setProfile(null);
           setIsAdmin(false);
+          setIsModerator(false);
         }
         setIsLoading(false);
       }
@@ -184,6 +201,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSession(null);
     setProfile(null);
     setIsAdmin(false);
+    setIsModerator(false);
   };
 
   return (
@@ -192,6 +210,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       session,
       profile,
       isAdmin,
+      isModerator,
       isLoading,
       signUp,
       signIn,

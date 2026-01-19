@@ -23,7 +23,7 @@ import { Link } from "react-router-dom";
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
 
 export default function Admin() {
-  const { isAdmin, isLoading } = useAuth();
+  const { isAdmin, isModerator, isLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [users, setUsers] = useState<any[]>([]);
@@ -51,20 +51,25 @@ export default function Admin() {
   // Transaction detail modal
   const [viewTx, setViewTx] = useState<any>(null);
 
+  // Determine if user has access (admin or moderator)
+  const hasAccess = isAdmin || isModerator;
+  // Moderators can only view - not edit
+  const canEdit = isAdmin;
+
   useEffect(() => {
-    console.log('Admin check - isLoading:', isLoading, 'isAdmin:', isAdmin);
-    if (!isLoading && !isAdmin) {
-      console.log('Not admin, redirecting to dashboard');
+    console.log('Admin check - isLoading:', isLoading, 'isAdmin:', isAdmin, 'isModerator:', isModerator);
+    if (!isLoading && !hasAccess) {
+      console.log('Not admin or moderator, redirecting to dashboard');
       navigate('/dashboard');
-    } else if (!isLoading && isAdmin) {
-      console.log('Admin confirmed, fetching data');
+    } else if (!isLoading && hasAccess) {
+      console.log('Access confirmed, fetching data');
       fetchData();
     }
-  }, [isAdmin, isLoading]);
+  }, [isAdmin, isModerator, isLoading]);
 
   // Real-time subscription for transactions
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!hasAccess) return;
     
     const channel = supabase
       .channel('admin-transactions')
@@ -101,7 +106,7 @@ export default function Admin() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [isAdmin]);
+  }, [hasAccess]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -296,19 +301,28 @@ export default function Admin() {
     <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">System Panel</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">System Panel</h1>
+            {isModerator && !isAdmin && (
+              <Badge variant="secondary" className="text-xs">View Only</Badge>
+            )}
+          </div>
           <div className="flex gap-2">
             <Button onClick={fetchData} variant="outline" size="icon" title="Refresh">
               <RefreshCw className="h-4 w-4" />
             </Button>
-            <Button onClick={() => setShowNewTxModal(true)} className="gap-2">
-              <Plus className="h-4 w-4" />
-              New Transaction
-            </Button>
-            <Button onClick={() => setShowReturnsModal(true)} variant="outline" className="gap-2">
-              <Zap className="h-4 w-4" />
-              Trigger Returns
-            </Button>
+            {canEdit && (
+              <>
+                <Button onClick={() => setShowNewTxModal(true)} className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  New Transaction
+                </Button>
+                <Button onClick={() => setShowReturnsModal(true)} variant="outline" className="gap-2">
+                  <Zap className="h-4 w-4" />
+                  Trigger Returns
+                </Button>
+              </>
+            )}
             <Link to="/admin/chat">
               <Button variant="secondary" className="gap-2">
                 <MessageCircle className="h-4 w-4" />
@@ -369,10 +383,11 @@ export default function Admin() {
                           fetchData();
                         }}
                         title={user.balance_locked ? "Unlock Balance" : "Lock Balance"}
+                        disabled={!canEdit}
                       >
                         {user.balance_locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => setSelectedUser(user)}>
+                      <Button size="sm" variant="outline" onClick={() => setSelectedUser(user)} disabled={!canEdit}>
                         <Edit className="h-4 w-4" />
                       </Button>
                     </div>
@@ -411,10 +426,10 @@ export default function Admin() {
                       </div>
                     )}
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}>
+                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }} disabled={!canEdit}>
                         <Check className="h-4 w-4 mr-1" /> Approve
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}>
+                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)} disabled={!canEdit}>
                         <X className="h-4 w-4 mr-1" /> Reject
                       </Button>
                     </div>
@@ -447,10 +462,10 @@ export default function Admin() {
                       </div>
                     )}
                     <div className="flex gap-2">
-                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }}>
+                      <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => { setSelectedTx({...tx, _approve: true}); handleTransaction(true); }} disabled={!canEdit}>
                         <Check className="h-4 w-4 mr-1" /> Approve
                       </Button>
-                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)}>
+                      <Button size="sm" variant="destructive" onClick={() => setSelectedTx(tx)} disabled={!canEdit}>
                         <X className="h-4 w-4 mr-1" /> Reject
                       </Button>
                     </div>

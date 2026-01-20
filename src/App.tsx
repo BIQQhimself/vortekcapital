@@ -20,6 +20,7 @@ const Withdrawal = lazy(() => import("./pages/Withdrawal"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 const InvestmentPlans = lazy(() => import("./pages/InvestmentPlans"));
 const ActiveInvestments = lazy(() => import("./pages/ActiveInvestments"));
+const BinaryTrading = lazy(() => import("./pages/BinaryTrading"));
 const Admin = lazy(() => import("./pages/Admin"));
 const AdminChatPage = lazy(() => import("./pages/AdminChat"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -62,6 +63,7 @@ const App = () => (
                 <Route path="/transactions" element={<Transactions />} />
                 <Route path="/investment-plans" element={<InvestmentPlans />} />
                 <Route path="/active-investments" element={<ActiveInvestments />} />
+                <Route path="/binary-trading" element={<BinaryTrading />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/referrals" element={<Referrals />} />
                 <Route path="/admin" element={<Admin />} />

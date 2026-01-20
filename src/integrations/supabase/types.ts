@@ -71,6 +71,60 @@ export type Database = {
         }
         Relationships: []
       }
+      binary_trades: {
+        Row: {
+          amount: number
+          asset_name: string
+          asset_symbol: string
+          created_at: string
+          direction: string
+          duration_seconds: number
+          entry_price: number
+          exit_price: number | null
+          expires_at: string
+          id: string
+          payout_rate: number
+          profit_amount: number | null
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          asset_name: string
+          asset_symbol: string
+          created_at?: string
+          direction: string
+          duration_seconds: number
+          entry_price: number
+          exit_price?: number | null
+          expires_at: string
+          id?: string
+          payout_rate?: number
+          profit_amount?: number | null
+          settled_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          asset_name?: string
+          asset_symbol?: string
+          created_at?: string
+          direction?: string
+          duration_seconds?: number
+          entry_price?: number
+          exit_price?: number | null
+          expires_at?: string
+          id?: string
+          payout_rate?: number
+          profit_amount?: number | null
+          settled_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           created_at: string
@@ -167,6 +221,7 @@ export type Database = {
       profiles: {
         Row: {
           balance: number | null
+          balance_lock_reason: string | null
           balance_locked: boolean | null
           bonus_code: string | null
           created_at: string | null
@@ -183,6 +238,7 @@ export type Database = {
         }
         Insert: {
           balance?: number | null
+          balance_lock_reason?: string | null
           balance_locked?: boolean | null
           bonus_code?: string | null
           created_at?: string | null
@@ -199,6 +255,7 @@ export type Database = {
         }
         Update: {
           balance?: number | null
+          balance_lock_reason?: string | null
           balance_locked?: boolean | null
           bonus_code?: string | null
           created_at?: string | null

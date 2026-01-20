@@ -14,7 +14,8 @@ import {
   Users,
   Shield,
   Gift,
-  Eye
+  Eye,
+  CandlestickChart
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function useSidebar() {
 
 const userMenuItems = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Binary Trading", url: "/binary-trading", icon: CandlestickChart },
   { title: "Deposit", url: "/deposit", icon: ArrowDownCircle },
   { title: "Withdrawal", url: "/withdrawal", icon: Wallet },
   { title: "Investment Plans", url: "/investment-plans", icon: TrendingUp },

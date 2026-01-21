@@ -60,17 +60,20 @@ export default function AdminChatPage() {
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isModerator } = useAuth();
   const { toast } = useToast();
   const { requestPermission, sendNotification } = usePushNotifications();
   const { isOtherTyping, updateTypingStatus } = useTypingIndicator(user?.id, true, selectedUser?.user_id);
   const navigate = useNavigate();
+  
+  // Allow both admins and moderators to access chat
+  const canAccessChat = isAdmin || isModerator;
 
   useEffect(() => {
-    if (!isAdmin) {
+    if (!canAccessChat) {
       navigate('/dashboard');
     }
-  }, [isAdmin, navigate]);
+  }, [canAccessChat, navigate]);
 
   // Filter conversations or messages based on search query
   const filteredConversations = useMemo(() => {
@@ -477,7 +480,7 @@ export default function AdminChatPage() {
     );
   };
 
-  if (!isAdmin) return null;
+  if (!canAccessChat) return null;
 
   return (
     <DashboardLayout>

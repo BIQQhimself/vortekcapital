@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 import { VortekLogo } from "./VortekLogo";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 // Create context for sidebar state
 export const SidebarContext = createContext<{ isOpen: boolean }>({ isOpen: false });
@@ -191,8 +192,12 @@ export function AppSidebar() {
             )}
           </nav>
 
-          {/* Sign Out */}
-          <div className="mt-auto pt-4 border-t border-sidebar-border">
+          {/* Theme Toggle & Sign Out */}
+          <div className="mt-auto pt-4 border-t border-sidebar-border space-y-2">
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-sm text-muted-foreground">Theme</span>
+              <ThemeToggle />
+            </div>
             <Button
               variant="ghost"
               className="w-full justify-start text-muted-foreground hover:text-foreground"

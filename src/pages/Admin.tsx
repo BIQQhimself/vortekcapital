@@ -48,6 +48,11 @@ export default function Admin() {
   const [returnsUserId, setReturnsUserId] = useState("");
   const [processingReturns, setProcessingReturns] = useState(false);
   
+  // Balance lock modal
+  const [showLockModal, setShowLockModal] = useState(false);
+  const [lockUser, setLockUser] = useState<any>(null);
+  const [lockReason, setLockReason] = useState("");
+  
   // Transaction detail modal
   const [viewTx, setViewTx] = useState<any>(null);
 
@@ -373,14 +378,10 @@ export default function Admin() {
                       <Button 
                         size="sm" 
                         variant={user.balance_locked ? "default" : "outline"}
-                        onClick={async () => {
-                          const newLockState = !user.balance_locked;
-                          await supabase.from('profiles').update({ balance_locked: newLockState }).eq('id', user.id);
-                          toast({ 
-                            title: newLockState ? "Balance Locked" : "Balance Unlocked",
-                            description: `${user.full_name || user.email}'s balance has been ${newLockState ? 'locked' : 'unlocked'}`
-                          });
-                          fetchData();
+                        onClick={() => {
+                          setLockUser(user);
+                          setLockReason(user.balance_lock_reason || "");
+                          setShowLockModal(true);
                         }}
                         title={user.balance_locked ? "Unlock Balance" : "Lock Balance"}
                         disabled={!canEdit}
@@ -692,6 +693,76 @@ export default function Admin() {
                     <Zap className="h-4 w-4 mr-2" />
                     Trigger Returns
                   </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Balance Lock Modal */}
+        <Dialog open={showLockModal} onOpenChange={setShowLockModal}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {lockUser?.balance_locked ? <Unlock className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+                {lockUser?.balance_locked ? 'Unlock' : 'Lock'} Balance
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <p className="text-sm text-muted-foreground mb-2">
+                  User: <span className="font-medium text-foreground">{lockUser?.full_name || lockUser?.email}</span>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Current Balance: <span className="gold-text">${lockUser?.balance?.toLocaleString() || 0}</span>
+                </p>
+              </div>
+              {!lockUser?.balance_locked && (
+                <div className="space-y-2">
+                  <Label htmlFor="lockReason">Reason for locking balance</Label>
+                  <Textarea
+                    id="lockReason"
+                    placeholder="Enter reason for locking this user's balance..."
+                    value={lockReason}
+                    onChange={(e) => setLockReason(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+              )}
+              {lockUser?.balance_locked && lockUser?.balance_lock_reason && (
+                <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20">
+                  <p className="text-sm font-medium text-destructive mb-1">Current Lock Reason:</p>
+                  <p className="text-sm text-muted-foreground">{lockUser.balance_lock_reason}</p>
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setShowLockModal(false); setLockUser(null); setLockReason(""); }}>
+                Cancel
+              </Button>
+              <Button 
+                variant={lockUser?.balance_locked ? "default" : "destructive"}
+                onClick={async () => {
+                  if (!lockUser) return;
+                  const newLockState = !lockUser.balance_locked;
+                  await supabase.from('profiles').update({ 
+                    balance_locked: newLockState,
+                    balance_lock_reason: newLockState ? lockReason : null
+                  }).eq('id', lockUser.id);
+                  toast({ 
+                    title: newLockState ? "Balance Locked" : "Balance Unlocked",
+                    description: `${lockUser.full_name || lockUser.email}'s balance has been ${newLockState ? 'locked' : 'unlocked'}`
+                  });
+                  setShowLockModal(false);
+                  setLockUser(null);
+                  setLockReason("");
+                  fetchData();
+                }}
+              >
+                {lockUser?.balance_locked ? (
+                  <><Unlock className="h-4 w-4 mr-2" /> Unlock Balance</>
+                ) : (
+                  <><Lock className="h-4 w-4 mr-2" /> Lock Balance</>
                 )}
               </Button>
             </DialogFooter>

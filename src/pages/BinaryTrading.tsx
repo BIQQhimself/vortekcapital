@@ -24,7 +24,7 @@ import {
   X,
   History
 } from 'lucide-react';
-import { createChart, ColorType, IChartApi, ISeriesApi, LineData, Time } from 'lightweight-charts';
+import { createChart, ColorType, IChartApi, ISeriesApi, LineData, Time, AreaSeries } from 'lightweight-charts';
 
 interface Asset {
   symbol: string;
@@ -118,7 +118,8 @@ export default function BinaryTrading() {
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
     });
 
-    const areaSeries = chart.addAreaSeries({
+    const areaSeries = chart.addSeries(AreaSeries);
+    (areaSeries as any).applyOptions({
       lineColor: 'rgba(0, 255, 255, 1)',
       topColor: 'rgba(0, 255, 255, 0.4)',
       bottomColor: 'rgba(0, 255, 255, 0.0)',
@@ -130,7 +131,7 @@ export default function BinaryTrading() {
     });
 
     chartRef.current = chart;
-    seriesRef.current = areaSeries as any;
+    seriesRef.current = areaSeries;
 
     // Generate initial data
     const initialData = generateInitialPriceData(selectedAsset.price);

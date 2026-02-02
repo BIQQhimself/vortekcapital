@@ -48,7 +48,7 @@ export function BalanceCard() {
   const isLocked = (profile as any).balance_locked;
 
   return (
-    <Card className={`relative overflow-hidden glass-card ${isLocked ? 'border-destructive/50' : 'gold-glow'}`}>
+    <Card className={`relative overflow-hidden bg-background/40 backdrop-blur-md border-border/50 ${isLocked ? 'border-destructive/50' : 'gold-glow'}`}>
       <div className={`absolute inset-0 ${isLocked ? 'bg-gradient-to-br from-destructive/10 to-transparent' : 'bg-gradient-to-br from-primary/10 to-transparent'}`} />
       
       {/* Balance Locked Warning */}

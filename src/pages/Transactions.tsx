@@ -36,6 +36,10 @@ const getTransactionIcon = (type: string) => {
       return <Gift className="h-5 w-5 text-primary" />;
     case 'refund':
       return <RefreshCw className="h-5 w-5 text-blue-500" />;
+    case 'trade':
+      return <TrendingUp className="h-5 w-5 text-cyan-500" />;
+    case 'trade_profit':
+      return <Gift className="h-5 w-5 text-emerald-500" />;
     case 'referral_bonus':
     case 'referral_commission':
       return <Gift className="h-5 w-5 text-purple-500" />;
@@ -121,8 +125,8 @@ export default function Transactions() {
               </div>
             </div>
             <div className="text-right">
-              <p className={`font-bold ${tx.type === 'withdrawal' || tx.type === 'investment' ? 'text-red-500' : 'text-green-500'}`}>
-                {tx.type === 'withdrawal' || tx.type === 'investment' ? '-' : '+'}${tx.amount.toLocaleString()}
+              <p className={`font-bold ${tx.type === 'withdrawal' || tx.type === 'investment' || tx.type === 'trade' ? 'text-red-500' : 'text-green-500'}`}>
+                {tx.type === 'withdrawal' || tx.type === 'investment' || tx.type === 'trade' ? '-' : '+'}${tx.amount.toLocaleString()}
               </p>
               <Badge className={`${getStatusColor(tx.status)} text-xs`}>
                 {tx.status}

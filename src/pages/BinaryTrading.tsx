@@ -1,30 +1,44 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { useFinnhubWebSocket } from '@/hooks/useFinnhubWebSocket';
+import { usePriceAlerts } from '@/hooks/usePriceAlerts';
 import { 
   ArrowUp, 
   ArrowDown, 
-  Clock, 
   Wifi, 
   WifiOff, 
   Minus, 
   Plus, 
   TrendingUp, 
   TrendingDown,
-  DollarSign,
   Activity,
   ChevronDown,
   X,
-  History
+  History,
+  BarChart3,
+  LineChart,
+  CandlestickChart
 } from 'lucide-react';
-import { createChart, ColorType, IChartApi, ISeriesApi, LineData, Time, AreaSeries } from 'lightweight-charts';
+import { 
+  createChart, 
+  ColorType, 
+  IChartApi, 
+  ISeriesApi, 
+  LineData, 
+  Time,
+  CandlestickData,
+  AreaSeries,
+  LineSeries,
+  CandlestickSeries
+} from 'lightweight-charts';
 
 interface Asset {
   symbol: string;
@@ -43,6 +57,8 @@ interface ActiveTrade {
   asset: string;
   payout: number;
 }
+
+type ChartType = 'area' | 'line' | 'candlestick';
 
 const ASSETS: Asset[] = [
   { symbol: 'EUR/USD', name: 'Euro / US Dollar', price: 1.0925, change: 0.12, payout: 85 },
@@ -74,22 +90,117 @@ export default function BinaryTrading() {
   const [priceChange, setPriceChange] = useState(0);
   const [amount, setAmount] = useState(100);
   const [duration, setDuration] = useState(60);
-  const [isConnected, setIsConnected] = useState(false);
   const [activeTrades, setActiveTrades] = useState<ActiveTrade[]>([]);
   const [showAssetSelector, setShowAssetSelector] = useState(false);
   const [showTradeHistory, setShowTradeHistory] = useState(false);
   const [tradeHistory, setTradeHistory] = useState<any[]>([]);
+  const [chartType, setChartType] = useState<ChartType>('area');
   const [priceData, setPriceData] = useState<LineData[]>([]);
+  const [candleData, setCandleData] = useState<CandlestickData[]>([]);
+  const [usingLiveData, setUsingLiveData] = useState(false);
   
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const seriesRef = useRef<ISeriesApi<"Area"> | null>(null);
-  const wsRef = useRef<WebSocket | null>(null);
+  const seriesRef = useRef<ISeriesApi<"Area"> | ISeriesApi<"Line"> | ISeriesApi<"Candlestick"> | null>(null);
   const priceIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastCandleRef = useRef<CandlestickData | null>(null);
 
-  // Initialize chart
+  // Price alerts integration
+  const { processPriceUpdate, permissionGranted } = usePriceAlerts();
+
+  // Finnhub WebSocket integration
+  const { isConnected, prices, error: wsError } = useFinnhubWebSocket({
+    symbols: ASSETS.map(a => a.symbol),
+    onPriceUpdate: (tick) => {
+      if (tick.symbol === selectedAsset.symbol) {
+        setCurrentPrice(tick.price);
+        setUsingLiveData(true);
+        
+        // Process for price alerts
+        processPriceUpdate({ symbol: tick.symbol, price: tick.price });
+        
+        // Update chart
+        const now = Math.floor(Date.now() / 1000) as Time;
+        
+        if (chartType === 'candlestick') {
+          // Update candlestick
+          if (lastCandleRef.current && lastCandleRef.current.time === now) {
+            lastCandleRef.current = {
+              ...lastCandleRef.current,
+              high: Math.max(lastCandleRef.current.high, tick.price),
+              low: Math.min(lastCandleRef.current.low, tick.price),
+              close: tick.price
+            };
+          } else {
+            lastCandleRef.current = {
+              time: now,
+              open: tick.price,
+              high: tick.price,
+              low: tick.price,
+              close: tick.price
+            };
+          }
+          if (seriesRef.current) {
+            (seriesRef.current as ISeriesApi<"Candlestick">).update(lastCandleRef.current);
+          }
+        } else {
+          const newPoint: LineData = { time: now, value: tick.price };
+          if (seriesRef.current) {
+            (seriesRef.current as ISeriesApi<"Area" | "Line">).update(newPoint);
+          }
+        }
+      }
+    },
+    onConnectionChange: (connected) => {
+      if (!connected) {
+        setUsingLiveData(false);
+      }
+    }
+  });
+
+  // Generate initial data
+  const generateInitialPriceData = useCallback((basePrice: number): LineData[] => {
+    const data: LineData[] = [];
+    const now = Math.floor(Date.now() / 1000);
+    
+    for (let i = 300; i >= 0; i--) {
+      const time = (now - i) as Time;
+      const randomChange = (Math.random() - 0.5) * 0.001 * basePrice;
+      const price = basePrice + randomChange * (300 - i) / 100;
+      data.push({ time, value: price });
+    }
+    
+    return data;
+  }, []);
+
+  const generateInitialCandleData = useCallback((basePrice: number): CandlestickData[] => {
+    const data: CandlestickData[] = [];
+    const now = Math.floor(Date.now() / 1000);
+    let lastClose = basePrice;
+    
+    for (let i = 100; i >= 0; i--) {
+      const time = (now - i * 60) as Time;
+      const volatility = basePrice * 0.002;
+      const open = lastClose;
+      const change = (Math.random() - 0.5) * volatility;
+      const close = open + change;
+      const high = Math.max(open, close) + Math.random() * volatility * 0.5;
+      const low = Math.min(open, close) - Math.random() * volatility * 0.5;
+      lastClose = close;
+      data.push({ time, open, high, low, close });
+    }
+    
+    return data;
+  }, []);
+
+  // Initialize and update chart based on type
   useEffect(() => {
     if (!chartContainerRef.current) return;
+
+    // Clear existing chart
+    if (chartRef.current) {
+      chartRef.current.remove();
+    }
 
     const chart = createChart(chartContainerRef.current, {
       layout: {
@@ -118,25 +229,57 @@ export default function BinaryTrading() {
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
     });
 
-    const areaSeries = chart.addSeries(AreaSeries);
-    (areaSeries as any).applyOptions({
-      lineColor: 'rgba(0, 255, 255, 1)',
-      topColor: 'rgba(0, 255, 255, 0.4)',
-      bottomColor: 'rgba(0, 255, 255, 0.0)',
-      lineWidth: 2,
-      priceLineVisible: true,
-      priceLineColor: 'rgba(0, 255, 255, 0.8)',
-      priceLineWidth: 1,
-      lastValueVisible: true,
-    });
-
     chartRef.current = chart;
-    seriesRef.current = areaSeries;
 
-    // Generate initial data
-    const initialData = generateInitialPriceData(selectedAsset.price);
-    setPriceData(initialData);
-    areaSeries.setData(initialData);
+    // Create series based on type
+    if (chartType === 'candlestick') {
+      const candleSeries = chart.addSeries(CandlestickSeries);
+      (candleSeries as any).applyOptions({
+        upColor: '#22c55e',
+        downColor: '#ef4444',
+        borderUpColor: '#22c55e',
+        borderDownColor: '#ef4444',
+        wickUpColor: '#22c55e',
+        wickDownColor: '#ef4444',
+      });
+      seriesRef.current = candleSeries;
+      
+      const initialData = generateInitialCandleData(selectedAsset.price);
+      setCandleData(initialData);
+      candleSeries.setData(initialData);
+      if (initialData.length > 0) {
+        lastCandleRef.current = initialData[initialData.length - 1];
+      }
+    } else if (chartType === 'line') {
+      const lineSeries = chart.addSeries(LineSeries);
+      (lineSeries as any).applyOptions({
+        color: 'rgba(0, 255, 255, 1)',
+        lineWidth: 2,
+        priceLineVisible: true,
+        lastValueVisible: true,
+      });
+      seriesRef.current = lineSeries;
+      
+      const initialData = generateInitialPriceData(selectedAsset.price);
+      setPriceData(initialData);
+      lineSeries.setData(initialData);
+    } else {
+      const areaSeries = chart.addSeries(AreaSeries);
+      (areaSeries as any).applyOptions({
+        lineColor: 'rgba(0, 255, 255, 1)',
+        topColor: 'rgba(0, 255, 255, 0.4)',
+        bottomColor: 'rgba(0, 255, 255, 0.0)',
+        lineWidth: 2,
+        priceLineVisible: true,
+        lastValueVisible: true,
+      });
+      seriesRef.current = areaSeries;
+      
+      const initialData = generateInitialPriceData(selectedAsset.price);
+      setPriceData(initialData);
+      areaSeries.setData(initialData);
+    }
+
     chart.timeScale().fitContent();
 
     const handleResize = () => {
@@ -155,47 +298,52 @@ export default function BinaryTrading() {
       window.removeEventListener('resize', handleResize);
       chart.remove();
     };
-  }, []);
+  }, [chartType, selectedAsset.price, generateInitialPriceData, generateInitialCandleData]);
 
-  // Generate initial price data
-  const generateInitialPriceData = (basePrice: number): LineData[] => {
-    const data: LineData[] = [];
-    const now = Math.floor(Date.now() / 1000);
-    
-    for (let i = 300; i >= 0; i--) {
-      const time = (now - i) as Time;
-      const randomChange = (Math.random() - 0.5) * 0.001 * basePrice;
-      const price = basePrice + randomChange * (300 - i) / 100;
-      data.push({ time, value: price });
-    }
-    
-    return data;
-  };
-
-  // Simulate real-time price updates
+  // Simulated price updates (fallback when WebSocket not available)
   useEffect(() => {
-    setIsConnected(true);
+    if (usingLiveData) {
+      if (priceIntervalRef.current) {
+        clearInterval(priceIntervalRef.current);
+      }
+      return;
+    }
+
     let lastPrice = selectedAsset.price;
 
     priceIntervalRef.current = setInterval(() => {
-      // Simulate price movement
       const change = (Math.random() - 0.5) * 0.0005 * lastPrice;
       lastPrice = lastPrice + change;
       
       const now = Math.floor(Date.now() / 1000) as Time;
-      const newPoint: LineData = { time: now, value: lastPrice };
-
-      setPriceData(prev => {
-        const updated = [...prev, newPoint].slice(-500);
-        return updated;
-      });
-
-      if (seriesRef.current) {
-        seriesRef.current.update(newPoint);
+      
+      if (chartType === 'candlestick') {
+        if (lastCandleRef.current && Math.floor(Number(lastCandleRef.current.time)) === Math.floor(now as number)) {
+          lastCandleRef.current = {
+            ...lastCandleRef.current,
+            high: Math.max(lastCandleRef.current.high, lastPrice),
+            low: Math.min(lastCandleRef.current.low, lastPrice),
+            close: lastPrice
+          };
+        } else {
+          lastCandleRef.current = {
+            time: now,
+            open: lastPrice,
+            high: lastPrice,
+            low: lastPrice,
+            close: lastPrice
+          };
+        }
+        if (seriesRef.current) {
+          (seriesRef.current as ISeriesApi<"Candlestick">).update(lastCandleRef.current);
+        }
+      } else {
+        const newPoint: LineData = { time: now, value: lastPrice };
+        if (seriesRef.current) {
+          (seriesRef.current as ISeriesApi<"Area" | "Line">).update(newPoint);
+        }
       }
 
-      // Update current price with animation
-      const prevPrice = currentPrice;
       setCurrentPrice(lastPrice);
       setPriceChange(((lastPrice - selectedAsset.price) / selectedAsset.price) * 100);
     }, 1000);
@@ -205,7 +353,7 @@ export default function BinaryTrading() {
         clearInterval(priceIntervalRef.current);
       }
     };
-  }, [selectedAsset]);
+  }, [selectedAsset, usingLiveData, chartType]);
 
   // Check and settle active trades
   useEffect(() => {
@@ -223,9 +371,7 @@ export default function BinaryTrading() {
           }
         });
 
-        // Settle trades
         settled.forEach(trade => settleTrade(trade));
-
         return remaining;
       });
     }, 1000);
@@ -233,34 +379,33 @@ export default function BinaryTrading() {
     return () => clearInterval(interval);
   }, [currentPrice]);
 
-  // Settle a trade
+  // Settle a trade - use 'trade_profit' for wins
   const settleTrade = async (trade: ActiveTrade) => {
     const won = trade.direction === 'up' 
       ? currentPrice > trade.entryPrice 
       : currentPrice < trade.entryPrice;
     
-    const profitAmount = won ? trade.amount * (trade.payout / 100) : -trade.amount;
+    const profitAmount = won ? trade.amount * (trade.payout / 100) : 0;
     
-    // Update balance
     if (won) {
       const newBalance = (profile?.balance || 0) + trade.amount + profitAmount;
       await supabase.from('profiles').update({ balance: newBalance }).eq('id', profile?.id);
       
-      // Record winning transaction
+      // Record winning transaction as trade_profit
       await supabase.from('transactions').insert({
         user_id: profile?.id,
-        type: 'return',
+        type: 'trade_profit' as any,
         amount: trade.amount + profitAmount,
         status: 'approved',
-        admin_note: `Binary trade WIN: ${trade.asset} ${trade.direction.toUpperCase()} - Entry: ${trade.entryPrice.toFixed(4)}, Exit: ${currentPrice.toFixed(4)}`
+        admin_note: `Binary trade WIN: ${trade.asset} ${trade.direction.toUpperCase()} - Entry: ${trade.entryPrice.toFixed(4)}, Exit: ${currentPrice.toFixed(4)}, Profit: $${profitAmount.toFixed(2)}`
       });
     }
 
-    // Update trade status in database
+    // Update trade status
     await supabase.from('binary_trades').update({
       exit_price: currentPrice,
       status: won ? 'won' : 'lost',
-      profit_amount: profitAmount,
+      profit_amount: won ? profitAmount : -trade.amount,
       settled_at: new Date().toISOString()
     }).eq('id', trade.id);
 
@@ -275,7 +420,7 @@ export default function BinaryTrading() {
     });
   };
 
-  // Place a trade
+  // Place a trade - use 'trade' type
   const placeTrade = async (direction: 'up' | 'down') => {
     if (!profile) {
       toast({ title: 'Error', description: 'Please log in to trade', variant: 'destructive' });
@@ -317,10 +462,10 @@ export default function BinaryTrading() {
       return;
     }
 
-    // Record investment transaction
+    // Record trade transaction (not investment)
     await supabase.from('transactions').insert({
       user_id: profile.id,
-      type: 'investment',
+      type: 'trade' as any,
       amount,
       status: 'approved',
       admin_note: `Binary trade: ${selectedAsset.symbol} ${direction.toUpperCase()} for ${duration}s at ${currentPrice.toFixed(4)}`
@@ -365,16 +510,9 @@ export default function BinaryTrading() {
     setSelectedAsset(asset);
     setCurrentPrice(asset.price);
     setShowAssetSelector(false);
+    setUsingLiveData(false);
     
-    // Reset chart data
-    const initialData = generateInitialPriceData(asset.price);
-    setPriceData(initialData);
-    if (seriesRef.current) {
-      seriesRef.current.setData(initialData);
-    }
-    if (chartRef.current) {
-      chartRef.current.timeScale().fitContent();
-    }
+    // Chart will reinitialize via useEffect
   };
 
   const expectedProfit = amount * (selectedAsset.payout / 100);
@@ -382,14 +520,14 @@ export default function BinaryTrading() {
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen bg-background text-foreground pb-32">
+      <div className="min-h-screen bg-transparent text-foreground pb-32">
         {/* Header */}
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-lg border-b border-border p-3">
-          <div className="flex items-center justify-between">
+        <div className="sticky top-0 z-20 bg-background/80 backdrop-blur-lg border-b border-border p-3">
+          <div className="flex items-center justify-between gap-2">
             {/* Asset Selector */}
             <button
               onClick={() => setShowAssetSelector(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary hover:bg-secondary/80 transition-colors"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary/50 hover:bg-secondary/80 transition-colors"
             >
               <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
                 <Activity className="h-4 w-4 text-primary" />
@@ -405,22 +543,40 @@ export default function BinaryTrading() {
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
             </button>
 
+            {/* Chart Type Selector */}
+            <ToggleGroup 
+              type="single" 
+              value={chartType} 
+              onValueChange={(value) => value && setChartType(value as ChartType)}
+              className="bg-secondary/50 rounded-lg p-1"
+            >
+              <ToggleGroupItem value="area" aria-label="Area Chart" className="px-2 py-1">
+                <BarChart3 className="h-4 w-4" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="line" aria-label="Line Chart" className="px-2 py-1">
+                <LineChart className="h-4 w-4" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="candlestick" aria-label="Candlestick Chart" className="px-2 py-1">
+                <CandlestickChart className="h-4 w-4" />
+              </ToggleGroupItem>
+            </ToggleGroup>
+
             {/* Connection Status & Balance */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                {isConnected ? (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                {isConnected && usingLiveData ? (
                   <>
                     <Wifi className="h-4 w-4 text-success" />
-                    <span className="text-xs text-success">Live</span>
+                    <span className="text-xs text-success hidden sm:inline">Live</span>
                   </>
                 ) : (
                   <>
-                    <WifiOff className="h-4 w-4 text-destructive" />
-                    <span className="text-xs text-destructive">Offline</span>
+                    <WifiOff className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground hidden sm:inline">Sim</span>
                   </>
                 )}
               </div>
-              <div className="px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/30">
+              <div className="px-2 py-1 rounded-lg bg-primary/10 border border-primary/30">
                 <span className="text-sm font-bold text-primary">${balance.toLocaleString()}</span>
               </div>
             </div>
@@ -457,12 +613,12 @@ export default function BinaryTrading() {
         </div>
 
         {/* Trading Controls - Fixed at bottom */}
-        <div className="fixed bottom-0 left-0 right-0 lg:left-64 bg-background/95 backdrop-blur-lg border-t border-border p-4 z-30">
+        <div className="fixed bottom-0 left-0 right-0 lg:left-64 bg-background/90 backdrop-blur-lg border-t border-border p-4 z-30">
           {/* Duration & Amount */}
           <div className="flex items-center justify-between gap-4 mb-4">
             <div className="flex-1">
               <label className="text-xs text-muted-foreground mb-1 block">Fixed Time mode</label>
-              <div className="flex items-center gap-2 bg-secondary rounded-lg p-1">
+              <div className="flex items-center gap-2 bg-secondary/50 rounded-lg p-1">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -496,7 +652,7 @@ export default function BinaryTrading() {
               <label className="text-xs text-muted-foreground mb-1 block text-right">
                 Profit: <span className="text-success">+${expectedProfit.toFixed(2)}</span>
               </label>
-              <div className="flex items-center gap-2 bg-secondary rounded-lg p-1">
+              <div className="flex items-center gap-2 bg-secondary/50 rounded-lg p-1">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -573,7 +729,7 @@ export default function BinaryTrading() {
                   className={`w-full p-4 rounded-xl flex items-center justify-between transition-colors ${
                     selectedAsset.symbol === asset.symbol 
                       ? 'bg-primary/20 border border-primary' 
-                      : 'bg-secondary hover:bg-secondary/80'
+                      : 'bg-secondary/50 hover:bg-secondary/80'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -618,7 +774,7 @@ export default function BinaryTrading() {
                     className={`p-4 rounded-xl ${
                       trade.status === 'won' ? 'bg-success/10 border border-success/30' :
                       trade.status === 'lost' ? 'bg-destructive/10 border border-destructive/30' :
-                      'bg-secondary'
+                      'bg-secondary/50'
                     }`}
                   >
                     <div className="flex items-center justify-between">

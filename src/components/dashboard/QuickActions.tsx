@@ -67,7 +67,7 @@ export function QuickActions() {
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {actions.map((action) => (
         <Link key={action.title} to={action.href}>
-          <Card className={`card-hover cursor-pointer h-full group transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-primary/10 ${
+          <Card className={`bg-background/40 backdrop-blur-md border-border/50 card-hover cursor-pointer h-full group transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-primary/10 ${
             action.title === 'Binary Trading' ? 'border-cyan-500/30 hover:border-cyan-500/50' : ''
           }`}>
             <CardContent className="p-4 md:p-6 flex flex-col items-center text-center">

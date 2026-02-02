@@ -449,6 +449,8 @@ export type Database = {
         | "refund"
         | "referral_bonus"
         | "referral_commission"
+        | "trade"
+        | "trade_profit"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -586,6 +588,8 @@ export const Constants = {
         "refund",
         "referral_bonus",
         "referral_commission",
+        "trade",
+        "trade_profit",
       ],
     },
   },

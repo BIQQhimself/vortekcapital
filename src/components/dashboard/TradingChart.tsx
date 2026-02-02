@@ -261,7 +261,7 @@ export function TradingChart() {
 
   if (loading) {
     return (
-      <Card className="glass-card relative overflow-hidden">
+      <Card className="bg-background/40 backdrop-blur-md border-border/50 relative overflow-hidden">
         <CardHeader className="pb-3">
           <CardTitle className="text-foreground flex items-center gap-2">
             <Activity className="h-5 w-5 text-primary animate-pulse" />
@@ -280,7 +280,7 @@ export function TradingChart() {
   }
 
   return (
-    <Card className="glass-card overflow-hidden relative">
+    <Card className="bg-background/40 backdrop-blur-md border-border/50 overflow-hidden relative">
       {/* Animated top border */}
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
       <div className="absolute top-0 left-0 right-0 h-[2px]"

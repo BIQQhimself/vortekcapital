@@ -5,11 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useFinnhubWebSocket } from '@/hooks/useFinnhubWebSocket';
 import { usePriceAlerts } from '@/hooks/usePriceAlerts';
+import { AssetLogo } from '@/components/trading/AssetLogos';
+import { VoucherRedemption } from '@/components/trading/VoucherRedemption';
 import { 
   ArrowUp, 
   ArrowDown, 
@@ -19,7 +22,6 @@ import {
   Plus, 
   TrendingUp, 
   TrendingDown,
-  Activity,
   ChevronDown,
   X,
   History,
@@ -46,6 +48,7 @@ interface Asset {
   price: number;
   change: number;
   payout: number;
+  category: 'forex' | 'crypto' | 'commodities' | 'stocks' | 'indices';
 }
 
 interface ActiveTrade {
@@ -59,18 +62,75 @@ interface ActiveTrade {
 }
 
 type ChartType = 'area' | 'line' | 'candlestick';
+type AssetCategory = 'all' | 'forex' | 'crypto' | 'commodities' | 'stocks' | 'indices';
 
 const ASSETS: Asset[] = [
-  { symbol: 'EUR/USD', name: 'Euro / US Dollar', price: 1.0925, change: 0.12, payout: 85 },
-  { symbol: 'GBP/USD', name: 'British Pound / US Dollar', price: 1.2687, change: -0.08, payout: 85 },
-  { symbol: 'USD/JPY', name: 'US Dollar / Japanese Yen', price: 149.52, change: 0.25, payout: 85 },
-  { symbol: 'AUD/USD', name: 'Australian Dollar / US Dollar', price: 0.6543, change: -0.15, payout: 85 },
-  { symbol: 'USD/CAD', name: 'US Dollar / Canadian Dollar', price: 1.3612, change: 0.05, payout: 85 },
-  { symbol: 'EUR/GBP', name: 'Euro / British Pound', price: 0.8612, change: 0.02, payout: 85 },
-  { symbol: 'BTC/USD', name: 'Bitcoin / US Dollar', price: 43250.50, change: 2.35, payout: 90 },
-  { symbol: 'ETH/USD', name: 'Ethereum / US Dollar', price: 2285.75, change: 1.82, payout: 90 },
-  { symbol: 'XAU/USD', name: 'Gold / US Dollar', price: 2025.30, change: 0.45, payout: 82 },
-  { symbol: 'XAG/USD', name: 'Silver / US Dollar', price: 23.45, change: -0.32, payout: 82 },
+  // Forex Major Pairs
+  { symbol: 'EUR/USD', name: 'Euro / US Dollar', price: 1.0925, change: 0.12, payout: 85, category: 'forex' },
+  { symbol: 'GBP/USD', name: 'British Pound / US Dollar', price: 1.2687, change: -0.08, payout: 85, category: 'forex' },
+  { symbol: 'USD/JPY', name: 'US Dollar / Japanese Yen', price: 149.52, change: 0.25, payout: 85, category: 'forex' },
+  { symbol: 'AUD/USD', name: 'Australian Dollar / US Dollar', price: 0.6543, change: -0.15, payout: 85, category: 'forex' },
+  { symbol: 'USD/CAD', name: 'US Dollar / Canadian Dollar', price: 1.3612, change: 0.05, payout: 85, category: 'forex' },
+  { symbol: 'USD/CHF', name: 'US Dollar / Swiss Franc', price: 0.8834, change: 0.08, payout: 85, category: 'forex' },
+  { symbol: 'NZD/USD', name: 'New Zealand Dollar / US Dollar', price: 0.6125, change: -0.12, payout: 85, category: 'forex' },
+  // Forex Cross Pairs
+  { symbol: 'EUR/GBP', name: 'Euro / British Pound', price: 0.8612, change: 0.02, payout: 85, category: 'forex' },
+  { symbol: 'EUR/JPY', name: 'Euro / Japanese Yen', price: 163.25, change: 0.18, payout: 85, category: 'forex' },
+  { symbol: 'GBP/JPY', name: 'British Pound / Japanese Yen', price: 189.75, change: -0.22, payout: 85, category: 'forex' },
+  { symbol: 'AUD/JPY', name: 'Australian Dollar / Japanese Yen', price: 97.85, change: 0.15, payout: 85, category: 'forex' },
+  { symbol: 'EUR/CHF', name: 'Euro / Swiss Franc', price: 0.9645, change: 0.05, payout: 85, category: 'forex' },
+  { symbol: 'GBP/CHF', name: 'British Pound / Swiss Franc', price: 1.1205, change: -0.08, payout: 85, category: 'forex' },
+  { symbol: 'CAD/JPY', name: 'Canadian Dollar / Japanese Yen', price: 109.85, change: 0.12, payout: 85, category: 'forex' },
+  { symbol: 'CHF/JPY', name: 'Swiss Franc / Japanese Yen', price: 169.25, change: 0.08, payout: 85, category: 'forex' },
+  
+  // Major Cryptocurrencies
+  { symbol: 'BTC/USD', name: 'Bitcoin', price: 43250.50, change: 2.35, payout: 90, category: 'crypto' },
+  { symbol: 'ETH/USD', name: 'Ethereum', price: 2285.75, change: 1.82, payout: 90, category: 'crypto' },
+  { symbol: 'XRP/USD', name: 'Ripple', price: 0.5125, change: -0.45, payout: 90, category: 'crypto' },
+  { symbol: 'LTC/USD', name: 'Litecoin', price: 72.35, change: 0.92, payout: 90, category: 'crypto' },
+  { symbol: 'ADA/USD', name: 'Cardano', price: 0.4825, change: 1.25, payout: 90, category: 'crypto' },
+  { symbol: 'DOT/USD', name: 'Polkadot', price: 6.85, change: -0.78, payout: 90, category: 'crypto' },
+  { symbol: 'DOGE/USD', name: 'Dogecoin', price: 0.0825, change: 3.45, payout: 90, category: 'crypto' },
+  { symbol: 'SOL/USD', name: 'Solana', price: 98.75, change: 4.12, payout: 90, category: 'crypto' },
+  { symbol: 'AVAX/USD', name: 'Avalanche', price: 35.25, change: 2.15, payout: 90, category: 'crypto' },
+  { symbol: 'MATIC/USD', name: 'Polygon', price: 0.8125, change: 1.45, payout: 90, category: 'crypto' },
+  { symbol: 'LINK/USD', name: 'Chainlink', price: 14.75, change: 0.85, payout: 90, category: 'crypto' },
+  { symbol: 'UNI/USD', name: 'Uniswap', price: 6.25, change: -0.35, payout: 90, category: 'crypto' },
+  { symbol: 'ATOM/USD', name: 'Cosmos', price: 9.15, change: 1.12, payout: 90, category: 'crypto' },
+  { symbol: 'XLM/USD', name: 'Stellar', price: 0.1125, change: 0.55, payout: 90, category: 'crypto' },
+  { symbol: 'ALGO/USD', name: 'Algorand', price: 0.1785, change: 0.92, payout: 90, category: 'crypto' },
+  { symbol: 'NEAR/USD', name: 'NEAR Protocol', price: 3.85, change: 2.25, payout: 90, category: 'crypto' },
+  { symbol: 'FTM/USD', name: 'Fantom', price: 0.4125, change: 1.85, payout: 90, category: 'crypto' },
+  { symbol: 'SAND/USD', name: 'The Sandbox', price: 0.4525, change: -1.25, payout: 90, category: 'crypto' },
+  { symbol: 'MANA/USD', name: 'Decentraland', price: 0.4125, change: 0.65, payout: 90, category: 'crypto' },
+  { symbol: 'APE/USD', name: 'ApeCoin', price: 1.4525, change: -0.85, payout: 90, category: 'crypto' },
+  { symbol: 'SHIB/USD', name: 'Shiba Inu', price: 0.00000912, change: 2.45, payout: 90, category: 'crypto' },
+  { symbol: 'TRX/USD', name: 'TRON', price: 0.1025, change: 0.35, payout: 90, category: 'crypto' },
+  { symbol: 'EOS/USD', name: 'EOS', price: 0.7525, change: -0.55, payout: 90, category: 'crypto' },
+  { symbol: 'XMR/USD', name: 'Monero', price: 152.75, change: 1.15, payout: 90, category: 'crypto' },
+  { symbol: 'ZEC/USD', name: 'Zcash', price: 28.45, change: 0.75, payout: 90, category: 'crypto' },
+  
+  // Commodities
+  { symbol: 'XAU/USD', name: 'Gold', price: 2025.30, change: 0.45, payout: 82, category: 'commodities' },
+  { symbol: 'XAG/USD', name: 'Silver', price: 23.45, change: -0.32, payout: 82, category: 'commodities' },
+  { symbol: 'XPT/USD', name: 'Platinum', price: 915.50, change: 0.28, payout: 82, category: 'commodities' },
+  { symbol: 'OIL/USD', name: 'Crude Oil', price: 78.25, change: 1.15, payout: 82, category: 'commodities' },
+  { symbol: 'NAT.GAS', name: 'Natural Gas', price: 2.85, change: -2.35, payout: 82, category: 'commodities' },
+  
+  // Stocks
+  { symbol: 'AAPL', name: 'Apple Inc.', price: 182.52, change: 0.85, payout: 80, category: 'stocks' },
+  { symbol: 'GOOGL', name: 'Alphabet Inc.', price: 141.25, change: 1.25, payout: 80, category: 'stocks' },
+  { symbol: 'MSFT', name: 'Microsoft Corp.', price: 378.45, change: 0.55, payout: 80, category: 'stocks' },
+  { symbol: 'AMZN', name: 'Amazon.com Inc.', price: 178.75, change: 1.45, payout: 80, category: 'stocks' },
+  { symbol: 'TSLA', name: 'Tesla Inc.', price: 248.25, change: 2.85, payout: 80, category: 'stocks' },
+  { symbol: 'META', name: 'Meta Platforms', price: 485.25, change: 1.15, payout: 80, category: 'stocks' },
+  { symbol: 'NVDA', name: 'NVIDIA Corp.', price: 725.50, change: 3.25, payout: 80, category: 'stocks' },
+  { symbol: 'NFLX', name: 'Netflix Inc.', price: 485.75, change: 0.95, payout: 80, category: 'stocks' },
+  
+  // Indices
+  { symbol: 'US500', name: 'S&P 500', price: 4925.50, change: 0.45, payout: 78, category: 'indices' },
+  { symbol: 'US100', name: 'NASDAQ 100', price: 17525.25, change: 0.85, payout: 78, category: 'indices' },
+  { symbol: 'US30', name: 'Dow Jones 30', price: 38525.75, change: 0.25, payout: 78, category: 'indices' },
 ];
 
 const DURATIONS = [
@@ -95,9 +155,15 @@ export default function BinaryTrading() {
   const [showTradeHistory, setShowTradeHistory] = useState(false);
   const [tradeHistory, setTradeHistory] = useState<any[]>([]);
   const [chartType, setChartType] = useState<ChartType>('area');
+  const [assetCategory, setAssetCategory] = useState<AssetCategory>('all');
   const [priceData, setPriceData] = useState<LineData[]>([]);
   const [candleData, setCandleData] = useState<CandlestickData[]>([]);
   const [usingLiveData, setUsingLiveData] = useState(false);
+  
+  // Filter assets by category
+  const filteredAssets = assetCategory === 'all' 
+    ? ASSETS 
+    : ASSETS.filter(a => a.category === assetCategory);
   
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -529,9 +595,7 @@ export default function BinaryTrading() {
               onClick={() => setShowAssetSelector(true)}
               className="flex items-center gap-2 px-3 py-2 rounded-xl bg-secondary/50 hover:bg-secondary/80 transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                <Activity className="h-4 w-4 text-primary" />
-              </div>
+              <AssetLogo symbol={selectedAsset.symbol} className="w-8 h-8" />
               <div className="text-left">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-sm">{selectedAsset.symbol}</span>
@@ -542,6 +606,9 @@ export default function BinaryTrading() {
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
             </button>
+            
+            {/* Voucher Redemption */}
+            <VoucherRedemption />
 
             {/* Chart Type Selector */}
             <ToggleGroup 
@@ -721,8 +788,23 @@ export default function BinaryTrading() {
                 <X className="h-5 w-5" />
               </Button>
             </div>
-            <div className="p-4 space-y-2 max-h-[calc(100vh-80px)] overflow-y-auto">
-              {ASSETS.map(asset => (
+            
+            {/* Category Tabs */}
+            <div className="px-4 pt-4">
+              <Tabs value={assetCategory} onValueChange={(v) => setAssetCategory(v as AssetCategory)}>
+                <TabsList className="grid w-full grid-cols-6 h-auto">
+                  <TabsTrigger value="all" className="text-xs py-1.5">All</TabsTrigger>
+                  <TabsTrigger value="forex" className="text-xs py-1.5">Forex</TabsTrigger>
+                  <TabsTrigger value="crypto" className="text-xs py-1.5">Crypto</TabsTrigger>
+                  <TabsTrigger value="commodities" className="text-xs py-1.5">Commo.</TabsTrigger>
+                  <TabsTrigger value="stocks" className="text-xs py-1.5">Stocks</TabsTrigger>
+                  <TabsTrigger value="indices" className="text-xs py-1.5">Indices</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+            
+            <div className="p-4 space-y-2 max-h-[calc(100vh-160px)] overflow-y-auto">
+              {filteredAssets.map(asset => (
                 <button
                   key={asset.symbol}
                   onClick={() => handleAssetChange(asset)}
@@ -733,9 +815,7 @@ export default function BinaryTrading() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                      <Activity className="h-5 w-5 text-primary" />
-                    </div>
+                    <AssetLogo symbol={asset.symbol} className="w-10 h-10" />
                     <div className="text-left">
                       <div className="font-semibold">{asset.symbol}</div>
                       <div className="text-xs text-muted-foreground">{asset.name}</div>

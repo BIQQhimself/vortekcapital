@@ -13,11 +13,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Unlock, Wallet, Activity, MessageCircle, ExternalLink, UserCog, ShieldCheck } from "lucide-react";
+import { Users, DollarSign, Check, X, Eye, Edit, Key, RefreshCw, Plus, Zap, ArrowDownCircle, ArrowUpCircle, TrendingUp, Lock, Unlock, Wallet, Activity, MessageCircle, ExternalLink, UserCog, ShieldCheck, Gift } from "lucide-react";
 import { format } from "date-fns";
 import { AdminTransactionDetailModal } from "@/components/admin/AdminTransactionDetailModal";
 import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
 import { AdminActivityLogs } from "@/components/admin/AdminActivityLogs";
+import { VoucherManagement } from "@/components/admin/VoucherManagement";
 import { Link } from "react-router-dom";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
@@ -339,6 +340,9 @@ export default function Admin() {
 
         {/* Platform Growth Chart */}
         <PlatformGrowthChart />
+
+        {/* Voucher Management - Admin Only */}
+        {canEdit && <VoucherManagement />}
 
         <Tabs defaultValue="users">
           <TabsList className="grid w-full grid-cols-5">

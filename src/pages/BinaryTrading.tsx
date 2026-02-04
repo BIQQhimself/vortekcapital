@@ -11,8 +11,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useFinnhubWebSocket } from '@/hooks/useFinnhubWebSocket';
 import { usePriceAlerts } from '@/hooks/usePriceAlerts';
+import { useNotificationSound } from '@/hooks/useNotificationSound';
 import { AssetLogo } from '@/components/trading/AssetLogos';
 import { VoucherRedemption } from '@/components/trading/VoucherRedemption';
+import { FuturisticBalance } from '@/components/trading/FuturisticBalance';
 import { 
   ArrowUp, 
   ArrowDown, 
@@ -173,6 +175,9 @@ export default function BinaryTrading() {
 
   // Price alerts integration
   const { processPriceUpdate, permissionGranted } = usePriceAlerts();
+  
+  // Sound effects
+  const { playWinSound, playLoseSound } = useNotificationSound();
 
   // Finnhub WebSocket integration
   const { isConnected, prices, error: wsError } = useFinnhubWebSocket({
@@ -453,6 +458,13 @@ export default function BinaryTrading() {
     
     const profitAmount = won ? trade.amount * (trade.payout / 100) : 0;
     
+    // Play sound effect
+    if (won) {
+      playWinSound();
+    } else {
+      playLoseSound();
+    }
+    
     if (won) {
       const newBalance = (profile?.balance || 0) + trade.amount + profitAmount;
       await supabase.from('profiles').update({ balance: newBalance }).eq('id', profile?.id);
@@ -629,7 +641,7 @@ export default function BinaryTrading() {
             </ToggleGroup>
 
             {/* Connection Status & Balance */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <div className="flex items-center gap-1">
                 {isConnected && usingLiveData ? (
                   <>
@@ -643,9 +655,7 @@ export default function BinaryTrading() {
                   </>
                 )}
               </div>
-              <div className="px-2 py-1 rounded-lg bg-primary/10 border border-primary/30">
-                <span className="text-sm font-bold text-primary">${balance.toLocaleString()}</span>
-              </div>
+              <FuturisticBalance balance={balance} />
             </div>
           </div>
         </div>

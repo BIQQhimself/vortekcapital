@@ -136,6 +136,10 @@ const ASSETS: Asset[] = [
 ];
 
 const DURATIONS = [
+  { value: 5, label: '5 sec' },
+  { value: 10, label: '10 sec' },
+  { value: 15, label: '15 sec' },
+  { value: 30, label: '30 sec' },
   { value: 60, label: '1 min' },
   { value: 120, label: '2 min' },
   { value: 300, label: '5 min' },
@@ -151,7 +155,7 @@ export default function BinaryTrading() {
   const [currentPrice, setCurrentPrice] = useState(ASSETS[0].price);
   const [priceChange, setPriceChange] = useState(0);
   const [amount, setAmount] = useState(100);
-  const [duration, setDuration] = useState(60);
+  const [duration, setDuration] = useState(30);
   const [activeTrades, setActiveTrades] = useState<ActiveTrade[]>([]);
   const [showAssetSelector, setShowAssetSelector] = useState(false);
   const [showTradeHistory, setShowTradeHistory] = useState(false);
@@ -268,9 +272,19 @@ export default function BinaryTrading() {
   useEffect(() => {
     if (!chartContainerRef.current) return;
 
-    // Clear existing chart
+    // Store reference to check if component is still mounted
+    let isMounted = true;
+    let localChart: IChartApi | null = null;
+
+    // Clear existing chart safely
     if (chartRef.current) {
-      chartRef.current.remove();
+      try {
+        chartRef.current.remove();
+      } catch (e) {
+        // Chart already disposed, ignore
+      }
+      chartRef.current = null;
+      seriesRef.current = null;
     }
 
     const chart = createChart(chartContainerRef.current, {
@@ -300,6 +314,7 @@ export default function BinaryTrading() {
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
     });
 
+    localChart = chart;
     chartRef.current = chart;
 
     // Create series based on type
@@ -354,11 +369,15 @@ export default function BinaryTrading() {
     chart.timeScale().fitContent();
 
     const handleResize = () => {
-      if (chartContainerRef.current) {
-        chart.applyOptions({ 
-          width: chartContainerRef.current.clientWidth,
-          height: chartContainerRef.current.clientHeight
-        });
+      if (chartContainerRef.current && isMounted && localChart) {
+        try {
+          localChart.applyOptions({ 
+            width: chartContainerRef.current.clientWidth,
+            height: chartContainerRef.current.clientHeight
+          });
+        } catch (e) {
+          // Chart disposed, ignore
+        }
       }
     };
 
@@ -366,8 +385,17 @@ export default function BinaryTrading() {
     handleResize();
 
     return () => {
+      isMounted = false;
       window.removeEventListener('resize', handleResize);
-      chart.remove();
+      if (localChart) {
+        try {
+          localChart.remove();
+        } catch (e) {
+          // Chart already disposed, ignore
+        }
+      }
+      chartRef.current = null;
+      seriesRef.current = null;
     };
   }, [chartType, selectedAsset.price, generateInitialPriceData, generateInitialCandleData]);
 
@@ -700,7 +728,12 @@ export default function BinaryTrading() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => setDuration(prev => Math.max(60, prev - 60))}
+                  onClick={() => {
+                    const currentIndex = DURATIONS.findIndex(d => d.value === duration);
+                    if (currentIndex > 0) {
+                      setDuration(DURATIONS[currentIndex - 1].value);
+                    }
+                  }}
                 >
                   <Minus className="h-4 w-4" />
                 </Button>
@@ -718,7 +751,12 @@ export default function BinaryTrading() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => setDuration(prev => Math.min(900, prev + 60))}
+                  onClick={() => {
+                    const currentIndex = DURATIONS.findIndex(d => d.value === duration);
+                    if (currentIndex < DURATIONS.length - 1) {
+                      setDuration(DURATIONS[currentIndex + 1].value);
+                    }
+                  }}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>

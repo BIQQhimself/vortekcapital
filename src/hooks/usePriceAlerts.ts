@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePushNotifications } from './usePushNotifications';
+import { useNotificationSound } from './useNotificationSound';
 
 interface PriceAlert {
   symbol: string;
   targetPrice: number;
   condition: 'above' | 'below';
-  threshold: number; // percentage change
+  threshold: number;
   triggered: boolean;
 }
 
@@ -17,6 +18,7 @@ interface PriceData {
 
 export function usePriceAlerts() {
   const { requestPermission, sendNotification } = usePushNotifications();
+  const { playPriceAlertSound } = useNotificationSound();
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const previousPricesRef = useRef<Record<string, number>>({});
@@ -40,6 +42,9 @@ export function usePriceAlerts() {
         const direction = percentChange > 0 ? '📈' : '📉';
         const formattedChange = percentChange > 0 ? `+${percentChange.toFixed(2)}%` : `${percentChange.toFixed(2)}%`;
         
+        // Play audio alert
+        playPriceAlertSound();
+        
         sendNotification(
           `${direction} ${symbol} Price Alert`,
           {
@@ -51,7 +56,7 @@ export function usePriceAlerts() {
     }
     
     previousPricesRef.current[symbol] = currentPrice;
-  }, [sendNotification, significantChangeThreshold]);
+  }, [sendNotification, playPriceAlertSound, significantChangeThreshold]);
 
   // Add custom alert
   const addAlert = useCallback((symbol: string, targetPrice: number, condition: 'above' | 'below') => {
@@ -78,6 +83,9 @@ export function usePriceAlerts() {
           (alert.condition === 'below' && currentPrice <= alert.targetPrice);
         
         if (shouldTrigger) {
+          // Play audio alert
+          playPriceAlertSound();
+          
           sendNotification(
             `🎯 ${symbol} Target Reached!`,
             {
@@ -90,7 +98,7 @@ export function usePriceAlerts() {
       }
       return alert;
     }));
-  }, [sendNotification]);
+  }, [sendNotification, playPriceAlertSound]);
 
   // Process price update
   const processPriceUpdate = useCallback((priceData: PriceData) => {

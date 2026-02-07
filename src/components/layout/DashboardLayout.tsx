@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AppSidebar } from "./AppSidebar";
 import { ScrollingBanner } from "./ScrollingBanner";
 import { GlobalNotifications } from "./GlobalNotifications";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
 import { UserChat } from "@/components/chat/UserChat";
@@ -48,6 +49,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       
       {/* Scrolling Banner */}
       <ScrollingBanner />
+
+      {/* Top-right Notification Bell */}
+      <div className="fixed top-3 right-4 z-40 flex items-center gap-2">
+        <NotificationBell />
+      </div>
       
       {/* Main Content */}
       <main className="lg:pl-64 pt-16">

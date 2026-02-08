@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 interface Notification {
   id: string;
@@ -22,6 +23,12 @@ export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { requestPermission, sendNotification } = usePushNotifications();
+
+  // Request push notification permission on mount
+  useEffect(() => {
+    requestPermission();
+  }, [requestPermission]);
 
   // Fetch notifications
   useEffect(() => {
@@ -58,6 +65,11 @@ export function NotificationBell() {
           const newNotif = payload.new as Notification;
           setNotifications(prev => [newNotif, ...prev]);
           setUnreadCount(prev => prev + 1);
+          // Send browser push notification
+          sendNotification(newNotif.title, {
+            body: newNotif.message,
+            tag: `notification-${newNotif.id}`,
+          });
         }
       )
       .on(

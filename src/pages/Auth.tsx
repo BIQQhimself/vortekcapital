@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import vortekLogo from "@/assets/vortek-logo.jpeg";
+import corvexLogo from "@/assets/corvex-logo.jpeg";
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
@@ -98,7 +98,7 @@ export default function Auth() {
           console.error('Error sending welcome email:', emailError);
         }
         
-        toast({ title: "Account created!", description: "Welcome to Vortek Investment" });
+        toast({ title: "Account created!", description: "Welcome to Corvex Trading" });
         navigate("/dashboard");
       }
     } catch (err: any) {
@@ -128,19 +128,16 @@ export default function Auth() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
             <img 
-              src={vortekLogo} 
-              alt="Vortek Logo" 
+              src={corvexLogo} 
+              alt="Corvex Logo" 
               className="w-16 h-16 rounded-xl object-cover shadow-lg shadow-primary/20"
             />
             <div className="text-left">
-              <h1 className="font-display font-black text-2xl text-foreground tracking-tight">VORTEK</h1>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">Investment Inc</p>
+              <h1 className="font-display font-black text-2xl tracking-tight">
+                <span className="text-primary">COR</span><span className="text-accent">VEX</span>
+              </h1>
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Trading Platform</p>
             </div>
-          </div>
-          
-          {/* Rebrand notice */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 mt-2 backdrop-blur-sm">
-            <span className="text-xs text-primary">⚡ Formerly ELEMENTRAPO</span>
           </div>
         </div>
 

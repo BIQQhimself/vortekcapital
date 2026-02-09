@@ -99,87 +99,29 @@
   animation: icon-bounce 0.6s ease-out 0.3s both;
 }
 
-/* ELEMENTRAPO FINANCIALS SOLUTIONS Inc - Dark Professional Theme */
+/* CORVEX Trading Platform - Blue & Orange Theme */
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
-    --foreground: 60 9% 98%;
+    --background: 220 25% 7%;
+    --foreground: 210 20% 95%;
 
-    --card: 222 47% 8%;
-    --card-foreground: 60 9% 98%;
+    --card: 220 25% 10%;
+    --card-foreground: 210 20% 95%;
 
-    --popover: 222 47% 10%;
-    --popover-foreground: 60 9% 98%;
+    --popover: 220 25% 12%;
+    --popover-foreground: 210 20% 95%;
 
-    --primary: 45 100% 50%;
-    --primary-foreground: 222 47% 6%;
-
-    --secondary: 222 30% 14%;
-    --secondary-foreground: 60 9% 98%;
-
-    --muted: 222 30% 18%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 45 100% 50%;
-    --accent-foreground: 222 47% 6%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 60 9% 98%;
-
-    --success: 142 76% 36%;
-    --success-foreground: 60 9% 98%;
-
-    --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 6%;
-
-    --border: 222 30% 18%;
-    --input: 222 30% 14%;
-    --ring: 45 100% 50%;
-
-    --radius: 0.75rem;
-
-    --sidebar-background: 222 47% 5%;
-    --sidebar-foreground: 60 9% 98%;
-    --sidebar-primary: 45 100% 50%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 222 30% 12%;
-    --sidebar-accent-foreground: 60 9% 98%;
-    --sidebar-border: 222 30% 15%;
-    --sidebar-ring: 45 100% 50%;
-
-    /* Custom tokens */
-    --gold: 45 100% 50%;
-    --gold-light: 45 100% 60%;
-    --gold-dark: 45 100% 40%;
-    --gradient-gold: linear-gradient(135deg, hsl(45, 100%, 50%) 0%, hsl(38, 92%, 50%) 100%);
-    --gradient-dark: linear-gradient(180deg, hsl(222, 47%, 8%) 0%, hsl(222, 47%, 4%) 100%);
-    --shadow-gold: 0 0 30px hsl(45 100% 50% / 0.2);
-    --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
-    --font-serif: "EB Garamond", ui-serif, Georgia, Cambria, Times New Roman, Times, serif;
-    --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  }
-
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
-
-    --card: 0 0% 98%;
-    --card-foreground: 222 47% 11%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-
-    --primary: 45 100% 45%;
+    --primary: 220 90% 56%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 220 20% 16%;
+    --secondary-foreground: 210 20% 95%;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 220 20% 20%;
+    --muted-foreground: 215 15% 60%;
 
-    --accent: 45 100% 45%;
+    --accent: 25 95% 55%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
@@ -189,29 +131,87 @@
     --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
-    --warning-foreground: 222 47% 6%;
+    --warning-foreground: 220 25% 7%;
+
+    --border: 220 20% 18%;
+    --input: 220 20% 14%;
+    --ring: 220 90% 56%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 220 25% 6%;
+    --sidebar-foreground: 210 20% 95%;
+    --sidebar-primary: 220 90% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 20% 14%;
+    --sidebar-accent-foreground: 210 20% 95%;
+    --sidebar-border: 220 20% 16%;
+    --sidebar-ring: 220 90% 56%;
+
+    /* Custom tokens */
+    --gold: 25 95% 55%;
+    --gold-light: 25 95% 65%;
+    --gold-dark: 25 95% 45%;
+    --gradient-gold: linear-gradient(135deg, hsl(220, 90%, 56%) 0%, hsl(25, 95%, 55%) 100%);
+    --gradient-dark: linear-gradient(180deg, hsl(220, 25%, 10%) 0%, hsl(220, 25%, 5%) 100%);
+    --shadow-gold: 0 0 30px hsl(220 90% 56% / 0.2);
+    --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
+    --font-serif: "EB Garamond", ui-serif, Georgia, Cambria, Times New Roman, Times, serif;
+    --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  }
+
+  .light {
+    --background: 0 0% 100%;
+    --foreground: 220 25% 11%;
+
+    --card: 0 0% 98%;
+    --card-foreground: 220 25% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 11%;
+
+    --primary: 220 90% 50%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 25% 11%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+
+    --accent: 25 95% 50%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 220 25% 7%;
 
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 45 100% 45%;
+    --ring: 220 90% 50%;
 
     --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 45 100% 45%;
+    --sidebar-foreground: 220 25% 11%;
+    --sidebar-primary: 220 90% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 14% 96%;
-    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-accent-foreground: 220 25% 11%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 45 100% 45%;
+    --sidebar-ring: 220 90% 50%;
 
-    --gold: 45 100% 40%;
-    --gold-light: 45 100% 50%;
-    --gold-dark: 45 100% 30%;
+    --gold: 25 95% 45%;
+    --gold-light: 25 95% 55%;
+    --gold-dark: 25 95% 35%;
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 60 9% 98%;
+    --background: 220 25% 7%;
+    --foreground: 210 20% 95%;
     --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
     --font-serif: "EB Garamond", ui-serif, Georgia, Cambria, Times New Roman, Times, serif;
     --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
@@ -232,11 +232,11 @@
 @layer components {
   .gold-text {
     @apply text-[hsl(var(--gold))] font-bold;
-    text-shadow: 0 0 20px hsl(45 100% 50% / 0.5);
+    text-shadow: 0 0 20px hsl(25 95% 55% / 0.5);
   }
 
   .gold-glow {
-    box-shadow: 0 0 30px hsl(45 100% 50% / 0.3), 0 0 60px hsl(45 100% 50% / 0.1);
+    box-shadow: 0 0 30px hsl(220 90% 56% / 0.3), 0 0 60px hsl(25 95% 55% / 0.1);
   }
 
   .card-hover {

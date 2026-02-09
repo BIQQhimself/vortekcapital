@@ -4,13 +4,13 @@ export function ScrollingBanner() {
       <div className="h-full flex items-center">
         <div className="scrolling-banner whitespace-nowrap">
           <span className="text-sm font-medium text-muted-foreground mx-8">
-            🌟 Thank you to all our valued investors and partners for trusting ELEMENTRAPO FINANCIALS SOLUTIONS Inc. Your confidence in us drives our commitment to excellence. 
+            🌟 Welcome to Corvex — your trusted partner in smart trading and investment.
           </span>
           <span className="text-sm font-medium text-primary mx-8">
-            💰 Together, we build wealth and create opportunities for financial growth.
+            💰 Trade smarter with real-time market data and advanced analytics.
           </span>
           <span className="text-sm font-medium text-muted-foreground mx-8">
-            🚀 Join thousands of satisfied investors worldwide. Your financial success is our mission.
+            🚀 Join thousands of successful traders worldwide.
           </span>
         </div>
       </div>

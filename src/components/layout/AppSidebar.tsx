@@ -114,18 +114,11 @@ export function AppSidebar() {
               <VortekLogo size="default" />
               <div>
                 <h1 className="font-display font-black text-xl text-foreground leading-tight tracking-tight">
-                  VORTEK
+                  <span className="text-primary">COR</span><span className="text-accent">VEX</span>
                 </h1>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Investment Inc</p>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Trading Platform</p>
               </div>
             </Link>
-          </div>
-
-          {/* New Company Notice */}
-          <div className="mb-4 p-2 rounded-lg bg-primary/10 border border-primary/30">
-            <p className="text-[10px] text-primary text-center font-medium">
-              ⚡ Formerly ELEMENTRAPO - Rebranded to meet global standards
-            </p>
           </div>
 
           {/* User Info */}

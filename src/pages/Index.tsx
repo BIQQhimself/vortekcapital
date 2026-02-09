@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Shield, Clock, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { IntroSplash } from "@/components/layout/IntroSplash";
-import vortekLogo from "@/assets/vortek-logo.jpeg";
+import corvexLogo from "@/assets/corvex-logo.jpeg";
 
 export default function Index() {
   const { user } = useAuth();
@@ -38,13 +38,15 @@ export default function Index() {
             <div className="container mx-auto px-4 h-16 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img 
-                  src={vortekLogo} 
-                  alt="Vortek Logo" 
+                  src={corvexLogo} 
+                  alt="Corvex Logo" 
                   className="w-12 h-12 rounded-xl object-cover shadow-md shadow-primary/20"
                 />
                 <div>
-                  <h1 className="font-display font-black text-xl tracking-tight">VORTEK</h1>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Investment Inc</p>
+                  <h1 className="font-display font-black text-xl tracking-tight">
+                    <span className="text-primary">COR</span><span className="text-accent">VEX</span>
+                  </h1>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Trading Platform</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -59,21 +61,16 @@ export default function Index() {
 
           <section className="pt-32 pb-20 px-4">
             <div className="container mx-auto text-center">
-              {/* Company Rebrand Notice */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/30 mb-8 backdrop-blur-sm">
-                <span className="text-sm text-primary font-medium">⚡ Formerly ELEMENTRAPO - Rebranded to meet global standards</span>
-              </div>
-              
               <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-black mb-6">
-                <span className="gold-text">Grow Your Wealth</span>
-                <br />With Smart Investments
+                <span className="gold-text">Trade Smarter</span>
+                <br />With Real-Time Markets
               </h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-                Join thousands of investors earning 15% daily returns with our secure investment platform.
+                Join thousands of traders on Corvex — the next-generation platform for binary options and investments.
               </p>
               <Link to={user ? "/dashboard" : "/auth"}>
                 <Button size="lg" className="text-lg px-8 py-6">
-                  {user ? "Go to Dashboard" : "Start Investing Today"}
+                  {user ? "Go to Dashboard" : "Start Trading Today"}
                 </Button>
               </Link>
             </div>

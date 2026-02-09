@@ -1,4 +1,4 @@
-import vortekLogo from "@/assets/vortek-logo.jpeg";
+import corvexLogo from "@/assets/corvex-logo.jpeg";
 
 export function VortekLogo({ size = "default" }: { size?: "small" | "default" | "large" }) {
   const sizeClasses = {
@@ -10,8 +10,8 @@ export function VortekLogo({ size = "default" }: { size?: "small" | "default" | 
   return (
     <div className={`${sizeClasses[size]} relative flex items-center justify-center`}>
       <img 
-        src={vortekLogo} 
-        alt="Vortek Logo" 
+        src={corvexLogo} 
+        alt="Corvex Logo" 
         className="w-full h-full object-contain rounded-lg"
       />
     </div>

@@ -114,7 +114,7 @@ export function AppSidebar() {
               <VortekLogo size="default" />
               <div>
                 <h1 className="font-display font-black text-xl text-foreground leading-tight tracking-tight">
-                  <span className="text-primary">COR</span><span className="text-accent">VEX</span>
+                  <span className="text-primary">VOR</span><span className="text-accent">TEK</span>
                 </h1>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Trading Platform</p>
               </div>

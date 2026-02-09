@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Shield, Clock, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { IntroSplash } from "@/components/layout/IntroSplash";
-import corvexLogo from "@/assets/corvex-logo.jpeg";
+import vortekLogo from "@/assets/vortek-logo.jpeg";
 
 export default function Index() {
   const { user } = useAuth();
@@ -38,13 +38,13 @@ export default function Index() {
             <div className="container mx-auto px-4 h-16 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <img 
-                  src={corvexLogo} 
-                  alt="Corvex Logo" 
+                  src={vortekLogo} 
+                  alt="Vortek Logo" 
                   className="w-12 h-12 rounded-xl object-cover shadow-md shadow-primary/20"
                 />
                 <div>
                   <h1 className="font-display font-black text-xl tracking-tight">
-                    <span className="text-primary">COR</span><span className="text-accent">VEX</span>
+                    <span className="text-primary">VOR</span><span className="text-accent">TEK</span>
                   </h1>
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Trading Platform</p>
                 </div>
@@ -66,7 +66,7 @@ export default function Index() {
                 <br />With Real-Time Markets
               </h1>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-                Join thousands of traders on Corvex — the next-generation platform for binary options and investments.
+                Join thousands of traders on Vortek — the next-generation platform for binary options and investments.
               </p>
               <Link to={user ? "/dashboard" : "/auth"}>
                 <Button size="lg" className="text-lg px-8 py-6">

@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import corvexLogo from "@/assets/corvex-logo.jpeg";
+import vortekLogo from "@/assets/vortek-logo.jpeg";
 
 export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
@@ -98,7 +98,7 @@ export default function Auth() {
           console.error('Error sending welcome email:', emailError);
         }
         
-        toast({ title: "Account created!", description: "Welcome to Corvex Trading" });
+        toast({ title: "Account created!", description: "Welcome to Vortek Trading" });
         navigate("/dashboard");
       }
     } catch (err: any) {
@@ -128,13 +128,13 @@ export default function Auth() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
             <img 
-              src={corvexLogo} 
-              alt="Corvex Logo" 
+              src={vortekLogo} 
+              alt="Vortek Logo" 
               className="w-16 h-16 rounded-xl object-cover shadow-lg shadow-primary/20"
             />
             <div className="text-left">
               <h1 className="font-display font-black text-2xl tracking-tight">
-                <span className="text-primary">COR</span><span className="text-accent">VEX</span>
+                <span className="text-primary">VOR</span><span className="text-accent">TEK</span>
               </h1>
               <p className="text-xs text-muted-foreground uppercase tracking-wider">Trading Platform</p>
             </div>

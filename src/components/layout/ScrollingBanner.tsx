@@ -4,7 +4,7 @@ export function ScrollingBanner() {
       <div className="h-full flex items-center">
         <div className="scrolling-banner whitespace-nowrap">
           <span className="text-sm font-medium text-muted-foreground mx-8">
-            🌟 Welcome to Corvex — your trusted partner in smart trading and investment.
+            🌟 Welcome to Vortek — your trusted partner in smart trading and investment.
           </span>
           <span className="text-sm font-medium text-primary mx-8">
             💰 Trade smarter with real-time market data and advanced analytics.

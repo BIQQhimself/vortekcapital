@@ -304,9 +304,10 @@ export default function BinaryTrading() {
     };
   }, [selectedAsset.price, generateInitialCandleData]);
 
-  // Simulated price updates (candlestick only)
+  // Simulated price updates — only when Finnhub is NOT connected
   useEffect(() => {
-    if (usingLiveData) {
+    if (isConnected) {
+      // When connected to Finnhub, stop simulation entirely
       if (priceIntervalRef.current) clearInterval(priceIntervalRef.current);
       return;
     }
@@ -339,7 +340,7 @@ export default function BinaryTrading() {
     return () => {
       if (priceIntervalRef.current) clearInterval(priceIntervalRef.current);
     };
-  }, [selectedAsset, usingLiveData]);
+  }, [selectedAsset, isConnected]);
 
   // Settle trades
   useEffect(() => {
@@ -537,8 +538,8 @@ export default function BinaryTrading() {
             <div ref={chartContainerRef} className="w-full h-full" />
           </div>
 
-          {/* ===== Bottom Trading Panel (PocketOption style) ===== */}
-          <div className="lg:hidden border-t border-white/10 p-3" style={{ background: '#131c31' }}>
+          {/* ===== Bottom Trading Panel (Mobile - ultra compact) ===== */}
+          <div className="lg:hidden border-t border-white/10 p-2" style={{ background: '#131c31' }}>
             <TradingControls
               amount={amount}
               setAmount={setAmount}
@@ -556,21 +557,21 @@ export default function BinaryTrading() {
             />
           </div>
 
-          {/* ===== Right Trading Panel (Desktop) ===== */}
-          <div className="hidden lg:flex w-[260px] flex-col border-l border-white/10" style={{ background: '#131c31' }}>
+          {/* ===== Right Trading Panel (Desktop - narrower) ===== */}
+          <div className="hidden lg:flex w-[220px] flex-col border-l border-white/10 flex-shrink-0" style={{ background: '#131c31' }}>
             {/* Balance */}
-            <div className="px-4 py-3 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Wallet className="h-4 w-4 text-blue-400" />
-                <span className="text-xs text-white/50 uppercase tracking-wider">Balance</span>
+            <div className="px-3 py-2 border-b border-white/10">
+              <div className="flex items-center gap-1.5">
+                <Wallet className="h-3.5 w-3.5 text-blue-400" />
+                <span className="text-[9px] text-white/50 uppercase tracking-wider">Balance</span>
               </div>
-              <p className="text-xl font-bold font-mono text-white mt-1">
+              <p className="text-lg font-bold font-mono text-white mt-0.5">
                 ${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
               <VoucherRedemption />
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+            <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
               <TradingControls
                 amount={amount}
                 setAmount={setAmount}
@@ -751,16 +752,16 @@ function TradingControls({
   timeString,
 }: TradingControlsProps) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {/* Timer & Amount row */}
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 gap-1">
         {/* Timer */}
         <div className="border border-white/10 rounded p-1.5">
-          <label className="text-[9px] text-white/40 uppercase tracking-wider">Timer</label>
+          <label className="text-[8px] text-white/40 uppercase tracking-wider">Timer</label>
           <select
             value={duration}
             onChange={(e) => setDuration(Number(e.target.value))}
-            className="w-full bg-transparent text-white text-xs font-bold font-mono border-0 outline-none cursor-pointer mt-0.5"
+            className="w-full bg-transparent text-white text-[11px] font-bold font-mono border-0 outline-none cursor-pointer"
           >
             {DURATIONS.map(d => (
               <option key={d.value} value={d.value} className="bg-[#131c31] text-white">
@@ -773,34 +774,34 @@ function TradingControls({
 
         {/* Investment Amount */}
         <div className="border border-white/10 rounded p-1.5">
-          <label className="text-[9px] text-white/40 uppercase tracking-wider">Investment</label>
-          <div className="flex items-center gap-1 mt-0.5">
+          <label className="text-[8px] text-white/40 uppercase tracking-wider">Investment</label>
+          <div className="flex items-center gap-0.5">
             <button
               onClick={() => setAmount(Math.max(1, amount - 10))}
-              className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+              className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
             >
-              <Minus className="h-2.5 w-2.5" />
+              <Minus className="h-2 w-2" />
             </button>
             <input
               type="number"
               value={amount}
               onChange={(e) => setAmount(Math.max(1, parseInt(e.target.value) || 1))}
-              className="flex-1 bg-transparent text-white text-xs font-bold font-mono text-center border-0 outline-none min-w-0"
+              className="flex-1 bg-transparent text-white text-[11px] font-bold font-mono text-center border-0 outline-none min-w-0"
             />
-            <span className="text-white/40 text-xs">$</span>
+            <span className="text-white/40 text-[10px]">$</span>
             <button
               onClick={() => setAmount(amount + 10)}
-              className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+              className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
             >
-              <Plus className="h-2.5 w-2.5" />
+              <Plus className="h-2 w-2" />
             </button>
           </div>
-          <div className="flex gap-0.5 mt-1">
+          <div className="flex gap-0.5 mt-0.5">
             {[50, 100, 250, 500].map(a => (
               <button
                 key={a}
                 onClick={() => setAmount(a)}
-                className={`flex-1 text-[9px] py-0.5 rounded transition-colors ${
+                className={`flex-1 text-[8px] py-0.5 rounded transition-colors ${
                   amount === a ? 'bg-blue-600 text-white' : 'bg-white/5 text-white/40 hover:bg-white/10'
                 }`}
               >
@@ -812,43 +813,43 @@ function TradingControls({
       </div>
 
       {/* Payout info */}
-      <div className="flex items-center justify-between text-[10px] border border-white/10 rounded px-2 py-1.5">
+      <div className="flex items-center justify-between text-[9px] border border-white/10 rounded px-2 py-1">
         <span className="text-white/40">Payout: <span className="text-white font-mono">${expectedPayout.toFixed(2)}</span></span>
         <span className="text-green-400 font-bold">+{payout}%</span>
         <span className="text-white/40">Profit: <span className="text-green-400 font-bold">+${expectedProfit.toFixed(2)}</span></span>
       </div>
 
       {/* Trade buttons */}
-      <div className="grid grid-cols-2 gap-1.5">
-        <button
-          onClick={() => placeTrade('up')}
-          disabled={balance < amount}
-          className="relative h-11 rounded-lg font-bold text-white text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 overflow-hidden group"
-          style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}
-        >
-          <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-          <TrendingUp className="h-4 w-4" />
-          HIGHER
-        </button>
-        
+      <div className="grid grid-cols-2 gap-1">
         <button
           onClick={() => placeTrade('down')}
           disabled={balance < amount}
-          className="relative h-11 rounded-lg font-bold text-white text-sm flex items-center justify-center gap-1.5 transition-all active:scale-95 disabled:opacity-40 overflow-hidden group"
+          className="relative h-9 rounded-lg font-bold text-white text-xs flex items-center justify-center gap-1 transition-all active:scale-95 disabled:opacity-40 overflow-hidden group"
           style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)' }}
         >
           <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-          <TrendingDown className="h-4 w-4" />
-          LOWER
+          <TrendingDown className="h-3.5 w-3.5" />
+          Down
+        </button>
+        
+        <button
+          onClick={() => placeTrade('up')}
+          disabled={balance < amount}
+          className="relative h-9 rounded-lg font-bold text-white text-xs flex items-center justify-center gap-1 transition-all active:scale-95 disabled:opacity-40 overflow-hidden group"
+          style={{ background: 'linear-gradient(135deg, #22c55e, #16a34a)' }}
+        >
+          <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <TrendingUp className="h-3.5 w-3.5" />
+          Up
         </button>
       </div>
 
       {/* History button */}
       <button
         onClick={loadTradeHistory}
-        className="w-full flex items-center justify-center gap-1.5 py-1.5 text-[10px] text-white/40 hover:text-white/70 transition-colors"
+        className="w-full flex items-center justify-center gap-1 py-1 text-[9px] text-white/40 hover:text-white/70 transition-colors"
       >
-        <History className="h-3 w-3" />
+        <History className="h-2.5 w-2.5" />
         Trade History
       </button>
     </div>

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
-import { Wallet, ExternalLink, Loader2 } from 'lucide-react';
+import { Wallet, ExternalLink, Loader2, Copy, CheckCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface Web3Transaction {
   id: string;
@@ -14,6 +16,23 @@ interface Web3Transaction {
   network: string | null;
   wallet_address: string | null;
   reference_id: string | null;
+}
+
+function CopyableAddress({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
+  const copy = async () => {
+    await navigator.clipboard.writeText(address);
+    setCopied(true);
+    toast({ title: "Copied!", description: "Wallet address copied" });
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <button onClick={copy} className="text-xs text-muted-foreground font-mono flex items-center gap-1 hover:text-primary transition-colors">
+      From: {address.slice(0, 8)}...{address.slice(-6)}
+      {copied ? <CheckCircle className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3 opacity-50" />}
+    </button>
+  );
 }
 
 export function Web3TransactionHistory() {
@@ -110,11 +129,9 @@ export function Web3TransactionHistory() {
                   <p className="text-xs text-muted-foreground">
                     {format(new Date(tx.created_at), 'MMM dd, yyyy HH:mm')}
                   </p>
-                  {tx.wallet_address && (
-                    <p className="text-xs text-muted-foreground font-mono">
-                      From: {tx.wallet_address.slice(0, 8)}...{tx.wallet_address.slice(-6)}
-                    </p>
-                  )}
+                    {tx.wallet_address && (
+                      <CopyableAddress address={tx.wallet_address} />
+                    )}
                 </div>
                 {tx.reference_id && (
                   <a

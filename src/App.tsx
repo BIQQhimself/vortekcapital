@@ -25,6 +25,8 @@ const Admin = lazy(() => import("./pages/Admin"));
 const AdminChatPage = lazy(() => import("./pages/AdminChat"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Referrals = lazy(() => import("./pages/Referrals"));
+const ChatPage = lazy(() => import("./pages/Chat"));
+const NotificationsPage = lazy(() => import("./pages/Notifications"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -66,6 +68,8 @@ const App = () => (
                 <Route path="/binary-trading" element={<BinaryTrading />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/referrals" element={<Referrals />} />
+                <Route path="/chat" element={<ChatPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/admin/chat" element={<AdminChatPage />} />
                 <Route path="*" element={<NotFound />} />

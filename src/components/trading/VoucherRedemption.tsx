@@ -133,9 +133,10 @@ export function VoucherRedemption() {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="XXXX-XXXX-XXXX"
-              className="font-mono text-center text-lg tracking-widest"
+              className="font-mono text-center text-lg tracking-widest select-all"
               maxLength={14}
               disabled={loading}
+              onFocus={(e) => e.target.select()}
             />
           </div>
 

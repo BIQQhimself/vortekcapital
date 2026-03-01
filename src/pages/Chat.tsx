@@ -207,7 +207,7 @@ export default function Chat() {
         )}
 
         {/* Messages */}
-        <ScrollArea className="flex-1 py-4" ref={scrollRef}>
+        <div className="flex-1 min-h-0 py-4 overflow-y-auto" ref={scrollRef}>
           {isLoading ? (
             <div className="flex items-center justify-center h-full"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : filteredMessages.length === 0 ? (
@@ -254,7 +254,7 @@ export default function Chat() {
               )}
             </div>
           )}
-        </ScrollArea>
+        </div>
 
         {/* Input */}
         <form onSubmit={sendMessage} className="pt-3 border-t border-border">

@@ -26,6 +26,7 @@ const AdminChatPage = lazy(() => import("./pages/AdminChat"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Referrals = lazy(() => import("./pages/Referrals"));
 const ChatPage = lazy(() => import("./pages/Chat"));
+const AIChatPage = lazy(() => import("./pages/AIChat"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -69,6 +70,7 @@ const App = () => (
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/referrals" element={<Referrals />} />
                 <Route path="/chat" element={<ChatPage />} />
+                <Route path="/ai-chat" element={<AIChatPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/admin/chat" element={<AdminChatPage />} />

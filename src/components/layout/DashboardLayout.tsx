@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useAuth } from "@/contexts/AuthContext";
 import { PasswordResetDialog } from "@/components/auth/PasswordResetDialog";
 import { UserChat } from "@/components/chat/UserChat";
+import { AIChatbot } from "@/components/chat/AIChatbot";
 import { useAutoLanguage } from "@/hooks/useAutoLanguage";
 import { useVisitorTracking } from "@/hooks/useVisitorTracking";
 import { InstallPrompt, FloatingInstallButton } from "@/components/pwa/InstallPrompt";
@@ -67,6 +68,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       {/* User Chat Button */}
       <UserChat />
+
+      {/* AI Chatbot */}
+      <AIChatbot />
 
       {/* Password Reset Dialog */}
       {profile?.password_reset_required && <PasswordResetDialog />}

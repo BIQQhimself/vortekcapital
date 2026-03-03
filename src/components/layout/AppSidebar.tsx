@@ -15,7 +15,8 @@ import {
   Shield,
   Gift,
   Eye,
-  CandlestickChart
+  CandlestickChart,
+  Bot
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ const userMenuItems = [
   { title: "Active Investments", url: "/active-investments", icon: TrendingUp },
   { title: "Transaction History", url: "/transactions", icon: History },
   { title: "Referrals", url: "/referrals", icon: Gift },
+  { title: "AI Assistant", url: "/ai-chat", icon: Bot },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 

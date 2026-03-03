@@ -370,8 +370,7 @@ export default function BinaryTrading() {
     else playLoseSound();
     
     if (won) {
-      const newBalance = (profile?.balance || 0) + trade.amount + profitAmount;
-      await supabase.from('profiles').update({ balance: newBalance }).eq('id', profile?.id);
+      await (supabase.rpc as any)('update_balance', { p_user_id: profile?.id, p_balance_delta: trade.amount + profitAmount, p_returns_delta: 0 });
       await supabase.from('transactions').insert({
         user_id: profile?.id,
         type: 'trade_profit' as any,
@@ -414,8 +413,7 @@ export default function BinaryTrading() {
 
     const expiresAt = new Date(Date.now() + duration * 1000);
     const payout = selectedAsset.payout;
-    const newBalance = (profile.balance || 0) - amount;
-    await supabase.from('profiles').update({ balance: newBalance }).eq('id', profile.id);
+    await (supabase.rpc as any)('update_balance', { p_user_id: profile.id, p_balance_delta: -amount, p_returns_delta: 0 });
 
     const { data: tradeData, error } = await supabase.from('binary_trades').insert({
       user_id: profile.id,

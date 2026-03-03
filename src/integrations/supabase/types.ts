@@ -528,6 +528,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
+      verify_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user" | "moderator"

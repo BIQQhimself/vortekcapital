@@ -175,12 +175,10 @@ export default function Admin() {
     if (!selectedUser || !balanceAmount) return;
     const amount = parseFloat(balanceAmount) * (add ? 1 : -1);
     
-    const currentValue = balanceType === "balance" 
-      ? (selectedUser.balance || 0) 
-      : (selectedUser.investment_returns || 0);
-    const newValue = Math.max(0, currentValue + amount);
+    const balanceDelta = balanceType === "balance" ? amount : 0;
+    const returnsDelta = balanceType === "investment_returns" ? amount : 0;
     
-    await supabase.from('profiles').update({ [balanceType]: newValue }).eq('id', selectedUser.id);
+    await (supabase.rpc as any)('update_balance', { p_user_id: selectedUser.id, p_balance_delta: balanceDelta, p_returns_delta: returnsDelta });
     
     const txType = add ? 'deposit' : 'withdrawal' as const;
     await supabase.from('transactions').insert({
@@ -217,16 +215,14 @@ export default function Admin() {
     
     await supabase.from('transactions').update(updateData).eq('id', selectedTx.id);
 
-    // Handle deposit approval - add to balance
+    // Handle deposit approval - add to balance atomically
     if (selectedTx.type === 'deposit' && approve) {
-      const { data: profile } = await supabase.from('profiles').select('balance').eq('id', selectedTx.user_id).single();
-      await supabase.from('profiles').update({ balance: (profile?.balance || 0) + selectedTx.amount }).eq('id', selectedTx.user_id);
+      await (supabase.rpc as any)('update_balance', { p_user_id: selectedTx.user_id, p_balance_delta: selectedTx.amount, p_returns_delta: 0 });
     }
     
-    // Handle withdrawal rejection - refund the amount
+    // Handle withdrawal rejection - refund the amount atomically
     if (selectedTx.type === 'withdrawal' && !approve) {
-      const { data: profile } = await supabase.from('profiles').select('balance, investment_returns').eq('id', selectedTx.user_id).single();
-      await supabase.from('profiles').update({ balance: (profile?.balance || 0) + selectedTx.amount }).eq('id', selectedTx.user_id);
+      await (supabase.rpc as any)('update_balance', { p_user_id: selectedTx.user_id, p_balance_delta: selectedTx.amount, p_returns_delta: 0 });
     }
 
     toast({ title: approve ? "Transaction Approved" : "Transaction Rejected" });
@@ -257,15 +253,13 @@ export default function Admin() {
       return;
     }
 
-    // Update balance based on transaction type
-    const { data: profile } = await supabase.from('profiles').select('balance, investment_returns').eq('id', newTxUserId).single();
-    
+    // Update balance atomically based on transaction type
     if (newTxType === 'deposit' || newTxType === 'refund' || newTxType === 'referral_bonus') {
-      await supabase.from('profiles').update({ balance: (profile?.balance || 0) + amount }).eq('id', newTxUserId);
+      await (supabase.rpc as any)('update_balance', { p_user_id: newTxUserId, p_balance_delta: amount, p_returns_delta: 0 });
     } else if (newTxType === 'withdrawal' || newTxType === 'investment') {
-      await supabase.from('profiles').update({ balance: Math.max(0, (profile?.balance || 0) - amount) }).eq('id', newTxUserId);
+      await (supabase.rpc as any)('update_balance', { p_user_id: newTxUserId, p_balance_delta: -amount, p_returns_delta: 0 });
     } else if (newTxType === 'return') {
-      await supabase.from('profiles').update({ investment_returns: (profile?.investment_returns || 0) + amount }).eq('id', newTxUserId);
+      await (supabase.rpc as any)('update_balance', { p_user_id: newTxUserId, p_balance_delta: 0, p_returns_delta: amount });
     }
 
     toast({ title: "Transaction Created", description: `${newTxType} of $${amount} created successfully` });
@@ -376,9 +370,9 @@ export default function Admin() {
                         <span>Balance: <span className="gold-text">${user.balance?.toLocaleString() || 0}</span></span>
                         <span>Returns: <span className="text-green-400">${user.investment_returns?.toLocaleString() || 0}</span></span>
                       </div>
-                      {user.withdrawal_password && (
+                      {(user.withdrawal_password_hash || user.withdrawal_password) && (
                         <div className="flex items-center gap-1 mt-1 text-xs text-primary">
-                          <Lock className="h-3 w-3" /> Withdrawal PIN: {user.withdrawal_password}
+                          <Lock className="h-3 w-3" /> Withdrawal PIN: Set ✓
                         </div>
                       )}
                     </div>

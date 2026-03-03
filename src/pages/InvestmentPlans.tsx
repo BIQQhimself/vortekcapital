@@ -74,11 +74,12 @@ export default function InvestmentPlans() {
       const endDate = new Date();
       endDate.setDate(endDate.getDate() + selectedPlan.duration_days);
 
-      // Deduct from balance
-      const { error: balanceError } = await supabase
-        .from('profiles')
-        .update({ balance: (profile?.balance || 0) - amount })
-        .eq('id', user.id);
+      // Atomic balance deduction
+      const { error: balanceError } = await (supabase.rpc as any)('update_balance', {
+        p_user_id: user.id,
+        p_balance_delta: -amount,
+        p_returns_delta: 0
+      });
 
       if (balanceError) throw balanceError;
 

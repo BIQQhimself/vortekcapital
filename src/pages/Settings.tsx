@@ -90,13 +90,8 @@ export default function Settings() {
 
   const checkWithdrawalPassword = async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from('profiles')
-      .select('withdrawal_password')
-      .eq('id', user.id)
-      .single();
-    
-    setHasWithdrawalPassword(!!data?.withdrawal_password);
+    const { data } = await (supabase.rpc as any)('has_withdrawal_pin');
+    setHasWithdrawalPassword(!!data);
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -148,10 +143,7 @@ export default function Settings() {
 
     setIsSettingPassword(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ withdrawal_password: withdrawalPassword })
-        .eq('id', user.id);
+      const { error } = await (supabase.rpc as any)('set_withdrawal_pin', { pin: withdrawalPassword });
 
       if (error) throw error;
       

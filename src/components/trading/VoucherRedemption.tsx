@@ -66,9 +66,8 @@ export function VoucherRedemption() {
         return;
       }
 
-      // Add amount to user balance
-      const newBalance = (profile.balance || 0) + Number(voucher.amount);
-      await supabase.from('profiles').update({ balance: newBalance }).eq('id', profile.id);
+      // Add amount to user balance atomically
+      await (supabase.rpc as any)('update_balance', { p_user_id: profile.id, p_balance_delta: Number(voucher.amount), p_returns_delta: 0 });
 
       // Record transaction
       await supabase.from('transactions').insert({

@@ -59,25 +59,14 @@ export default function Withdrawal() {
 
   const checkWithdrawalPassword = async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from('profiles')
-      .select('withdrawal_password')
-      .eq('id', user.id)
-      .single();
-    
-    setHasWithdrawalPassword(!!data?.withdrawal_password);
+    const { data } = await (supabase.rpc as any)('has_withdrawal_pin');
+    setHasWithdrawalPassword(!!data);
   };
 
   const verifyWithdrawalPassword = async (): Promise<boolean> => {
     if (!user) return false;
-    
-    const { data } = await supabase
-      .from('profiles')
-      .select('withdrawal_password')
-      .eq('id', user.id)
-      .single();
-
-    return data?.withdrawal_password === withdrawalPassword;
+    const { data } = await (supabase.rpc as any)('verify_withdrawal_pin', { pin: withdrawalPassword });
+    return !!data;
   };
 
   const initiateWithdrawal = async (e: React.FormEvent) => {
@@ -128,42 +117,36 @@ export default function Withdrawal() {
     try {
       const withdrawAmount = parseFloat(amount);
       
-      // Deduct from appropriate balance based on user selection
-      let newBalance = mainBalance;
-      let newReturns = investmentReturns;
+      // Calculate deltas for atomic update
+      let balanceDelta = 0;
+      let returnsDelta = 0;
 
       if (balanceSource === "returns_only") {
-        newReturns -= withdrawAmount;
+        returnsDelta = -withdrawAmount;
       } else if (balanceSource === "balance_only") {
-        newBalance -= withdrawAmount;
+        balanceDelta = -withdrawAmount;
       } else if (balanceSource === "returns_first") {
-        // First deduct from investment returns, then from balance
-        if (withdrawAmount <= newReturns) {
-          newReturns -= withdrawAmount;
+        if (withdrawAmount <= investmentReturns) {
+          returnsDelta = -withdrawAmount;
         } else {
-          const remainingAmount = withdrawAmount - newReturns;
-          newReturns = 0;
-          newBalance -= remainingAmount;
+          returnsDelta = -investmentReturns;
+          balanceDelta = -(withdrawAmount - investmentReturns);
         }
       } else if (balanceSource === "balance_first") {
-        // First deduct from balance, then from investment returns
-        if (withdrawAmount <= newBalance) {
-          newBalance -= withdrawAmount;
+        if (withdrawAmount <= mainBalance) {
+          balanceDelta = -withdrawAmount;
         } else {
-          const remainingAmount = withdrawAmount - newBalance;
-          newBalance = 0;
-          newReturns -= remainingAmount;
+          balanceDelta = -mainBalance;
+          returnsDelta = -(withdrawAmount - mainBalance);
         }
       }
 
-      // Update profile balance immediately
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ 
-          balance: newBalance,
-          investment_returns: newReturns
-        })
-        .eq('id', user!.id);
+      // Atomic balance update
+      const { error: updateError } = await (supabase.rpc as any)('update_balance', {
+        p_user_id: user!.id,
+        p_balance_delta: balanceDelta,
+        p_returns_delta: returnsDelta
+      });
 
       if (updateError) throw updateError;
 

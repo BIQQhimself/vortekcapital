@@ -28,6 +28,7 @@ const Referrals = lazy(() => import("./pages/Referrals"));
 const ChatPage = lazy(() => import("./pages/Chat"));
 const AIChatPage = lazy(() => import("./pages/AIChat"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -74,6 +75,7 @@ const App = () => (
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/admin/chat" element={<AdminChatPage />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

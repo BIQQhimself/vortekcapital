@@ -20,25 +20,88 @@ export default function ResetPassword() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if user arrived via a recovery link
-    const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        setIsValidSession(true);
+    let mounted = true;
+
+    const checkRecoverySession = async () => {
+      try {
+        const url = new URL(window.location.href);
+        const searchParams = url.searchParams;
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+
+        const code = searchParams.get("code");
+        const tokenHash = searchParams.get("token_hash");
+        const flowType = searchParams.get("type") ?? hashParams.get("type");
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (!error && mounted) {
+            setIsValidSession(true);
+            setChecking(false);
+            return;
+          }
+        }
+
+        if (tokenHash && flowType === "recovery") {
+          const { error } = await supabase.auth.verifyOtp({
+            type: "recovery",
+            token_hash: tokenHash,
+          });
+
+          if (!error && mounted) {
+            setIsValidSession(true);
+            setChecking(false);
+            return;
+          }
+        }
+
+        if (accessToken && refreshToken && flowType === "recovery") {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+
+          if (!error && mounted) {
+            setIsValidSession(true);
+            setChecking(false);
+            return;
+          }
+        }
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (mounted) {
+          setIsValidSession(!!session);
+          setChecking(false);
+        }
+      } catch {
+        if (mounted) {
+          setIsValidSession(false);
+          setChecking(false);
+        }
       }
-      setChecking(false);
     };
 
-    // Listen for PASSWORD_RECOVERY event
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && !!session)) {
         setIsValidSession(true);
         setChecking(false);
       }
     });
 
-    checkSession();
-    return () => subscription.unsubscribe();
+    checkRecoverySession();
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

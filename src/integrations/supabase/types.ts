@@ -518,6 +518,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_withdrawal_pin: {
+        Args: { pin: string; target_user_id: string }
+        Returns: boolean
+      }
       generate_bonus_code: { Args: never; Returns: string }
       generate_referral_code: { Args: never; Returns: string }
       generate_voucher_code: { Args: never; Returns: string }
@@ -528,6 +532,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_withdrawal_pin: { Args: never; Returns: boolean }
       set_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
       verify_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
     }

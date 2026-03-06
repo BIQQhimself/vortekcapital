@@ -533,7 +533,6 @@ export type Database = {
         Returns: boolean
       }
       has_withdrawal_pin: { Args: never; Returns: boolean }
-      set_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
       verify_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
     }
     Enums: {

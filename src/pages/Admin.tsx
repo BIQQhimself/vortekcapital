@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -49,6 +50,7 @@ export default function Admin() {
   const [showReturnsModal, setShowReturnsModal] = useState(false);
   const [returnsUserId, setReturnsUserId] = useState("");
   const [processingReturns, setProcessingReturns] = useState(false);
+  const [adminPin, setAdminPin] = useState("");
   
   // Balance lock modal
   const [showLockModal, setShowLockModal] = useState(false);
@@ -577,33 +579,34 @@ export default function Admin() {
               <div className="pt-4 border-t border-border space-y-2">
                 <Button onClick={resetPassword} variant="outline" className="w-full"><Key className="h-4 w-4 mr-2" />Force Password Reset</Button>
                 <div className="space-y-2">
-                  <Label>Set Withdrawal PIN</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="password"
-                      placeholder="Enter new PIN (min 6 chars)"
-                      id="admin-withdrawal-pin"
-                      className="bg-input"
-                    />
+                  <Label>Set Withdrawal PIN (4 digits)</Label>
+                  <div className="flex items-center gap-2">
+                    <InputOTP maxLength={4} value={adminPin} onChange={setAdminPin} pattern="[0-9]*" inputMode="numeric">
+                      <InputOTPGroup>
+                        <InputOTPSlot index={0} />
+                        <InputOTPSlot index={1} />
+                        <InputOTPSlot index={2} />
+                        <InputOTPSlot index={3} />
+                      </InputOTPGroup>
+                    </InputOTP>
                     <Button 
                       variant="outline"
+                      disabled={adminPin.length !== 4}
                       onClick={async () => {
-                        const pinInput = document.getElementById('admin-withdrawal-pin') as HTMLInputElement;
-                        const pin = pinInput?.value;
-                        if (!pin || pin.length < 6) {
-                          toast({ title: "Error", description: "PIN must be at least 6 characters", variant: "destructive" });
+                        if (!/^\d{4}$/.test(adminPin)) {
+                          toast({ title: "Error", description: "PIN must be exactly 4 digits", variant: "destructive" });
                           return;
                         }
                         const { error } = await (supabase.rpc as any)('admin_set_withdrawal_pin', { 
                           target_user_id: selectedUser.id, 
-                          pin 
+                          pin: adminPin 
                         });
                         if (error) {
                           toast({ title: "Error", description: error.message, variant: "destructive" });
                           return;
                         }
                         toast({ title: "Success", description: "Withdrawal PIN set for user" });
-                        pinInput.value = '';
+                        setAdminPin('');
                         fetchData();
                       }}
                     >

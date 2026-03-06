@@ -50,6 +50,7 @@ export default function Admin() {
   const [showReturnsModal, setShowReturnsModal] = useState(false);
   const [returnsUserId, setReturnsUserId] = useState("");
   const [processingReturns, setProcessingReturns] = useState(false);
+  const [adminPin, setAdminPin] = useState("");
   
   // Balance lock modal
   const [showLockModal, setShowLockModal] = useState(false);

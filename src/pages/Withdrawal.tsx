@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -396,18 +397,18 @@ export default function Withdrawal() {
             </DialogHeader>
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Please enter your withdrawal PIN to confirm this transaction.
+                Please enter your 4-digit withdrawal PIN to confirm this transaction.
               </p>
-              <div className="space-y-2">
-                <Label htmlFor="withdrawalPassword">Withdrawal PIN</Label>
-                <Input
-                  id="withdrawalPassword"
-                  type="password"
-                  value={withdrawalPassword}
-                  onChange={(e) => setWithdrawalPassword(e.target.value)}
-                  placeholder="Enter your withdrawal PIN"
-                  className="bg-input border-border"
-                />
+              <div className="space-y-2 flex flex-col items-center">
+                <Label>Withdrawal PIN</Label>
+                <InputOTP maxLength={4} value={withdrawalPassword} onChange={setWithdrawalPassword} pattern="[0-9]*" inputMode="numeric">
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                  </InputOTPGroup>
+                </InputOTP>
               </div>
             </div>
             <DialogFooter>

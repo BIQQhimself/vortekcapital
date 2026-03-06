@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Lock, Shield, Save, History, LogIn, Wallet, TrendingUp, ArrowDownCircle, Activity } from "lucide-react";
+import { User, Save, History, LogIn, Wallet, TrendingUp, ArrowDownCircle, Activity, Lock } from "lucide-react";
 import { format } from "date-fns";
 
 interface ActivityLog {
@@ -25,11 +25,6 @@ export default function Settings() {
   const [phone, setPhone] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   
-  // Withdrawal password state
-  const [withdrawalPassword, setWithdrawalPassword] = useState("");
-  const [confirmWithdrawalPassword, setConfirmWithdrawalPassword] = useState("");
-  const [hasWithdrawalPassword, setHasWithdrawalPassword] = useState(false);
-  const [isSettingPassword, setIsSettingPassword] = useState(false);
   
   // Activity logs
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
@@ -39,7 +34,6 @@ export default function Settings() {
     if (profile) {
       setFullName(profile.full_name || "");
       setPhone(profile.phone || "");
-      checkWithdrawalPassword();
     }
   }, [profile]);
 
@@ -88,11 +82,6 @@ export default function Settings() {
     setLoadingLogs(false);
   };
 
-  const checkWithdrawalPassword = async () => {
-    if (!user) return;
-    const { data } = await (supabase.rpc as any)('has_withdrawal_pin');
-    setHasWithdrawalPassword(!!data);
-  };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,44 +116,6 @@ export default function Settings() {
     }
   };
 
-  const handleSetWithdrawalPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    
-    if (withdrawalPassword.length < 6) {
-      toast({ title: "Error", description: "Withdrawal PIN must be at least 6 characters", variant: "destructive" });
-      return;
-    }
-    
-    if (withdrawalPassword !== confirmWithdrawalPassword) {
-      toast({ title: "Error", description: "PINs do not match", variant: "destructive" });
-      return;
-    }
-
-    setIsSettingPassword(true);
-    try {
-      const { error } = await (supabase.rpc as any)('set_withdrawal_pin', { pin: withdrawalPassword });
-
-      if (error) throw error;
-      
-      // Log activity
-      await supabase.from('activity_logs').insert({
-        user_id: user.id,
-        action_type: 'withdrawal_pin_set',
-        description: hasWithdrawalPassword ? 'Updated withdrawal PIN' : 'Set withdrawal PIN for the first time'
-      });
-      
-      setHasWithdrawalPassword(true);
-      setWithdrawalPassword("");
-      setConfirmWithdrawalPassword("");
-      fetchActivityLogs();
-      toast({ title: "Success", description: "Withdrawal PIN has been set successfully." });
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-    } finally {
-      setIsSettingPassword(false);
-    }
-  };
 
   const getActivityIcon = (actionType: string) => {
     switch (actionType) {
@@ -248,72 +199,6 @@ export default function Settings() {
             </CardContent>
           </Card>
 
-          {/* Withdrawal PIN */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-foreground flex items-center gap-2">
-                <Shield className="h-5 w-5 text-primary" />
-                Withdrawal Security
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSetWithdrawalPassword} className="space-y-4">
-                {hasWithdrawalPassword && (
-                  <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/20">
-                    <div className="flex items-center gap-2">
-                      <Lock className="h-5 w-5 text-green-500" />
-                      <p className="text-sm text-green-500 font-medium">Withdrawal PIN is set</p>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      You can update it below if needed.
-                    </p>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="withdrawalPassword">
-                    {hasWithdrawalPassword ? "New Withdrawal PIN" : "Set Withdrawal PIN"}
-                  </Label>
-                  <Input
-                    id="withdrawalPassword"
-                    type="password"
-                    value={withdrawalPassword}
-                    onChange={(e) => setWithdrawalPassword(e.target.value)}
-                    placeholder="Enter withdrawal PIN"
-                    className="bg-input border-border"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="confirmWithdrawalPassword">Confirm PIN</Label>
-                  <Input
-                    id="confirmWithdrawalPassword"
-                    type="password"
-                    value={confirmWithdrawalPassword}
-                    onChange={(e) => setConfirmWithdrawalPassword(e.target.value)}
-                    placeholder="Confirm withdrawal PIN"
-                    className="bg-input border-border"
-                  />
-                </div>
-
-                <div className="p-4 rounded-lg bg-secondary border border-border">
-                  <p className="text-sm text-muted-foreground">
-                    <strong className="text-foreground">Important:</strong> This PIN is required for all withdrawal requests. 
-                    Keep it secure and different from your login password.
-                  </p>
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  disabled={isSettingPassword || !withdrawalPassword || !confirmWithdrawalPassword}
-                >
-                  <Lock className="h-4 w-4 mr-2" />
-                  {isSettingPassword ? "Setting..." : hasWithdrawalPassword ? "Update PIN" : "Set PIN"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
 
           {/* Account Info */}
           <Card className="glass-card">

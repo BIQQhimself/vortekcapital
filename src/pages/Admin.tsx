@@ -576,13 +576,48 @@ export default function Admin() {
               </div>
               <div className="pt-4 border-t border-border space-y-2">
                 <Button onClick={resetPassword} variant="outline" className="w-full"><Key className="h-4 w-4 mr-2" />Force Password Reset</Button>
-                {selectedUser?.withdrawal_password && (
+                <div className="space-y-2">
+                  <Label>Set Withdrawal PIN</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="password"
+                      placeholder="Enter new PIN (min 6 chars)"
+                      id="admin-withdrawal-pin"
+                      className="bg-input"
+                    />
+                    <Button 
+                      variant="outline"
+                      onClick={async () => {
+                        const pinInput = document.getElementById('admin-withdrawal-pin') as HTMLInputElement;
+                        const pin = pinInput?.value;
+                        if (!pin || pin.length < 6) {
+                          toast({ title: "Error", description: "PIN must be at least 6 characters", variant: "destructive" });
+                          return;
+                        }
+                        const { error } = await (supabase.rpc as any)('admin_set_withdrawal_pin', { 
+                          target_user_id: selectedUser.id, 
+                          pin 
+                        });
+                        if (error) {
+                          toast({ title: "Error", description: error.message, variant: "destructive" });
+                          return;
+                        }
+                        toast({ title: "Success", description: "Withdrawal PIN set for user" });
+                        pinInput.value = '';
+                        fetchData();
+                      }}
+                    >
+                      <Lock className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                {(selectedUser?.withdrawal_password || selectedUser?.withdrawal_password_hash) && (
                   <Button 
                     variant="outline" 
                     className="w-full"
                     onClick={async () => {
                       await supabase.from('profiles').update({ withdrawal_password: null }).eq('id', selectedUser.id);
-                      toast({ title: "Withdrawal PIN Reset", description: "User can now set a new withdrawal PIN" });
+                      toast({ title: "Withdrawal PIN Reset", description: "User's withdrawal PIN has been removed" });
                       fetchData();
                       setSelectedUser(null);
                     }}

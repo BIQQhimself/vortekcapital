@@ -92,7 +92,7 @@ export default function Withdrawal() {
     if (hasWithdrawalPassword === false) {
       toast({ 
         title: "Withdrawal PIN Required", 
-        description: "Please set up a withdrawal PIN in Settings first", 
+        description: "Please contact support to have your withdrawal PIN set up", 
         variant: "destructive" 
       });
       navigate('/settings');
@@ -252,7 +252,7 @@ export default function Withdrawal() {
                       <div>
                         <p className="text-sm text-yellow-500 font-medium">Withdrawal PIN Required</p>
                         <p className="text-xs text-muted-foreground">
-                          Please <button type="button" onClick={() => navigate('/settings')} className="text-primary underline">set up a withdrawal PIN</button> in Settings before withdrawing.
+                          Please contact support to have your withdrawal PIN set up before withdrawing.
                         </p>
                       </div>
                     </div>

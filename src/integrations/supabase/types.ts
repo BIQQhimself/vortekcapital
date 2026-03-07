@@ -536,6 +536,14 @@ export type Database = {
         Returns: boolean
       }
       has_withdrawal_pin: { Args: never; Returns: boolean }
+      update_balance: {
+        Args: {
+          p_balance_delta: number
+          p_returns_delta: number
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       verify_withdrawal_pin: { Args: { pin: string }; Returns: boolean }
     }
     Enums: {

@@ -13,6 +13,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Wallet, AlertTriangle, Lock, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { VideoBackground } from "@/components/layout/VideoBackground";
+import { Web3WithdrawConnect } from "@/components/withdrawal/Web3WithdrawConnect";
+import { Separator } from "@/components/ui/separator";
 
 const networks = [
   { value: "bep20", label: "BNB Smart Chain (BEP20)" },
@@ -320,6 +322,18 @@ export default function Withdrawal() {
 
                 <div className="space-y-2">
                   <Label htmlFor="wallet">Your Wallet Address</Label>
+                  <Web3WithdrawConnect 
+                    onAddressConnected={(addr) => setWalletAddress(addr)}
+                    onNetworkDetected={(net) => setNetwork(net)}
+                  />
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <Separator className="w-full" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-card px-2 text-muted-foreground">Or enter manually</span>
+                    </div>
+                  </div>
                   <Input
                     id="wallet"
                     type="text"

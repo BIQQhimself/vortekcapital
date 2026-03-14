@@ -13,6 +13,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Wallet, AlertTriangle, Lock, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { VideoBackground } from "@/components/layout/VideoBackground";
+import { Web3WithdrawConnect } from "@/components/withdrawal/Web3WithdrawConnect";
+import { Separator } from "@/components/ui/separator";
 
 const networks = [
   { value: "bep20", label: "BNB Smart Chain (BEP20)" },

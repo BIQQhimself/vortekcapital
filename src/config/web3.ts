@@ -2,12 +2,14 @@ import { createConfig, http, createStorage } from 'wagmi';
 import { bsc } from 'wagmi/chains';
 import { injected, walletConnect } from 'wagmi/connectors';
 
-// WalletConnect Project ID - You can get one at https://cloud.walletconnect.com
 const projectId = 'c4f79cc821aa6c9c7e0caaef0dbec1f6';
 
 // Token contracts on BSC
 export const USDT_CONTRACT = '0x55d398326f99059fF775485246999027B3197955' as `0x${string}`;
 export const BUSD_CONTRACT = '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56' as `0x${string}`;
+export const DAI_CONTRACT = '0x1AF3F329e8BE154074D8769D1FFa4eE058B1DBc3' as `0x${string}`;
+export const USDC_CONTRACT = '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d' as `0x${string}`;
+export const ETH_CONTRACT = '0x2170Ed0880ac9A755fd29B2688956BD959F933F8' as `0x${string}`;
 export const DEPOSIT_ADDRESS = '0xf10611c621Ecd32Ed5207f6f160cACe55C953692' as `0x${string}`;
 
 // Supported tokens configuration
@@ -31,6 +33,15 @@ export const SUPPORTED_TOKENS = [
     contract: USDT_CONTRACT 
   },
   { 
+    id: 'usdc', 
+    name: 'USD Coin', 
+    symbol: 'USDC', 
+    decimals: 18, 
+    isNative: false, 
+    icon: '🔵',
+    contract: USDC_CONTRACT 
+  },
+  { 
     id: 'busd', 
     name: 'BUSD', 
     symbol: 'BUSD', 
@@ -38,6 +49,24 @@ export const SUPPORTED_TOKENS = [
     isNative: false, 
     icon: '💛',
     contract: BUSD_CONTRACT 
+  },
+  { 
+    id: 'dai', 
+    name: 'DAI', 
+    symbol: 'DAI', 
+    decimals: 18, 
+    isNative: false, 
+    icon: '🟠',
+    contract: DAI_CONTRACT 
+  },
+  { 
+    id: 'eth', 
+    name: 'Ethereum', 
+    symbol: 'ETH', 
+    decimals: 18, 
+    isNative: false, 
+    icon: '💎',
+    contract: ETH_CONTRACT 
   },
 ] as const;
 
@@ -81,17 +110,17 @@ export const ERC20_ABI = [
 export const wagmiConfig = createConfig({
   chains: [bsc],
   connectors: [
+    injected({ shimDisconnect: true }),
     walletConnect({ 
       projectId,
       showQrModal: true,
       metadata: {
         name: 'Vortek Finance',
-        description: 'Deposit funds via Web3 wallet',
+        description: 'Deposit & withdraw via Web3 wallet',
         url: typeof window !== 'undefined' ? window.location.origin : '',
         icons: ['https://avatars.githubusercontent.com/u/37784886']
       }
     }),
-    injected({ shimDisconnect: true }),
   ],
   storage: createStorage({ storage: localStorage }),
   transports: {
@@ -119,7 +148,6 @@ export function detectInstalledWallets(): string[] {
   const installed: string[] = [];
   const ethereum = win.ethereum;
   
-  // Check for multiple providers (EIP-1193)
   const providers = ethereum.providers || [ethereum];
   
   for (const provider of providers) {
@@ -131,7 +159,6 @@ export function detectInstalledWallets(): string[] {
     if (provider.isOkxWallet) installed.push('okx');
   }
   
-  // Also check window level for some wallets
   if (win.phantom?.ethereum) installed.push('phantom');
   if (win.exodus) installed.push('exodus');
   if (win.okxwallet) installed.push('okx');

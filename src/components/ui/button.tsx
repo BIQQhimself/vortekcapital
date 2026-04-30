@@ -37,9 +37,49 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, onClick, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
+    const [ripples, setRipples] = React.useState<{ x: number; y: number; size: number; id: number }[]>([]);
+
+    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+      const target = e.currentTarget as HTMLElement;
+      const rect = target.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const x = e.clientX - rect.left - size / 2;
+      const y = e.clientY - rect.top - size / 2;
+      const id = Date.now() + Math.random();
+      setRipples((r) => [...r, { x, y, size, id }]);
+      setTimeout(() => setRipples((r) => r.filter((rp) => rp.id !== id)), 600);
+      onClick?.(e);
+    };
+
+    const content = asChild ? (
+      children
+    ) : (
+      <>
+        {children}
+        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+          {ripples.map((r) => (
+            <span
+              key={r.id}
+              className="absolute rounded-full bg-current opacity-30 animate-ripple"
+              style={{ left: r.x, top: r.y, width: r.size, height: r.size }}
+            />
+          ))}
+        </span>
+      </>
+    );
+
+    return (
+      <Comp
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        onClick={handleClick as any}
+        {...props}
+      >
+        {content}
+      </Comp>
+    );
   },
 );
 Button.displayName = "Button";

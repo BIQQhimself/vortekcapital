@@ -153,6 +153,10 @@ export default {
   				'50%': {
   					boxShadow: '0 0 40px hsl(45 100% 50% / 0.5)'
   				}
+  			},
+  			ripple: {
+  				'0%': { transform: 'scale(0)', opacity: '0.5' },
+  				'100%': { transform: 'scale(2.5)', opacity: '0' }
   			}
   		},
   		animation: {
@@ -160,7 +164,8 @@ export default {
   			'accordion-up': 'accordion-up 0.2s ease-out',
   			'slide-in-right': 'slide-in-right 0.3s ease-out',
   			'fade-in': 'fade-in 0.3s ease-out',
-  			'pulse-gold': 'pulse-gold 2s ease-in-out infinite'
+  			'pulse-gold': 'pulse-gold 2s ease-in-out infinite',
+  			'ripple': 'ripple 0.6s ease-out forwards'
   		}
   	}
   },

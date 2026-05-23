@@ -1,99 +1,130 @@
 import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Shield, Clock, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { IntroSplash } from "@/components/layout/IntroSplash";
 import vortekLogo from "@/assets/vortek-logo.jpeg";
+import { LiveTickerStrip } from "@/components/home/LiveTickerStrip";
+import { FeaturedHero } from "@/components/home/FeaturedHero";
+import { MarketsGrid } from "@/components/home/MarketsGrid";
+import { WhyVortek } from "@/components/home/WhyVortek";
+import { PlansPreview } from "@/components/home/PlansPreview";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { PayoutStream } from "@/components/home/PayoutStream";
+import { FaqSection } from "@/components/home/FaqSection";
+import { SiteFooter } from "@/components/home/SiteFooter";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
 export default function Index() {
   const { user } = useAuth();
-  const [showSplash, setShowSplash] = useState(() => {
-    return !sessionStorage.getItem('vortek-intro-seen');
-  });
-
+  const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem("vortek-intro-seen"));
   const handleSplashComplete = useCallback(() => {
+    sessionStorage.setItem("vortek-intro-seen", "1");
     setShowSplash(false);
   }, []);
+
+  const ctaHref = user ? "/dashboard" : "/auth";
 
   return (
     <>
       {showSplash && <IntroSplash onComplete={handleSplashComplete} />}
-      
-      <div className="min-h-screen bg-background relative overflow-hidden">
-        {/* Video Background */}
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
-        >
-          <source src="/videos/intro-video.mp4" type="video/mp4" />
-        </video>
-        
-        {/* Content Overlay */}
-        <div className="relative z-10">
-          <nav className="border-b border-border bg-card/50 backdrop-blur-lg fixed top-0 w-full z-50">
-            <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <img 
-                  src={vortekLogo} 
-                  alt="Vortek Logo" 
-                  className="w-12 h-12 rounded-xl object-cover shadow-md shadow-primary/20"
-                />
-                <div>
-                  <h1 className="font-display font-black text-xl tracking-tight">
-                    <span className="text-primary">VOR</span><span className="text-accent">TEK</span>
-                  </h1>
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Trading Platform</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                {user ? (
-                  <Link to="/dashboard"><Button>Dashboard</Button></Link>
-                ) : (
-                  <Link to="/auth"><Button>Get Started</Button></Link>
-                )}
-              </div>
-            </div>
-          </nav>
 
-          <section className="pt-32 pb-20 px-4">
-            <div className="container mx-auto text-center">
-              <h1 className="text-4xl md:text-6xl lg:text-7xl font-display font-black mb-6">
-                <span className="gold-text">Trade Smarter</span>
-                <br />With Real-Time Markets
-              </h1>
-              <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-                Join thousands of traders on Vortek — the next-generation platform for binary options and investments.
-              </p>
-              <Link to={user ? "/dashboard" : "/auth"}>
-                <Button size="lg" className="text-lg px-8 py-6">
-                  {user ? "Go to Dashboard" : "Start Trading Today"}
+      <div className="min-h-screen bg-background relative">
+        {/* Atmospheric backdrop */}
+        <div className="pointer-events-none fixed inset-0 -z-10 opacity-60">
+          <div className="absolute -top-32 -left-32 w-[60vw] h-[60vw] rounded-full bg-primary/15 blur-[140px]" />
+          <div className="absolute -bottom-40 -right-32 w-[50vw] h-[50vw] rounded-full bg-accent/15 blur-[160px]" />
+        </div>
+
+        {/* Nav */}
+        <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+          <div className="container-prestige h-16 flex items-center justify-between">
+            <Link to="/" className="flex items-center gap-3">
+              <img src={vortekLogo} alt="Vortek Capital logo" className="w-10 h-10 rounded-xl object-cover shadow-gold" />
+              <div className="leading-tight">
+                <p className="font-display font-bold text-lg tracking-tight">
+                  <span className="text-primary-glow">VOR</span><span className="text-accent">TEK</span>
+                </p>
+                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Capital · Trading desk</p>
+              </div>
+            </Link>
+
+            <nav className="hidden md:flex items-center gap-8 text-sm">
+              <a href="#markets" className="text-foreground/80 hover:text-accent transition-colors">Markets</a>
+              <a href="#plans" className="text-foreground/80 hover:text-accent transition-colors">Plans</a>
+              <a href="#how" className="text-foreground/80 hover:text-accent transition-colors">How it works</a>
+              <a href="#faq" className="text-foreground/80 hover:text-accent transition-colors">FAQ</a>
+            </nav>
+
+            <div className="flex gap-2 items-center">
+              {!user && (
+                <Link to="/auth" className="hidden sm:inline-flex">
+                  <Button variant="ghost" size="sm">Log in</Button>
+                </Link>
+              )}
+              <Link to={ctaHref}>
+                <Button size="sm" className="bg-gradient-gold text-accent-foreground hover:opacity-95 shadow-gold">
+                  {user ? "Dashboard" : "Open account"}
+                  <ArrowRight className="h-4 w-4 ml-1" />
                 </Button>
               </Link>
             </div>
-          </section>
+          </div>
+          <LiveTickerStrip />
+        </header>
 
-          <section className="py-20 px-4 bg-card/50 backdrop-blur-sm">
-            <div className="container mx-auto grid md:grid-cols-3 gap-8">
-              {[
-                { icon: Shield, title: "Secure Platform", desc: "Bank-grade security for your investments" },
-                { icon: Clock, title: "15% Daily Returns", desc: "Consistent daily profits on all plans" },
-                { icon: Users, title: "24/7 Support", desc: "Dedicated support team always available" },
-              ].map((f) => (
-                <div key={f.title} className="text-center p-6">
-                  <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <f.icon className="h-8 w-8 text-primary" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2">{f.title}</h3>
-                  <p className="text-muted-foreground">{f.desc}</p>
-                </div>
-              ))}
+        <main>
+          <FeaturedHero ctaHref={ctaHref} />
+
+          {/* Trust strip */}
+          <section className="container-prestige -mt-2 mb-2">
+            <div className="prestige-card px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <ShieldCheck className="h-4 w-4 text-accent" />
+                Trusted by institutional desks and self-directed investors in 60+ countries
+              </div>
+              <div className="flex items-center gap-6 text-[11px] uppercase tracking-widest text-muted-foreground/80">
+                <span>BSC · BEP20</span>
+                <span className="hidden sm:inline">Finnhub live feeds</span>
+                <span className="hidden md:inline">On-chain reserves</span>
+                <span className="hidden lg:inline">24/7 desk</span>
+              </div>
             </div>
           </section>
-        </div>
+
+          <div id="markets"><MarketsGrid /></div>
+          <WhyVortek />
+          <div id="plans"><PlansPreview /></div>
+          <div id="how"><HowItWorks /></div>
+          <PayoutStream />
+          <div id="faq"><FaqSection /></div>
+
+          {/* Final CTA */}
+          <section className="container-prestige pb-20">
+            <div className="prestige-card relative overflow-hidden p-10 sm:p-14 text-center">
+              <div className="absolute inset-0 bg-gradient-prestige opacity-20 pointer-events-none" />
+              <h2 className="font-display font-bold text-3xl sm:text-4xl text-foreground relative">
+                Ready to make your capital work harder?
+              </h2>
+              <p className="text-muted-foreground mt-3 max-w-xl mx-auto relative">
+                Open a verified Vortek account in under two minutes. Fund in stablecoins, pick a plan, and start earning today.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3 relative">
+                <Link to={ctaHref}>
+                  <Button size="lg" className="bg-gradient-gold text-accent-foreground hover:opacity-95 shadow-gold px-8 h-12">
+                    {user ? "Go to dashboard" : "Open my account"}
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </Button>
+                </Link>
+                <Link to="/investment-plans">
+                  <Button size="lg" variant="outline" className="h-12 px-8">Explore plans</Button>
+                </Link>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <SiteFooter />
       </div>
     </>
   );

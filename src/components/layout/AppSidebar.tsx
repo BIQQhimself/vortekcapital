@@ -139,12 +139,15 @@ export function AppSidebar() {
                 to={item.url}
                 onClick={() => setIsOpen(false)}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                  "group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
                   isActive(item.url)
-                    ? "bg-primary text-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent"
+                    ? "bg-gradient-emerald text-accent-soft border border-accent/30 shadow-[0_0_24px_-12px_hsl(var(--accent)/0.4)]"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground"
                 )}
               >
+                {isActive(item.url) && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-accent" />
+                )}
                 <item.icon className="h-5 w-5" />
                 {item.title}
               </Link>

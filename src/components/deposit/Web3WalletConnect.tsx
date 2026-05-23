@@ -23,7 +23,10 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
   
   const { connectors, connect, isPending: isConnecting } = useConnect();
   const { address, isConnected, connector } = useAccount();
-  const { disconnect } = useDisconnect();
+  const { disconnect: rawDisconnect } = useDisconnect();
+  const disconnect = () => {
+    try { rawDisconnect(); } catch { /* some connectors lack provider.disconnect */ }
+  };
   const { data: bnbBalance } = useBalance({ address });
 
   const currentToken = SUPPORTED_TOKENS.find(t => t.id === selectedToken)!;

@@ -13,7 +13,10 @@ export function Web3WithdrawConnect({ onAddressConnected, onNetworkDetected }: W
   const [showConnectors, setShowConnectors] = useState(false);
   const { connectors, connect, isPending } = useConnect();
   const { address, isConnected, connector } = useAccount();
-  const { disconnect } = useDisconnect();
+  const { disconnect: rawDisconnect } = useDisconnect();
+  const disconnect = () => {
+    try { rawDisconnect(); } catch { /* swallow connector-level disconnect errors */ }
+  };
 
   useEffect(() => {
     if (isConnected && address) {

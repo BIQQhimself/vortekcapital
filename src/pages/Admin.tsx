@@ -21,6 +21,7 @@ import { PlatformGrowthChart } from "@/components/admin/PlatformGrowthChart";
 import { AdminActivityLogs } from "@/components/admin/AdminActivityLogs";
 import { VoucherManagement } from "@/components/admin/VoucherManagement";
 import { AdminNotifications } from "@/components/admin/AdminNotifications";
+import { AdminStatsCards } from "@/components/admin/AdminStatsCards";
 import { Link } from "react-router-dom";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
@@ -303,37 +304,47 @@ export default function Admin() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">System Panel</h1>
-            {isModerator && !isAdmin && (
-              <Badge variant="secondary" className="text-xs">View Only</Badge>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <Button onClick={fetchData} variant="outline" size="icon" title="Refresh">
-              <RefreshCw className="h-4 w-4" />
-            </Button>
-            {canEdit && (
-              <>
-                <Button onClick={() => setShowNewTxModal(true)} className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  New Transaction
-                </Button>
-                <Button onClick={() => setShowReturnsModal(true)} variant="outline" className="gap-2">
-                  <Zap className="h-4 w-4" />
-                  Trigger Returns
-                </Button>
-              </>
-            )}
-            <Link to="/admin/chat">
-              <Button variant="secondary" className="gap-2">
-                <MessageCircle className="h-4 w-4" />
-                Open Chat
+        {/* Prestige header band */}
+        <div className="prestige-card relative overflow-hidden p-6 md:p-8">
+          <div className="absolute inset-0 bg-gradient-prestige opacity-20 pointer-events-none" />
+          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-accent/10 blur-3xl pointer-events-none" />
+          <div className="relative flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="eyebrow flex items-center gap-2">
+                <ShieldCheck className="h-3 w-3 text-accent" /> Operations · {isModerator && !isAdmin ? "Moderator view" : "Administrator console"}
+              </span>
+              <h1 className="text-2xl md:text-3xl font-display font-bold mt-2 text-foreground">
+                System <span className="prestige-text">control</span> panel
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Live oversight of users, capital flows, vouchers and platform health.
+              </p>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <Button onClick={fetchData} variant="outline" size="sm" className="gap-2">
+                <RefreshCw className="h-4 w-4" /> Refresh
               </Button>
-            </Link>
+              {canEdit && (
+                <>
+                  <Button onClick={() => setShowNewTxModal(true)} size="sm" className="gap-2 bg-gradient-gold text-accent-foreground hover:opacity-95 shadow-gold">
+                    <Plus className="h-4 w-4" /> New transaction
+                  </Button>
+                  <Button onClick={() => setShowReturnsModal(true)} variant="outline" size="sm" className="gap-2">
+                    <Zap className="h-4 w-4" /> Trigger returns
+                  </Button>
+                </>
+              )}
+              <Link to="/admin/chat">
+                <Button variant="secondary" size="sm" className="gap-2">
+                  <MessageCircle className="h-4 w-4" /> Support inbox
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
+
+        {/* KPI grid */}
+        <AdminStatsCards />
 
         {/* Platform Growth Chart */}
         <PlatformGrowthChart />

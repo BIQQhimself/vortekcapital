@@ -8,7 +8,7 @@ import { LiveTickerStrip } from "@/components/home/LiveTickerStrip";
 import { FeaturedHero } from "@/components/home/FeaturedHero";
 import { MarketsGrid } from "@/components/home/MarketsGrid";
 import { WhyVortek } from "@/components/home/WhyVortek";
-import { PlansPreview } from "@/components/home/PlansPreview";
+
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PayoutStream } from "@/components/home/PayoutStream";
 import { FaqSection } from "@/components/home/FaqSection";
@@ -51,7 +51,6 @@ export default function Index() {
 
             <nav className="hidden md:flex items-center gap-8 text-sm">
               <a href="#markets" className="text-foreground/80 hover:text-accent transition-colors">Markets</a>
-              <a href="#plans" className="text-foreground/80 hover:text-accent transition-colors">Plans</a>
               <a href="#how" className="text-foreground/80 hover:text-accent transition-colors">How it works</a>
               <a href="#faq" className="text-foreground/80 hover:text-accent transition-colors">FAQ</a>
             </nav>
@@ -94,7 +93,6 @@ export default function Index() {
 
           <div id="markets"><MarketsGrid /></div>
           <WhyVortek />
-          <div id="plans"><PlansPreview /></div>
           <div id="how"><HowItWorks /></div>
           <PayoutStream />
           <div id="faq"><FaqSection /></div>
@@ -115,9 +113,6 @@ export default function Index() {
                     {user ? "Go to dashboard" : "Open my account"}
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Button>
-                </Link>
-                <Link to="/investment-plans">
-                  <Button size="lg" variant="outline" className="h-12 px-8">Explore plans</Button>
                 </Link>
               </div>
             </div>

@@ -372,10 +372,10 @@ export default function Admin() {
                         <span>Balance: <span className="gold-text">${user.balance?.toLocaleString() || 0}</span></span>
                         <span>Returns: <span className="text-green-400">${user.investment_returns?.toLocaleString() || 0}</span></span>
                       </div>
-                      {(user.withdrawal_password_hash || user.withdrawal_password) && (
-                        <div className="flex items-center gap-1 mt-1 text-xs text-primary">
-                          <Lock className="h-3 w-3" /> Withdrawal PIN: Set ✓
-                        </div>
+                      {user.withdrawal_password_hash && (
+                        <Badge variant="outline" className="mt-2 text-[10px] gap-1 border-accent/40 text-accent">
+                          <Lock className="h-3 w-3" /> PIN set
+                        </Badge>
                       )}
                     </div>
                     <div className="flex gap-2 flex-wrap">
@@ -614,12 +614,12 @@ export default function Admin() {
                     </Button>
                   </div>
                 </div>
-                {(selectedUser?.withdrawal_password || selectedUser?.withdrawal_password_hash) && (
+                {selectedUser?.withdrawal_password_hash && (
                   <Button 
                     variant="outline" 
                     className="w-full"
                     onClick={async () => {
-                      await supabase.from('profiles').update({ withdrawal_password: null }).eq('id', selectedUser.id);
+                      await supabase.from('profiles').update({ withdrawal_password_hash: null }).eq('id', selectedUser.id);
                       toast({ title: "Withdrawal PIN Reset", description: "User's withdrawal PIN has been removed" });
                       fetchData();
                       setSelectedUser(null);

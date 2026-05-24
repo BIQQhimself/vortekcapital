@@ -72,88 +72,37 @@ export function AdminStatsCards() {
   };
 
   const statCards = [
-    {
-      title: 'Total Users',
-      value: stats.totalUsers,
-      icon: Users,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-400/10',
-      format: (v: number) => v.toLocaleString(),
-    },
-    {
-      title: 'Total Deposits',
-      value: stats.totalDeposits,
-      icon: DollarSign,
-      color: 'text-success',
-      bgColor: 'bg-success/10',
-      format: (v: number) => `$${v.toLocaleString()}`,
-    },
-    {
-      title: 'Total Withdrawals',
-      value: stats.totalWithdrawals,
-      icon: Wallet,
-      color: 'text-destructive',
-      bgColor: 'bg-destructive/10',
-      format: (v: number) => `$${v.toLocaleString()}`,
-    },
-    {
-      title: 'Active Investments',
-      value: stats.activeInvestments,
-      icon: TrendingUp,
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
-      format: (v: number) => `$${v.toLocaleString()}`,
-    },
-    {
-      title: 'Pending Transactions',
-      value: stats.pendingTransactions,
-      icon: Activity,
-      color: 'text-warning',
-      bgColor: 'bg-warning/10',
-      format: (v: number) => v.toLocaleString(),
-    },
-    {
-      title: 'Platform Balance',
-      value: stats.totalBalance,
-      icon: BarChart3,
-      color: 'text-purple-400',
-      bgColor: 'bg-purple-400/10',
-      format: (v: number) => `$${v.toLocaleString()}`,
-    },
+    { title: 'Total users',         value: stats.totalUsers,           icon: Users,     accent: 'text-foreground',      format: (v: number) => v.toLocaleString() },
+    { title: 'Approved deposits',   value: stats.totalDeposits,        icon: DollarSign, accent: 'text-success',         format: (v: number) => `$${v.toLocaleString()}` },
+    { title: 'Approved withdrawals',value: stats.totalWithdrawals,     icon: Wallet,    accent: 'text-destructive',     format: (v: number) => `$${v.toLocaleString()}` },
+    { title: 'Active capital',      value: stats.activeInvestments,    icon: TrendingUp, accent: 'text-accent',          format: (v: number) => `$${v.toLocaleString()}` },
+    { title: 'Pending review',      value: stats.pendingTransactions,  icon: Activity,  accent: 'text-warning',         format: (v: number) => v.toLocaleString() },
+    { title: 'Platform AUM',        value: stats.totalBalance,         icon: BarChart3, accent: 'prestige-text',        format: (v: number) => `$${v.toLocaleString()}` },
   ];
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {[...Array(6)].map((_, i) => (
-          <Card key={i} className="glass-card animate-pulse">
-            <CardContent className="p-4">
-              <div className="h-16 bg-muted rounded" />
-            </CardContent>
-          </Card>
+          <div key={i} className="prestige-card h-24 animate-pulse" />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
       {statCards.map((stat) => (
-        <Card key={stat.title} className="glass-card hover:border-primary/50 transition-colors">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className={`${stat.bgColor} p-2 rounded-lg`}>
-                <stat.icon className={`h-5 w-5 ${stat.color}`} />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">{stat.title}</p>
-                <p className={`text-lg font-bold ${stat.color}`}>
-                  {stat.format(stat.value)}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div key={stat.title} className="prestige-card group p-4 hover:-translate-y-0.5 transition-transform">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{stat.title}</p>
+            <stat.icon className="h-3.5 w-3.5 text-accent/80" />
+          </div>
+          <p className={`mt-3 text-xl font-display font-bold tabular-nums ${stat.accent}`}>
+            {stat.format(stat.value)}
+          </p>
+          <div className="mt-2 h-[2px] bg-gradient-to-r from-accent/40 via-accent/20 to-transparent rounded-full" />
+        </div>
       ))}
     </div>
   );

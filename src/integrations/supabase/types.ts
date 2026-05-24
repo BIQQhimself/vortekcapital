@@ -258,7 +258,6 @@ export type Database = {
           referral_code: string | null
           referred_by: string | null
           updated_at: string | null
-          withdrawal_password: string | null
           withdrawal_password_hash: string | null
         }
         Insert: {
@@ -276,7 +275,6 @@ export type Database = {
           referral_code?: string | null
           referred_by?: string | null
           updated_at?: string | null
-          withdrawal_password?: string | null
           withdrawal_password_hash?: string | null
         }
         Update: {
@@ -294,7 +292,6 @@ export type Database = {
           referral_code?: string | null
           referred_by?: string | null
           updated_at?: string | null
-          withdrawal_password?: string | null
           withdrawal_password_hash?: string | null
         }
         Relationships: [

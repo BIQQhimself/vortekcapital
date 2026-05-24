@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Send, Loader2, Sparkles, ArrowLeft, Trash2 } from 'lucide-react';
+import { Send, Loader2, Sparkles, ArrowLeft, Trash2, Volume2, Square } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
@@ -103,10 +103,49 @@ export default function AIChat() {
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [userContext, setUserContext] = useState<any>(null);
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  const stripMarkdown = (md: string) =>
+    md
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[#>*_~]/g, '')
+      .replace(/\n{2,}/g, '. ')
+      .trim();
+
+  const speakMessage = (content: string, index: number) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      toast({ title: 'Audio not supported', description: 'Your browser does not support speech.', variant: 'destructive' });
+      return;
+    }
+    if (speakingIndex === index) {
+      window.speechSynthesis.cancel();
+      setSpeakingIndex(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(stripMarkdown(content));
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.volume = 1;
+    const voices = window.speechSynthesis.getVoices();
+    const preferred =
+      voices.find(v => /en[-_](US|GB)/i.test(v.lang) && /natural|neural|google|samantha/i.test(v.name)) ||
+      voices.find(v => /^en/i.test(v.lang));
+    if (preferred) utter.voice = preferred;
+    utter.onend = () => setSpeakingIndex(null);
+    utter.onerror = () => setSpeakingIndex(null);
+    setSpeakingIndex(index);
+    window.speechSynthesis.speak(utter);
+  };
+
+  useEffect(() => () => { if (typeof window !== 'undefined') window.speechSynthesis?.cancel(); }, []);
 
   // Load conversation history and user context
   useEffect(() => {
@@ -288,9 +327,22 @@ export default function AIChat() {
                       : 'bg-muted text-foreground'
                   }`}>
                     {msg.role === 'assistant' ? (
-                      <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-1 [&>ul]:mb-1 [&>ol]:mb-1 [&>p:last-child]:mb-0">
-                        <ReactMarkdown>{msg.content}</ReactMarkdown>
-                      </div>
+                      <>
+                        <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-1 [&>ul]:mb-1 [&>ol]:mb-1 [&>p:last-child]:mb-0">
+                          <ReactMarkdown>{msg.content}</ReactMarkdown>
+                        </div>
+                        {msg.content && (
+                          <button
+                            type="button"
+                            onClick={() => speakMessage(msg.content, i)}
+                            className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-accent transition-colors"
+                            aria-label={speakingIndex === i ? 'Stop audio' : 'Play audio'}
+                          >
+                            {speakingIndex === i ? <Square className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+                            {speakingIndex === i ? 'Stop' : 'Listen'}
+                          </button>
+                        )}
+                      </>
                     ) : (
                       <p className="break-words">{msg.content}</p>
                     )}

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import vortekLogo from "@/assets/vortek-logo.jpeg";
-import { Mail, MessageCircle } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 
 export function SiteFooter() {
   return (
@@ -37,14 +37,14 @@ export function SiteFooter() {
 
         <div>
           <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Support desk</p>
-          <a href="mailto:elementraproinvestment@gmail.com" className="flex items-center gap-2 mt-3 text-sm text-foreground hover:text-accent transition-colors">
-            <Mail className="h-4 w-4 text-accent" /> elementraproinvestment@gmail.com
-          </a>
-          <a href="https://wa.me/19382806047" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 mt-2 text-sm text-foreground hover:text-accent transition-colors">
-            <MessageCircle className="h-4 w-4 text-accent" /> +1 938 280 6047 (WhatsApp)
-          </a>
+          <Link to="/chat" className="flex items-center gap-2 mt-3 text-sm text-foreground hover:text-accent transition-colors">
+            <MessageCircle className="h-4 w-4 text-accent" /> Open live support chat
+          </Link>
+          <Link to="/ai-chat" className="flex items-center gap-2 mt-2 text-sm text-foreground hover:text-accent transition-colors">
+            <ShieldCheck className="h-4 w-4 text-accent" /> Vortek AI assistant · 24/7
+          </Link>
           <p className="text-[11px] text-muted-foreground mt-4 leading-relaxed">
-            Crypto investments carry risk. Past performance is not a guarantee of future returns.
+            All disputes, KYC and withdrawals are handled exclusively in-app. Vortek never operates on WhatsApp, Telegram, email or any third-party channel.
           </p>
         </div>
       </div>

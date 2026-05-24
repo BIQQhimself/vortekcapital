@@ -12,7 +12,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { AreaChart, Area, XAxis, YAxis, Line, ComposedChart } from "recharts";
 import { VideoBackground } from "@/components/layout/VideoBackground";
 
 interface Investment {
@@ -84,27 +84,25 @@ export default function ActiveInvestments() {
 
   const generateChartData = (investment: Investment) => {
     const dailyReturn = investment.amount * (investment.plan.daily_return_rate / 100);
-    const data = [];
-    
+    const start = new Date(investment.start_date).getTime();
+    const now = Date.now();
+    const elapsedDays = Math.max(0, Math.min(investment.plan.duration_days, Math.floor((now - start) / (1000 * 60 * 60 * 24))));
+    const data = [] as { day: string; earned: number; projected: number }[];
     for (let i = 0; i <= investment.plan.duration_days; i++) {
+      const projected = dailyReturn * i;
+      const earned = i <= elapsedDays ? projected : null;
       data.push({
-        day: `Day ${i}`,
-        profit: dailyReturn * i,
-        total: investment.amount + (dailyReturn * i),
+        day: `D${i}`,
+        earned: earned as any,
+        projected,
       });
     }
     return data;
   };
 
   const chartConfig = {
-    profit: {
-      label: "Profit",
-      color: "hsl(var(--primary))",
-    },
-    total: {
-      label: "Total Value",
-      color: "hsl(var(--success))",
-    },
+    earned: { label: "Earned", color: "hsl(var(--accent))" },
+    projected: { label: "Projected", color: "hsl(var(--primary))" },
   };
 
   const totalInvested = investments.filter(i => i.is_active).reduce((sum, i) => sum + i.amount, 0);
@@ -234,13 +232,13 @@ export default function ActiveInvestments() {
                   </div>
 
                   {/* Chart */}
-                  <div className="h-48">
+                  <div className="h-56">
                     <ChartContainer config={chartConfig}>
-                      <AreaChart data={generateChartData(investment)}>
+                      <ComposedChart data={generateChartData(investment)}>
                         <defs>
                           <linearGradient id={`gradient-${investment.id}`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                            <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.45} />
+                            <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0} />
                           </linearGradient>
                         </defs>
                         <XAxis dataKey="day" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
@@ -248,12 +246,22 @@ export default function ActiveInvestments() {
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <Area
                           type="monotone"
-                          dataKey="profit"
-                          stroke="hsl(var(--primary))"
+                          dataKey="earned"
+                          stroke="hsl(var(--accent))"
+                          strokeWidth={2}
                           fillOpacity={1}
                           fill={`url(#gradient-${investment.id})`}
+                          connectNulls
                         />
-                      </AreaChart>
+                        <Line
+                          type="monotone"
+                          dataKey="projected"
+                          stroke="hsl(var(--primary))"
+                          strokeDasharray="4 4"
+                          strokeWidth={1.5}
+                          dot={false}
+                        />
+                      </ComposedChart>
                     </ChartContainer>
                   </div>
                 </CardContent>

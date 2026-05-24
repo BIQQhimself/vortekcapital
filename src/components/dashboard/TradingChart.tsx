@@ -279,42 +279,84 @@ export function TradingChart() {
     );
   }
 
+  const featured = selectedCrypto || cryptos[0];
+  const fmtPrice = (n?: number) =>
+    n == null ? "—" : `$${n.toLocaleString(undefined, { minimumFractionDigits: n < 1 ? 4 : 2, maximumFractionDigits: n < 1 ? 6 : 2 })}`;
+
   return (
-    <Card className="bg-background/40 backdrop-blur-md border-border/50 overflow-hidden relative">
-      {/* Animated top border */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent opacity-70" />
-      <div className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{
-          background: 'linear-gradient(90deg, transparent, hsl(var(--primary)), transparent)',
-          animation: 'slideRight 3s linear infinite'
-        }}
-      />
-      
+    <Card className="prestige-card overflow-hidden relative border-border/60">
+      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
+
       <CardHeader className="pb-3 relative">
-        <CardTitle className="text-foreground flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle className="text-foreground flex items-center gap-3">
             <div className="relative">
-              <Activity className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-              <div className="absolute inset-0 animate-ping opacity-50">
-                <Activity className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+              <Activity className="h-5 w-5 text-accent" />
+              <div className="absolute inset-0 animate-ping opacity-40">
+                <Activity className="h-5 w-5 text-accent" />
               </div>
             </div>
-            <span className="text-base sm:text-lg font-black tracking-wider">LIVE TRADING TERMINAL</span>
-          </div>
+            <div>
+              <span className="eyebrow">Trading desk · Live</span>
+              <p className="text-base sm:text-lg font-display font-bold tracking-tight mt-0.5">Vortek terminal</p>
+            </div>
+          </CardTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-[10px] sm:text-xs animate-pulse border-green-500/50 text-green-400 gap-1">
-              <Radio className="h-2 w-2 sm:h-3 sm:w-3" />
-              LIVE
+            <Badge variant="outline" className="text-[10px] border-success/40 text-success gap-1 tabular-nums">
+              <Radio className="h-2.5 w-2.5" /> {cryptos.filter(c => c.price_change_percentage_24h >= 0).length} bid
             </Badge>
-            <Badge variant="outline" className="text-[10px] sm:text-xs border-primary/50 text-primary gap-1">
-              <Wifi className="h-2 w-2 sm:h-3 sm:w-3" />
-              24 PAIRS
+            <Badge variant="outline" className="text-[10px] border-destructive/40 text-destructive gap-1 tabular-nums">
+              <Radio className="h-2.5 w-2.5" /> {cryptos.filter(c => c.price_change_percentage_24h < 0).length} offer
+            </Badge>
+            <Badge variant="outline" className="text-[10px] border-accent/40 text-accent gap-1">
+              <Wifi className="h-2.5 w-2.5" /> {cryptos.length} pairs
             </Badge>
           </div>
-        </CardTitle>
+        </div>
       </CardHeader>
-      
-      <CardContent className="p-2 sm:p-4">
+
+      {/* Featured ribbon for selected pair */}
+      {featured && (
+        <div className="mx-2 sm:mx-4 mb-3 rounded-xl border border-border/60 bg-gradient-to-r from-card via-card/70 to-card relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-prestige opacity-10 pointer-events-none" />
+          <div className="relative grid grid-cols-2 md:grid-cols-5 gap-4 p-4">
+            <div className="flex items-center gap-3 md:col-span-2">
+              <img src={featured.image} alt={featured.name} className="w-10 h-10 rounded-full ring-1 ring-border" />
+              <div>
+                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Featured pair</p>
+                <p className="font-display font-bold tracking-tight text-lg">{featured.symbol.toUpperCase()} / USDT</p>
+                <p className="text-[10px] text-muted-foreground">{featured.name}</p>
+              </div>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Mark price</p>
+              <p className="font-mono tabular-nums text-lg font-bold text-foreground">{fmtPrice(featured.current_price)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">24h change</p>
+              <p className={`font-mono tabular-nums text-lg font-bold ${featured.price_change_percentage_24h >= 0 ? 'text-success' : 'text-destructive'}`}>
+                {featured.price_change_percentage_24h >= 0 ? '+' : ''}{featured.price_change_percentage_24h?.toFixed(2)}%
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">24h range</p>
+              <p className="font-mono tabular-nums text-xs text-muted-foreground">
+                <span className="text-destructive">{fmtPrice(featured.low_24h)}</span>
+                <span className="mx-1">·</span>
+                <span className="text-success">{fmtPrice(featured.high_24h)}</span>
+              </p>
+              <div className="mt-1 h-1 bg-secondary/50 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-gold"
+                  style={{ width: `${Math.min(100, ((featured.current_price - featured.low_24h) / Math.max(1e-9, featured.high_24h - featured.low_24h)) * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <CardContent className="p-2 sm:p-4 pt-0">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
           {cryptos.map((crypto) => (
             <CryptoCard
@@ -325,36 +367,21 @@ export function TradingChart() {
             />
           ))}
         </div>
-        
-        {/* Footer stats */}
-        <div className="mt-4 pt-4 border-t border-border/30 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-xs text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <Zap className="h-3 w-3 text-primary" />
-            <span>Real-time data from CoinGecko</span>
-          </div>
-          <div className="flex items-center gap-2 sm:gap-4">
-            <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-green-500 animate-pulse" />
-              {cryptos.filter(c => c.price_change_percentage_24h >= 0).length} gainers
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse" />
-              {cryptos.filter(c => c.price_change_percentage_24h < 0).length} losers
-            </span>
-          </div>
+
+        <div className="mt-4 pt-4 border-t border-border/40 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-widest text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Zap className="h-3 w-3 text-accent" /> Aggregated spot feed · CoinGecko
+          </span>
+          <span className="flex items-center gap-3 normal-case tracking-normal text-[11px]">
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" /> {cryptos.filter(c => c.price_change_percentage_24h >= 0).length} gainers</span>
+            <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" /> {cryptos.filter(c => c.price_change_percentage_24h < 0).length} losers</span>
+          </span>
         </div>
       </CardContent>
-      
-      {/* CSS for animations */}
+
       <style>{`
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-        @keyframes slideRight {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        @keyframes slideRight { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
       `}</style>
     </Card>
   );

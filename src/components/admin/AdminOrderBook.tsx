@@ -72,7 +72,7 @@ export function AdminOrderBook() {
       setBids(buildBook(mark + (Math.random() - 0.5) * mark * 0.0005, "bid"));
       setAsks(buildBook(mark + (Math.random() - 0.5) * mark * 0.0005, "ask").reverse());
       // tape
-      const side = Math.random() > 0.5 ? "buy" : "sell";
+      const side: "buy" | "sell" = Math.random() > 0.5 ? "buy" : "sell";
       const size = +(Math.random() * 2.5 + 0.01).toFixed(4);
       const price = +(mark + (Math.random() - 0.5) * mark * 0.0004).toFixed(2);
       setTape((prev) => [{ side, price, size, t: Date.now() }, ...prev].slice(0, 18));

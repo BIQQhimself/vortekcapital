@@ -17,86 +17,40 @@ export function VoucherRedemption() {
 
   const redeemVoucher = async () => {
     if (!profile || !code.trim()) return;
-    
+
     setLoading(true);
     setResult(null);
-    
+
     try {
       const cleanCode = code.trim().toUpperCase();
-      
-      // Check if voucher exists and is not redeemed
-      const { data: voucher, error: fetchError } = await supabase
-        .from('trading_vouchers')
-        .select('*')
-        .eq('code', cleanCode)
-        .single();
+      // Atomic, race-safe redemption via server-side RPC
+      const { data, error } = await (supabase.rpc as any)('redeem_voucher', { p_code: cleanCode });
 
-      if (fetchError || !voucher) {
-        setResult({ success: false, message: 'Invalid voucher code. Please check and try again.' });
+      if (error) {
+        setResult({ success: false, message: error.message || 'Failed to redeem voucher.' });
         setLoading(false);
         return;
       }
 
-      if (voucher.is_redeemed) {
-        setResult({ success: false, message: 'This voucher has already been redeemed.' });
-        setLoading(false);
-        return;
-      }
-
-      if (voucher.expires_at && new Date(voucher.expires_at) < new Date()) {
-        setResult({ success: false, message: 'This voucher has expired.' });
-        setLoading(false);
-        return;
-      }
-
-      // Redeem the voucher
-      const { error: updateError } = await supabase
-        .from('trading_vouchers')
-        .update({
-          is_redeemed: true,
-          redeemed_by: profile.id,
-          redeemed_at: new Date().toISOString()
-        })
-        .eq('id', voucher.id)
-        .eq('is_redeemed', false); // Extra safety check
-
-      if (updateError) {
-        setResult({ success: false, message: 'Failed to redeem voucher. Please try again.' });
-        setLoading(false);
-        return;
-      }
-
-      // Add amount to user balance atomically
-      await (supabase.rpc as any)('update_balance', { p_user_id: profile.id, p_balance_delta: Number(voucher.amount), p_returns_delta: 0 });
-
-      // Record transaction
-      await supabase.from('transactions').insert({
-        user_id: profile.id,
-        type: 'deposit' as any,
-        amount: Number(voucher.amount),
-        status: 'approved',
-        admin_note: `Trading voucher redemption: ${cleanCode}`
+      const amount = Number(data || 0);
+      setResult({
+        success: true,
+        message: `Successfully redeemed! $${amount.toLocaleString()} has been added to your balance.`,
+        amount,
       });
 
-      setResult({ 
-        success: true, 
-        message: `Successfully redeemed! $${Number(voucher.amount).toLocaleString()} has been added to your balance.`,
-        amount: Number(voucher.amount)
-      });
-      
       refreshProfile();
       setCode('');
-      
+
       toast({
         title: '🎉 Voucher Redeemed!',
-        description: `$${Number(voucher.amount).toLocaleString()} has been added to your trading balance.`
+        description: `$${amount.toLocaleString()} has been added to your trading balance.`,
       });
-
-    } catch (error) {
+    } catch (error: any) {
       console.error('Voucher redemption error:', error);
-      setResult({ success: false, message: 'An error occurred. Please try again.' });
+      setResult({ success: false, message: error?.message || 'An error occurred. Please try again.' });
     }
-    
+
     setLoading(false);
   };
 

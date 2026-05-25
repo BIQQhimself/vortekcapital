@@ -235,12 +235,16 @@ export default function Withdrawal() {
                 {/* Balance Locked Warning */}
                 {isBalanceLocked && (
                   <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
-                    <div className="flex items-center gap-3">
-                      <Lock className="h-6 w-6 text-destructive" />
+                    <div className="flex items-start gap-3">
+                      <Lock className="h-6 w-6 text-destructive shrink-0 mt-0.5" />
                       <div>
                         <p className="text-sm text-destructive font-bold">Balance Frozen</p>
-                        <p className="text-xs text-muted-foreground">
-                          Your balance has been frozen by the system. Please contact support for assistance.
+                        <p className="text-xs text-muted-foreground mt-1">
+                          <span className="font-medium text-foreground">Reason: </span>
+                          {(profile as any)?.balance_lock_reason || "Your balance has been frozen by the system."}
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Please open the in-app chat to speak with support for assistance.
                         </p>
                       </div>
                     </div>

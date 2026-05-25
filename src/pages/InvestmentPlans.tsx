@@ -70,51 +70,13 @@ export default function InvestmentPlans() {
 
     setIsInvesting(true);
     try {
-      // Calculate end date
-      const endDate = new Date();
-      endDate.setDate(endDate.getDate() + selectedPlan.duration_days);
-
-      // Atomic balance deduction
-      const { error: balanceError } = await (supabase.rpc as any)('update_balance', {
-        p_user_id: user.id,
-        p_balance_delta: -amount,
-        p_returns_delta: 0
+      // Atomic investment via server-side RPC (validates balance, deducts, creates investment + transaction)
+      const { error: invError } = await (supabase.rpc as any)('create_investment', {
+        p_plan_id: selectedPlan.id,
+        p_amount: amount,
       });
 
-      if (balanceError) throw balanceError;
-
-      // Create investment
-      const { error: investError } = await supabase
-        .from('user_investments')
-        .insert({
-          user_id: user.id,
-          plan_id: selectedPlan.id,
-          amount,
-          end_date: endDate.toISOString(),
-        });
-
-      if (investError) throw investError;
-
-      // Create transaction record
-      const { error: txError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: user.id,
-          type: 'investment',
-          amount,
-          status: 'approved'
-        });
-
-      if (txError) throw txError;
-
-      // Add balance change indicator
-      await supabase
-        .from('balance_changes')
-        .insert({
-          user_id: user.id,
-          amount: -amount,
-          change_type: 'investment'
-        });
+      if (invError) throw invError;
 
       // Log activity
       await supabase.from('activity_logs').insert({

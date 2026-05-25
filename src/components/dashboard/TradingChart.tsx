@@ -297,8 +297,8 @@ export function TradingChart() {
               </div>
             </div>
             <div>
-              <span className="eyebrow">Trading desk · Live</span>
-              <p className="text-base sm:text-lg font-display font-bold tracking-tight mt-0.5">Vortek terminal</p>
+              <span className="eyebrow">Live market depth</span>
+              <p className="text-base sm:text-lg font-display font-bold tracking-tight mt-0.5">Vortek trading desk</p>
             </div>
           </CardTitle>
           <div className="flex items-center gap-2">

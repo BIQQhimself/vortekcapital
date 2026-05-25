@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { PasswordInput } from "@/components/ui/password-input";
 import vortekLogo from "@/assets/vortek-logo.jpeg";
 
 function ForgotPasswordButton() {
@@ -236,12 +237,11 @@ export default function Auth() {
                   </div>
                   <div>
                     <Label htmlFor="login-password">Password</Label>
-                    <Input 
+                    <PasswordInput
                       id="login-password"
-                      type="password" 
-                      value={loginData.password} 
-                      onChange={(e) => setLoginData({...loginData, password: e.target.value})} 
-                      required 
+                      value={loginData.password}
+                      onChange={(e) => setLoginData({...loginData, password: e.target.value})}
+                      required
                       className="bg-input"
                     />
                   </div>
@@ -288,13 +288,12 @@ export default function Auth() {
                   </div>
                   <div>
                     <Label htmlFor="signup-password">Password * (min 6 characters)</Label>
-                    <Input 
+                    <PasswordInput
                       id="signup-password"
-                      type="password" 
-                      value={signupData.password} 
-                      onChange={(e) => setSignupData({...signupData, password: e.target.value})} 
-                      required 
-                      minLength={6} 
+                      value={signupData.password}
+                      onChange={(e) => setSignupData({...signupData, password: e.target.value})}
+                      required
+                      minLength={6}
                       className="bg-input"
                       placeholder="••••••••"
                     />

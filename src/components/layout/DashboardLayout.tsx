@@ -17,7 +17,7 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { user, isLoading, profile } = useAuth();
+  const { user, isLoading, profile, isAdmin, isModerator } = useAuth();
   const navigate = useNavigate();
   
   // Auto-detect and set language based on user's location
@@ -67,7 +67,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <GlobalNotifications />
 
       {/* User Chat Button */}
-      <UserChat />
+      {/* User Chat Button — hidden for admins/moderators (they use the admin support inbox) */}
+      {!isAdmin && !isModerator && <UserChat />}
 
       {/* AI Chatbot */}
       <AIChatbot />

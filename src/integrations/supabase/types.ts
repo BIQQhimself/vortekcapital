@@ -522,6 +522,10 @@ export type Database = {
         Args: { pin: string; target_user_id: string }
         Returns: boolean
       }
+      create_investment: {
+        Args: { p_amount: number; p_plan_id: string }
+        Returns: string
+      }
       generate_bonus_code: { Args: never; Returns: string }
       generate_referral_code: { Args: never; Returns: string }
       generate_voucher_code: { Args: never; Returns: string }
@@ -533,6 +537,7 @@ export type Database = {
         Returns: boolean
       }
       has_withdrawal_pin: { Args: never; Returns: boolean }
+      redeem_voucher: { Args: { p_code: string }; Returns: number }
       update_balance: {
         Args: {
           p_balance_delta: number

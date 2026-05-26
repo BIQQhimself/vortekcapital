@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ArrowDownCircle, ArrowUpCircle, TrendingUp, Gift, RefreshCw, Copy, CheckCircle } from "lucide-react";
+import { ReceiptLink } from "@/components/transactions/ReceiptViewer";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 

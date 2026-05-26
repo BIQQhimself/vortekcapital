@@ -122,10 +122,16 @@ export default function InvestmentPlans() {
     <DashboardLayout>
       <VideoBackground />
       <div className="space-y-6 relative z-10">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Investment Plans</h1>
-          <p className="text-muted-foreground mt-1">Choose a plan that suits your investment goals</p>
+        <div className="prestige-card p-6">
+          <span className="eyebrow">Portfolio · Yield strategies</span>
+          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground mt-2">
+            <span className="prestige-text">Investment Plans</span>
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Allocate capital across managed strategies with daily compounded returns.
+          </p>
         </div>
+
 
         {/* Balance Display */}
         <Card className="glass-card">

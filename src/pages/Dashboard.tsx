@@ -133,8 +133,4 @@ export default function Dashboard() {
     </DashboardLayout>
   );
 }
-        </div>
-      </PullToRefresh>
-    </DashboardLayout>
-  );
-}
+

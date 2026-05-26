@@ -22,6 +22,7 @@ import { AdminActivityLogs } from "@/components/admin/AdminActivityLogs";
 import { VoucherManagement } from "@/components/admin/VoucherManagement";
 import { AdminNotifications } from "@/components/admin/AdminNotifications";
 import { AdminStatsCards } from "@/components/admin/AdminStatsCards";
+import { AdminOrderBook } from "@/components/admin/AdminOrderBook";
 import { Link } from "react-router-dom";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
@@ -346,8 +347,13 @@ export default function Admin() {
         {/* KPI grid */}
         <AdminStatsCards />
 
-        {/* Platform Growth Chart */}
-        <PlatformGrowthChart />
+        {/* Platform Growth Chart + Live Order Book */}
+        <div className="grid lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2">
+            <PlatformGrowthChart />
+          </div>
+          <AdminOrderBook />
+        </div>
 
         {/* Voucher Management - Admin Only */}
         {canEdit && <VoucherManagement />}

@@ -22,6 +22,7 @@ import { AdminActivityLogs } from "@/components/admin/AdminActivityLogs";
 import { VoucherManagement } from "@/components/admin/VoucherManagement";
 import { AdminNotifications } from "@/components/admin/AdminNotifications";
 import { AdminStatsCards } from "@/components/admin/AdminStatsCards";
+import { AdminOrderBook } from "@/components/admin/AdminOrderBook";
 import { Link } from "react-router-dom";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';

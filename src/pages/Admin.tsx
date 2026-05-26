@@ -347,8 +347,13 @@ export default function Admin() {
         {/* KPI grid */}
         <AdminStatsCards />
 
-        {/* Platform Growth Chart */}
-        <PlatformGrowthChart />
+        {/* Platform Growth Chart + Live Order Book */}
+        <div className="grid lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2">
+            <PlatformGrowthChart />
+          </div>
+          <AdminOrderBook />
+        </div>
 
         {/* Voucher Management - Admin Only */}
         {canEdit && <VoucherManagement />}

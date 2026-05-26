@@ -46,21 +46,30 @@ export default function Deposit() {
 
     setIsSubmitting(true);
     try {
-      // Upload receipt to storage
+      // Upload receipt to private storage (path is stored, signed URLs are
+      // generated on demand for both the user and admins).
       const fileExt = receipt.name.split('.').pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-      
+      const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+
       const { error: uploadError } = await supabase.storage
         .from('receipts')
-        .upload(fileName, receipt);
+        .upload(filePath, receipt, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: receipt.type || undefined,
+        });
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
+      // Verify the upload landed by issuing a short-lived signed URL.
+      const { data: signed, error: signedErr } = await supabase.storage
         .from('receipts')
-        .getPublicUrl(fileName);
+        .createSignedUrl(filePath, 60);
+      if (signedErr || !signed?.signedUrl) {
+        throw new Error('Receipt upload could not be verified. Please retry.');
+      }
 
-      // Create transaction
+      // Create transaction — store the storage path, not a public URL.
       const { error: txError } = await supabase
         .from('transactions')
         .insert({
@@ -68,11 +77,12 @@ export default function Deposit() {
           type: 'deposit',
           amount: parseFloat(amount),
           network: 'bep20',
-          receipt_url: urlData.publicUrl,
+          receipt_url: filePath,
           status: 'pending'
         });
 
       if (txError) throw txError;
+
 
       // Send admin notification
       await supabase.functions.invoke('send-admin-notification', {

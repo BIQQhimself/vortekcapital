@@ -53,8 +53,8 @@ export function InstallPrompt() {
 
     window.addEventListener("beforeinstallprompt", handler);
 
-    // Show prompt for iOS/Android after delay if not installed
-    if ((isIOSDevice || isAndroidDevice) && !standalone && !dismissed) {
+    // Show iOS-only prompt after delay since iOS never fires beforeinstallprompt
+    if (isIOSDevice && !standalone && !dismissed) {
       setTimeout(() => setShowPrompt(true), 5000);
     }
 
@@ -63,10 +63,14 @@ export function InstallPrompt() {
 
   const handleInstall = async () => {
     if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === "accepted") {
-        setShowPrompt(false);
+      try {
+        await deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          setShowPrompt(false);
+        }
+      } catch {
+        /* user dismissed */
       }
       setDeferredPrompt(null);
     }
@@ -77,6 +81,7 @@ export function InstallPrompt() {
     setDismissed(true);
     localStorage.setItem("pwaInstallDismissed", new Date().toISOString());
   };
+
 
   if (isStandalone || dismissed) return null;
 

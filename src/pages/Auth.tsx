@@ -198,29 +198,36 @@ export default function Auth() {
 
       <div className="w-full max-w-md relative z-20">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-3 mb-4">
-            <img 
-              src={vortekLogo} 
-              alt="Vortek Logo" 
-              className="w-16 h-16 rounded-xl object-cover shadow-lg shadow-primary/20"
+          <span className="eyebrow justify-center mb-3">Vortek Capital · Live</span>
+          <div className="inline-flex items-center gap-3 mb-2">
+            <img
+              src={vortekLogo}
+              alt="Vortek Logo"
+              className="w-16 h-16 rounded-xl object-cover shadow-gold ring-1 ring-accent/40"
             />
             <div className="text-left">
-              <h1 className="font-display font-black text-2xl tracking-tight">
-                <span className="text-primary">VOR</span><span className="text-accent">TEK</span>
+              <h1 className="font-display font-black text-3xl tracking-tight leading-none">
+                <span className="prestige-text">VORTEK</span>
               </h1>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">Trading Platform</p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-[0.3em] mt-1">
+                Prestige Trading Desk
+              </p>
             </div>
           </div>
+          <p className="text-sm text-muted-foreground mt-3">
+            Institutional-grade digital asset management.
+          </p>
         </div>
 
-        <Card className="glass-card backdrop-blur-md bg-card/90">
+        <Card className="prestige-card backdrop-blur-xl">
           <Tabs defaultValue="login">
             <CardHeader>
               <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="login">Login</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                <TabsTrigger value="login">Sign in</TabsTrigger>
+                <TabsTrigger value="signup">Open account</TabsTrigger>
               </TabsList>
             </CardHeader>
+
             <CardContent>
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4">

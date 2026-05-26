@@ -216,10 +216,16 @@ export default function Withdrawal() {
     <DashboardLayout>
       <VideoBackground />
       <div className="space-y-6 relative z-10">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Withdraw Funds</h1>
-          <p className="text-muted-foreground mt-1">Withdraw your earnings to your wallet</p>
+        <div className="prestige-card p-6">
+          <span className="eyebrow">Settlements · PIN protected</span>
+          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground mt-2">
+            <span className="prestige-text">Withdraw Funds</span>
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Move earnings off-platform. Confirm with your 4-digit security PIN.
+          </p>
         </div>
+
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Withdrawal Form */}

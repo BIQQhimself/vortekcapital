@@ -159,15 +159,10 @@ export function AdminTransactionDetailModal({ transaction, open, onOpenChange }:
               <p className="text-sm font-medium text-foreground flex items-center gap-2">
                 <Eye className="h-4 w-4" /> Receipt
               </p>
-              <a href={transaction.receipt_url} target="_blank" rel="noopener noreferrer">
-                <img 
-                  src={transaction.receipt_url} 
-                  alt="Transaction Receipt" 
-                  className="w-full max-h-64 object-contain rounded-lg border border-border hover:opacity-90 transition-opacity cursor-pointer"
-                />
-              </a>
+              <ReceiptThumb receiptRef={transaction.receipt_url} />
             </div>
           )}
+
 
           {/* Rejection Reason */}
           {transaction.rejection_reason && (

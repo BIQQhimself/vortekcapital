@@ -127,10 +127,16 @@ export default function Deposit() {
     <DashboardLayout>
       <VideoBackground />
       <div className="space-y-6 relative z-10">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Deposit Funds</h1>
-          <p className="text-muted-foreground mt-1">Add funds to your investment account</p>
+        <div className="prestige-card p-6">
+          <span className="eyebrow">Treasury · USDT BEP20</span>
+          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground mt-2">
+            <span className="prestige-text">Deposit Funds</span>
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Instant settlement via BNB Smart Chain. Receipts are stored securely and reviewed by our automated system.
+          </p>
         </div>
+
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Deposit Form */}

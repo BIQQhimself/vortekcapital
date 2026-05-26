@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ArrowDownCircle, ArrowUpCircle, TrendingUp, DollarSign, RefreshCcw, Eye, Wallet, Globe, Calendar, FileText, AlertCircle } from "lucide-react";
+import { ReceiptThumb } from "@/components/transactions/ReceiptViewer";
 
 interface Transaction {
   id: string;

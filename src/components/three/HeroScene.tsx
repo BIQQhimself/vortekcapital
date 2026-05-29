@@ -1,13 +1,21 @@
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Environment, MeshDistortMaterial, Text3D, Center } from "@react-three/drei";
+import { Float, Environment, MeshDistortMaterial } from "@react-three/drei";
 import { Suspense, useRef } from "react";
 import * as THREE from "three";
 
-function Coin({ position, color, scale = 1 }: { position: [number, number, number]; color: string; scale?: number }) {
+function Coin({
+  position,
+  color,
+  scale = 1,
+}: {
+  position: [number, number, number];
+  color: string;
+  scale?: number;
+}) {
   const ref = useRef<THREE.Mesh>(null);
   useFrame((state) => {
     if (!ref.current) return;
-    ref.current.rotation.y += 0.01;
+    ref.current.rotation.y += 0.012;
     ref.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.5) * 0.2;
   });
   return (
@@ -47,33 +55,6 @@ function CenterOrb() {
         />
       </mesh>
     </Float>
-  );
-}
-
-function VLogo() {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((s) => {
-    if (!ref.current) return;
-    ref.current.rotation.y = Math.sin(s.clock.elapsedTime * 0.5) * 0.35;
-  });
-  return (
-    <group ref={ref} position={[0, 0.05, 0.6]}>
-      <Center>
-        <Text3D
-          font="/fonts/helvetiker.json"
-          size={0.85}
-          height={0.18}
-          curveSegments={10}
-          bevelEnabled
-          bevelThickness={0.03}
-          bevelSize={0.02}
-          bevelSegments={4}
-        >
-          V
-          <meshStandardMaterial color="#f0d78c" metalness={1} roughness={0.18} emissive="#c9a84c" emissiveIntensity={0.4} />
-        </Text3D>
-      </Center>
-    </group>
   );
 }
 

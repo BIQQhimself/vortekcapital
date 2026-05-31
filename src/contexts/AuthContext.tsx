@@ -163,11 +163,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Log login activity on successful login
     if (!error && data.user) {
       try {
-        await supabase.from('activity_logs').insert({
-          user_id: data.user.id,
-          action_type: 'login',
-          description: `User logged in from ${navigator.userAgent.includes('Mobile') ? 'mobile' : 'desktop'} device`,
-          metadata: {
+        await (supabase.rpc as any)('log_user_activity', {
+          p_action_type: 'login',
+          p_description: `User logged in from ${navigator.userAgent.includes('Mobile') ? 'mobile' : 'desktop'} device`,
+          p_metadata: {
             user_agent: navigator.userAgent,
             platform: navigator.platform,
             timestamp: new Date().toISOString()

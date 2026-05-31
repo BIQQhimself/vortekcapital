@@ -184,11 +184,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Log logout activity before signing out
     if (user) {
       try {
-        await supabase.from('activity_logs').insert({
-          user_id: user.id,
-          action_type: 'logout',
-          description: 'User logged out',
-          metadata: { timestamp: new Date().toISOString() }
+        await (supabase.rpc as any)('log_user_activity', {
+          p_action_type: 'logout',
+          p_description: 'User logged out',
+          p_metadata: { timestamp: new Date().toISOString() }
         });
       } catch (logError) {
         console.error('Failed to log logout activity:', logError);

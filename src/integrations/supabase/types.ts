@@ -537,6 +537,14 @@ export type Database = {
         Returns: boolean
       }
       has_withdrawal_pin: { Args: never; Returns: boolean }
+      log_user_activity: {
+        Args: {
+          p_action_type: string
+          p_description: string
+          p_metadata?: Json
+        }
+        Returns: undefined
+      }
       redeem_voucher: { Args: { p_code: string }; Returns: number }
       update_balance: {
         Args: {

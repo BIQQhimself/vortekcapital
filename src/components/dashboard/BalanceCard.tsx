@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowUp, ArrowDown, TrendingUp, Lock, AlertTriangle, Eye, EyeOff, Sparkles } from "lucide-react";
+import { ArrowUp, ArrowDown, TrendingUp, Lock, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { Button } from "@/components/ui/button";
+import { LivePulse } from "@/components/fx/LivePulse";
+import { DigitRoll } from "@/components/fx/DigitRoll";
+import { SpotlightCard } from "@/components/fx/SpotlightCard";
 
 interface BalanceChange {
   id: string;

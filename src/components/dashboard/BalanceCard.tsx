@@ -53,7 +53,7 @@ export function BalanceCard() {
   const mask = (s: string) => s.replace(/[\d]/g, "•");
 
   return (
-    <Card className={`prestige-card relative overflow-hidden ${isLocked ? "border-destructive/50" : "shadow-gold"}`}>
+    <Card className={`prestige-card holo-sheen aura-ring relative overflow-hidden rounded-2xl ${isLocked ? "border-destructive/50" : "shadow-gold"}`}>
       {/* Atmospheric glow */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-prestige opacity-[0.08]" />
       <div className="pointer-events-none absolute -right-20 -top-20 w-72 h-72 rounded-full bg-accent/15 blur-3xl" />
@@ -81,6 +81,7 @@ export function BalanceCard() {
         </div>
       )}
 
+      <SpotlightCard className="rounded-2xl">
       <CardContent className={`relative p-6 md:p-8 ${isLocked ? "pt-14" : ""}`}>
         {/* Change indicators */}
         <div className="absolute top-4 right-4 flex flex-col gap-1 z-10">
@@ -98,17 +99,22 @@ export function BalanceCard() {
         <div className="relative z-10 space-y-5">
           <div className="flex items-center justify-between">
             <span className="eyebrow">Total portfolio</span>
-            <Button size="icon" variant="ghost" onClick={() => setHidden((v) => !v)} className="h-7 w-7 text-muted-foreground hover:text-accent">
-              {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </Button>
+            <div className="flex items-center gap-2">
+              <LivePulse label="LIVE" tone="success" />
+              <Button size="icon" variant="ghost" onClick={() => setHidden((v) => !v)} className="h-7 w-7 text-muted-foreground hover:text-accent">
+                {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
 
           <div>
             <h2 className={`text-4xl md:text-5xl lg:text-6xl font-display font-bold num ${isLocked ? "text-muted-foreground" : "gold-text"}`}>
-              {hidden ? mask(fmt(totalBalance)) : fmt(totalBalance)}
+              {hidden ? mask(fmt(totalBalance)) : (
+                <DigitRoll value={totalBalance} prefix="$" decimals={2} flash />
+              )}
             </h2>
-            <p className="text-[11px] uppercase tracking-widest text-muted-foreground mt-2 flex items-center gap-1.5">
-              <Sparkles className="h-3 w-3 text-accent" /> Live · updated in real time
+            <p className="text-[11px] uppercase tracking-widest text-muted-foreground mt-2">
+              Updated in real time · on-chain verified
             </p>
           </div>
 
@@ -131,6 +137,8 @@ export function BalanceCard() {
           </div>
         </div>
       </CardContent>
+      </SpotlightCard>
     </Card>
   );
 }
+

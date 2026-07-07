@@ -8,6 +8,10 @@ import { Reveal } from "@/components/motion/Reveal";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { CountUp } from "@/components/motion/CountUp";
 import { HeroSceneLazy } from "@/components/three/HeroSceneLazy";
+import { ShimmerText } from "@/components/fx/ShimmerText";
+import { LivePulse } from "@/components/fx/LivePulse";
+import { DigitRoll } from "@/components/fx/DigitRoll";
+import { SpotlightCard } from "@/components/fx/SpotlightCard";
 
 interface SparkPoint {
   v: number;
@@ -97,12 +101,12 @@ export function FeaturedHero({ ctaHref }: { ctaHref: string }) {
             {words2.map((w, i) => (
               <motion.span
                 key={i}
-                className={`inline-block mr-3 ${i < 2 ? "prestige-text" : "text-foreground"}`}
+                className="inline-block mr-3"
                 initial={{ opacity: 0, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, delay: 0.5 + i * 0.08, ease: [0.22, 1, 0.36, 1] }}
               >
-                {w}
+                {i < 2 ? <ShimmerText>{w}</ShimmerText> : <span className="text-foreground">{w}</span>}
               </motion.span>
             ))}
           </h1>
@@ -167,20 +171,19 @@ export function FeaturedHero({ ctaHref }: { ctaHref: string }) {
             </div>
           </motion.div>
 
-          <Reveal delay={0.15} y={20} className="prestige-card p-6 lg:p-7 flex flex-col">
+          <Reveal delay={0.15} y={20}>
+            <SpotlightCard className="prestige-card holo-sheen aura-ring p-6 lg:p-7 flex flex-col rounded-2xl">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Featured market</p>
                 <p className="font-display font-bold text-xl mt-1">Bitcoin · BTC/USD</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-accent/30 bg-accent/10 text-[10px] font-bold uppercase tracking-widest text-accent">
-                <Activity className="h-3 w-3" /> Live
-              </span>
+              <LivePulse label="LIVE" tone="accent" />
             </div>
 
             <div className="mt-5 flex items-end gap-3">
               <p className="text-4xl lg:text-5xl font-display font-bold num text-foreground">
-                ${btc.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                <DigitRoll value={btc.price} prefix="$" decimals={2} flash />
               </p>
               <span className={`mb-1.5 text-sm font-semibold ${up ? "text-success" : "text-destructive"}`}>
                 {up ? "▲" : "▼"} {Math.abs(btc.change).toFixed(2)}%
@@ -219,6 +222,7 @@ export function FeaturedHero({ ctaHref }: { ctaHref: string }) {
               <Sparkles className="h-3.5 w-3.5 text-accent ml-auto" />
               Powered by Vortek
             </div>
+            </SpotlightCard>
           </Reveal>
         </div>
       </div>

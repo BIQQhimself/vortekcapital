@@ -44,21 +44,7 @@ export default function Index() {
       {showSplash && <IntroSplash onComplete={handleSplashComplete} />}
       <SmoothScrollProvider />
 
-      <div className="min-h-screen bg-background relative">
-        {/* Atmospheric backdrop */}
-        <div className="pointer-events-none fixed inset-0 -z-10 opacity-60">
-          <div className="absolute -top-32 -left-32 w-[60vw] h-[60vw] rounded-full bg-primary/15 blur-[140px]" />
-          <div className="absolute -bottom-40 -right-32 w-[50vw] h-[50vw] rounded-full bg-accent/15 blur-[160px]" />
-          <div
-            className="absolute inset-0 opacity-[0.04]"
-            style={{
-              backgroundImage:
-                "linear-gradient(hsl(var(--accent)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--accent)) 1px, transparent 1px)",
-              backgroundSize: "60px 60px",
-            }}
-          />
-        </div>
-
+      <div className="min-h-screen relative">
         {/* Nav */}
         <header
           className={`sticky top-0 z-40 border-b border-border/60 backdrop-blur-xl transition-all duration-300 ${

@@ -1,65 +1,94 @@
-# Vortek Capital — Premium Platform Redesign
 
-Goal: elevate Vortek from "AI-generated site" to a polished financial SaaS (TradingView / IBKR / Robinhood Pro feel), keeping the Emerald + Gold palette. Add cinematic scroll-triggered motion and tasteful 3D — without sacrificing performance on mobile.
+# Vortek — "Aura" Futuristic Polish Plan
 
-## 1. Motion + scroll foundation
-- Add `framer-motion` and `lenis` (smooth scroll, with `prefers-reduced-motion` opt-out and disabled on touch where it would feel laggy).
-- Create reusable primitives in `src/components/motion/`:
-  - `Reveal` — fade + slide on enter (IntersectionObserver via `whileInView`).
-  - `Stagger` / `StaggerItem` — row/card list reveals.
-  - `Parallax` — translateY based on scroll progress for background layers.
-  - `CountUp` — animated numeric counters for stats.
-  - `MagneticButton` — subtle pointer-follow on CTAs.
-- Global `SmoothScrollProvider` wrapping the public site (not dashboard, to avoid breaking sticky/realtime UI).
+Goal: push the platform from "premium fintech" into "cinematic, living terminal" — while keeping the Emerald + Gold identity and not touching business logic.
 
-## 2. 3D layer (lightweight, lazy)
-- Add `@react-three/fiber@^8.18` + `@react-three/drei@^9.122` + `three@^0.160` (versions pinned per Lovable Vite guidance).
-- New `src/components/three/`:
-  - `HeroScene` — floating Vortek logo coin (extruded "V" or coin mesh) with environment lighting, slow auto-rotate, mouse parallax, and scroll-driven zoom/tilt.
-  - `FloatingAssets` — drifting BTC/ETH/USDT coin tokens around the hero.
-  - `TiltCard` — generic 3D tilt wrapper used on market and plan cards.
-- All `<Canvas>` components dynamically imported with `React.lazy` + `Suspense` and gated by `IntersectionObserver` so they don't run off-screen. `frameloop="demand"` on secondary scenes.
+## 1. Ambient atmosphere (the "aura")
 
-## 3. Homepage (`/`) cinematic rebuild
-Sticky glass nav (already in place) gets a scroll-shrink + border-glow on scroll.
-Sections, top to bottom:
-1. **Cinematic hero** — animated headline (word-by-word reveal), gradient eyebrow, magnetic CTA, animated BTC ticker card, 3D hero scene on the right with floating coins. Background: subtle aurora gradient + grid + parallax orbs.
-2. **Live ticker strip** — marquee already exists, polish with edge fades and pause-on-hover.
-3. **Trust strip** — count-up stats (AUM, investors, payouts) animate on view.
-4. **Live Markets dashboard** — table-style grid; rows stagger-fade from below, mini sparkline draws on reveal, row hover lifts with gold edge. Filters chips at top (All / Crypto / FX / Stocks — visual only).
-5. **Portfolio preview** — mocked portfolio card with animated donut + area chart (Recharts) that draw on view.
-6. **Trading terminal mockup** — exchange-style chart + order book + recent trades; rows populate with stagger; pulsing "LIVE" pill.
-7. **Why Vortek** — feature cards with `TiltCard`.
-8. **How it works** — 3-step rail with scroll-linked progress line.
-9. **Payout stream** — existing ticker, polished.
-10. **FAQ** — accordion with reveal.
-11. **Final CTA** — full-bleed prestige panel with parallax glow.
-12. **Footer** — add security/compliance badge row (SSL, BEP20, On-chain reserves, 24/7 desk) with subtle hover glow.
+- **Aurora background layer** — a fixed, ultra-slow animated aurora using layered radial gradients + `mix-blend-screen` and a subtle noise texture. Replaces the flat grid on Index and Dashboard.
+- **WebGL particle field** (lightweight, `<canvas>` not three.js) behind hero and dashboard header — drifting emerald/gold dust responding to cursor with parallax, throttled + `prefers-reduced-motion` aware.
+- **Volumetric light beams** — 2 diagonal gold light shafts behind key CTAs and balance card, animated via CSS `conic-gradient` mask.
+- **Grain overlay** — 3% SVG noise fixed layer to kill banding and give filmic texture.
 
-## 4. Dashboard polish (no logic changes)
-- Wrap key blocks in `Reveal` for first-paint elegance.
-- `TradingChart` gets: scroll-into-view animation for the price line, subtle scanline overlay already exists — keep, add a "LIVE" pulse and order-book mini panel beside the chart (visual only) for production-platform feel.
-- Stat tiles get `CountUp` numbers.
+## 2. Glass & depth system
 
-## 5. Other surfaces (light touch)
-- Auth, Deposit, Withdrawal, Plans, Binary, Admin: wrap headers/cards in `Reveal` so navigation feels alive. No structural changes — Emerald + Gold tokens stay as-is.
+- Upgrade `.prestige-card` to a true **glassmorphism tier**: 1px inner gold hairline, outer emerald bloom, refraction highlight on top edge, subtle 3D tilt on hover (already have `TiltCard` — apply broadly).
+- Introduce `--surface-1..3` elevation tokens (already emerald-based) so cards stack with real depth instead of same-color-on-same-color.
+- Frosted **glass navbar** on scroll: increases blur + adds a thin gold underline that draws in with `scaleX`.
 
-## 6. Performance + accessibility
-- All motion respects `prefers-reduced-motion`.
-- 3D canvases: `dpr={[1, 1.5]}`, `frameloop="demand"` where possible, suspended when off-screen.
-- Lenis disabled on `/dashboard/*` and admin routes (sticky + realtime safety).
-- Lazy-load `three`/`@react-three/*` chunks so initial JS for non-3D users stays small.
-- Verify build passes; spot-check homepage scroll + dashboard.
+## 3. Kinetic typography & numerics
+
+- Animated **shimmer sweep** across hero headline once on load (gold gradient masked over Space Grotesk).
+- **Split-text reveal** on section headings (letter-by-letter fade+blur in) using existing Reveal primitive.
+- All monetary numbers: use `CountUp` + a subtle **digit-roll** effect (like Robinhood) with tabular-nums.
+- Live price changes flash micro-highlight (emerald up / rose down) for 400ms.
+
+## 4. Micro-interactions
+
+- **Magnetic** effect extended to all primary CTAs + nav items.
+- **Ripple + gold spark** on button press.
+- Cursor-follow **spotlight** on cards (radial-gradient masked by mouse position) — the signature "aura" moment.
+- Section entrance uses a unified curve `cubic-bezier(0.22, 1, 0.36, 1)` for consistency.
+
+## 5. Live data feel
+
+- Persistent **pulse dots** ("LIVE") with breathing animation next to feeds.
+- Ticker strip gains a fading edge mask + variable-speed rows.
+- Trading terminal mock: add a **scanning line**, order-book flicker, and idle candle drift so it never looks frozen.
+- Balance card gets a **holographic sheen** that slowly sweeps every 8s.
+
+## 6. Cinematic transitions
+
+- Route transitions using a shared overlay wipe (gold sliver → emerald curtain → reveal), 350ms, honoring reduced-motion.
+- Modal opens with scale+blur backdrop, closes with inertia.
+- Toasts: glass pill with left gold accent bar and slide-up from bottom.
+
+## 7. Sonic layer (opt-in, off by default)
+
+- Extremely subtle UI sounds: tick on trade, soft chime on deposit confirm, muted click on nav. Toggle in Settings, persisted per user, disabled on first visit.
+
+## 8. Iconography & motifs
+
+- Replace generic lucide icons in hero/feature strips with a small set of **custom line-icons** (thin 1.25px, emerald with gold node accents).
+- Introduce a repeated **"V" watermark** motif in low-opacity behind large sections as a brand aura.
+
+## 9. Dashboard-specific
+
+- Balance card: convert to a **layered "vault" panel** — animated conic gold ring, live equity sparkline, holographic sheen.
+- Quick actions become **floating pill dock** with hover lift + tooltip.
+- Add a compact **"market pulse"** strip: top 5 movers with mini sparklines pulled from existing crypto data.
+
+## 10. Performance & accessibility guardrails
+
+- All ambient effects gated by `prefers-reduced-motion` and a global "Cinematic mode" toggle (default on desktop, off on low-end mobile via `navigator.hardwareConcurrency`/`deviceMemory` heuristic).
+- Canvas layers render at devicePixelRatio capped to 1.5, pause when tab hidden.
+- Keep LCP element (hero headline) static; ambient layers mount after `requestIdleCallback`.
+
+---
 
 ## Technical notes
-- New deps: `framer-motion`, `lenis`, `three@^0.160`, `@react-three/fiber@^8.18`, `@react-three/drei@^9.122`.
-- New files:
-  - `src/components/motion/{Reveal,Stagger,Parallax,CountUp,MagneticButton,SmoothScrollProvider}.tsx`
-  - `src/components/three/{HeroScene,FloatingAssets,TiltCard}.tsx`
-  - `src/components/home/{LiveMarketsTable,PortfolioPreview,TradingTerminalMock,SecurityBadges}.tsx`
-- Edited: `src/pages/Index.tsx`, `src/components/home/FeaturedHero.tsx`, `src/components/home/SiteFooter.tsx`, `src/components/home/MarketsGrid.tsx`, `src/components/home/HowItWorks.tsx`, `src/pages/Dashboard.tsx`, `src/components/dashboard/TradingChart.tsx`, `src/App.tsx` (provider wiring).
-- No DB / auth / RLS changes — UI only.
 
-## Out of scope
-- Backend, auth, RLS, admin logic — untouched.
-- No new investment / trading features.
+- New files:
+  - `src/components/fx/AuroraBackdrop.tsx` (CSS-only, no deps)
+  - `src/components/fx/ParticleField.tsx` (canvas)
+  - `src/components/fx/GrainOverlay.tsx`
+  - `src/components/fx/SpotlightCard.tsx` (wraps children, mouse-tracked radial gradient)
+  - `src/components/fx/ShimmerText.tsx`
+  - `src/components/fx/DigitRoll.tsx`
+  - `src/components/fx/LivePulse.tsx`
+  - `src/components/fx/RouteTransition.tsx`
+  - `src/hooks/useCinematicMode.ts`
+- Token additions in `index.css`: `--surface-1/2/3`, `--gradient-aurora`, `--shadow-bloom`, easing var `--ease-cinematic`.
+- Extend `.prestige-card` and add `.glass-tier-2`, `.holo-sheen` utilities.
+- No new heavy deps. Reuse existing `framer-motion`, `three`, `@react-three/fiber` already in the project.
+- Zero changes to auth, RLS, RPCs, edge functions, or data models.
+
+## Rollout order
+
+1. Tokens + AuroraBackdrop + GrainOverlay + SpotlightCard (foundation).
+2. Apply to Index hero, nav, and Dashboard balance card (biggest visual payoff).
+3. DigitRoll + LivePulse across balances/tickers.
+4. RouteTransition + magnetic/ripple polish.
+5. Optional sonic layer + Cinematic mode toggle in Settings.
+
+Want me to build all 10, or trim to a subset (e.g. just 1–4 for a fast "wow" pass)?

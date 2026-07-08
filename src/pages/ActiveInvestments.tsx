@@ -98,6 +98,38 @@ export default function ActiveInvestments() {
     return Math.min(100, Math.max(0, (elapsed / total) * 100));
   };
 
+  // Next daily credit runs at 00:00 UTC by cron
+  const getNextCreditIn = () => {
+    void tick; // subscribe to tick updates
+    const now = new Date();
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
+    const ms = next.getTime() - now.getTime();
+    const h = Math.floor(ms / 3_600_000);
+    const m = Math.floor((ms % 3_600_000) / 60_000);
+    return `${h}h ${m}m`;
+  };
+
+  const handleToggleReinvest = async (id: string, enabled: boolean) => {
+    setBusyId(id);
+    const { error } = await (supabase.rpc as any)('toggle_auto_reinvest', {
+      p_investment_id: id, p_enabled: enabled,
+    });
+    setBusyId(null);
+    if (error) return toast({ title: "Failed", description: error.message, variant: "destructive" });
+    toast({ title: enabled ? "Auto-reinvest enabled" : "Auto-reinvest disabled" });
+    setInvestments(prev => prev.map(i => i.id === id ? { ...i, auto_reinvest: enabled } : i));
+  };
+
+  const handleCancel = async (id: string) => {
+    setBusyId(id);
+    const { data, error } = await (supabase.rpc as any)('cancel_investment', { p_investment_id: id });
+    setBusyId(null);
+    if (error) return toast({ title: "Cancellation failed", description: error.message, variant: "destructive" });
+    toast({ title: "Investment cancelled", description: `$${Number(data).toLocaleString()} principal refunded. 20% penalty applied to accrued returns.` });
+    await refreshProfile();
+    await fetchInvestments();
+  };
+
   const generateChartData = (investment: Investment) => {
     const dailyReturn = investment.amount * (investment.plan.daily_return_rate / 100);
     const start = new Date(investment.start_date).getTime();

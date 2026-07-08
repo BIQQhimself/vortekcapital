@@ -29,6 +29,7 @@ export default function InvestmentPlans() {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [investAmount, setInvestAmount] = useState("");
   const [isInvesting, setIsInvesting] = useState(false);
+  const [compoundPreview, setCompoundPreview] = useState(false);
   const { user, profile, refreshProfile } = useAuth();
   const { toast } = useToast();
 

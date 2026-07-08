@@ -55,15 +55,6 @@ export default function ActiveInvestments() {
     return () => clearInterval(t);
   }, []);
 
-  const fetchInvestments = async () => {
-    const { data, error } = await supabase
-      .from('user_investments')
-      .select(`
-        *,
-        plan:investment_plans(name, daily_return_rate, duration_days)
-      `)
-      .eq('user_id', user?.id)
-      .order('created_at', { ascending: false });
 
   const fetchInvestments = async () => {
     const { data, error } = await supabase

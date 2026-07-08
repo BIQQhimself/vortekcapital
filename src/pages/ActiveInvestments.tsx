@@ -3,9 +3,16 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { TrendingUp, Clock, DollarSign, BarChart3 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { TrendingUp, Clock, DollarSign, BarChart3, RefreshCw, Zap, XCircle, Timer } from "lucide-react";
 import { format, differenceInDays, differenceInHours } from "date-fns";
 import {
   ChartContainer,

@@ -206,6 +206,7 @@ export type Database = {
       investment_plans: {
         Row: {
           created_at: string | null
+          current_slots: number
           daily_return_rate: number
           description: string | null
           duration_days: number
@@ -213,11 +214,14 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           max_amount: number | null
+          max_concurrent_per_user: number | null
+          max_slots: number | null
           min_amount: number
           name: string
         }
         Insert: {
           created_at?: string | null
+          current_slots?: number
           daily_return_rate?: number
           description?: string | null
           duration_days: number
@@ -225,11 +229,14 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           max_amount?: number | null
+          max_concurrent_per_user?: number | null
+          max_slots?: number | null
           min_amount: number
           name: string
         }
         Update: {
           created_at?: string | null
+          current_slots?: number
           daily_return_rate?: number
           description?: string | null
           duration_days?: number
@@ -237,6 +244,8 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           max_amount?: number | null
+          max_concurrent_per_user?: number | null
+          max_slots?: number | null
           min_amount?: number
           name?: string
         }
@@ -424,6 +433,9 @@ export type Database = {
       user_investments: {
         Row: {
           amount: number
+          auto_reinvest: boolean
+          cancel_penalty: number
+          cancelled_at: string | null
           created_at: string | null
           end_date: string
           id: string
@@ -435,6 +447,9 @@ export type Database = {
         }
         Insert: {
           amount: number
+          auto_reinvest?: boolean
+          cancel_penalty?: number
+          cancelled_at?: string | null
           created_at?: string | null
           end_date: string
           id?: string
@@ -446,6 +461,9 @@ export type Database = {
         }
         Update: {
           amount?: number
+          auto_reinvest?: boolean
+          cancel_penalty?: number
+          cancelled_at?: string | null
           created_at?: string | null
           end_date?: string
           id?: string
@@ -522,6 +540,7 @@ export type Database = {
         Args: { pin: string; target_user_id: string }
         Returns: boolean
       }
+      cancel_investment: { Args: { p_investment_id: string }; Returns: number }
       create_investment: {
         Args: { p_amount: number; p_plan_id: string }
         Returns: string
@@ -546,6 +565,10 @@ export type Database = {
         Returns: undefined
       }
       redeem_voucher: { Args: { p_code: string }; Returns: number }
+      toggle_auto_reinvest: {
+        Args: { p_enabled: boolean; p_investment_id: string }
+        Returns: boolean
+      }
       update_balance: {
         Args: {
           p_balance_delta: number

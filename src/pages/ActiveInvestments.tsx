@@ -29,6 +29,7 @@ interface Investment {
   end_date: string;
   total_earned: number;
   is_active: boolean;
+  auto_reinvest?: boolean;
   plan: {
     name: string;
     daily_return_rate: number;
@@ -39,13 +40,30 @@ interface Investment {
 export default function ActiveInvestments() {
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user, profile } = useAuth();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const { user, profile, refreshProfile } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
-    if (user) {
-      fetchInvestments();
-    }
+    if (user) fetchInvestments();
   }, [user]);
+
+  // Tick every 30s so countdowns stay fresh
+  useEffect(() => {
+    const t = setInterval(() => setTick(v => v + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const fetchInvestments = async () => {
+    const { data, error } = await supabase
+      .from('user_investments')
+      .select(`
+        *,
+        plan:investment_plans(name, daily_return_rate, duration_days)
+      `)
+      .eq('user_id', user?.id)
+      .order('created_at', { ascending: false });
 
   const fetchInvestments = async () => {
     const { data, error } = await supabase

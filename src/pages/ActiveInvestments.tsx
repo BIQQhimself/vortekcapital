@@ -312,6 +312,54 @@ export default function ActiveInvestments() {
                       </ComposedChart>
                     </ChartContainer>
                   </div>
+
+                  {/* Lifecycle controls */}
+                  {investment.is_active && (
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-4 border-t border-border/50">
+                      <div className="flex items-center gap-4 flex-wrap">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Timer className="h-3.5 w-3.5 text-accent" />
+                          <span>Next credit in <span className="text-foreground font-semibold num">{getNextCreditIn()}</span></span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <RefreshCw className={`h-3.5 w-3.5 ${investment.auto_reinvest ? 'text-accent' : 'text-muted-foreground'}`} />
+                          <span className="text-xs text-muted-foreground">Auto-reinvest at maturity</span>
+                          <Switch
+                            checked={!!investment.auto_reinvest}
+                            disabled={busyId === investment.id}
+                            onCheckedChange={(v) => handleToggleReinvest(investment.id, v)}
+                          />
+                        </div>
+                      </div>
+
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" disabled={busyId === investment.id}
+                            className="border-destructive/40 text-destructive hover:bg-destructive/10">
+                            <XCircle className="h-4 w-4 mr-1.5" /> Cancel early
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Cancel this investment?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Your <span className="text-foreground font-semibold">${investment.amount.toLocaleString()}</span> principal will be refunded instantly to your available balance.
+                              A <span className="text-destructive font-semibold">20% penalty</span> will be applied to accrued returns
+                              (${((investment.total_earned || 0) * 0.2).toFixed(2)} forfeited).
+                              This cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Keep investment</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleCancel(investment.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              <Zap className="h-4 w-4 mr-1.5" /> Cancel & refund
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

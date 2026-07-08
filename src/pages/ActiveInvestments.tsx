@@ -3,9 +3,16 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { TrendingUp, Clock, DollarSign, BarChart3 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { TrendingUp, Clock, DollarSign, BarChart3, RefreshCw, Zap, XCircle, Timer } from "lucide-react";
 import { format, differenceInDays, differenceInHours } from "date-fns";
 import {
   ChartContainer,
@@ -22,6 +29,7 @@ interface Investment {
   end_date: string;
   total_earned: number;
   is_active: boolean;
+  auto_reinvest?: boolean;
   plan: {
     name: string;
     daily_return_rate: number;
@@ -32,13 +40,21 @@ interface Investment {
 export default function ActiveInvestments() {
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [loading, setLoading] = useState(true);
-  const { user, profile } = useAuth();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const { user, profile, refreshProfile } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
-    if (user) {
-      fetchInvestments();
-    }
+    if (user) fetchInvestments();
   }, [user]);
+
+  // Tick every 30s so countdowns stay fresh
+  useEffect(() => {
+    const t = setInterval(() => setTick(v => v + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
 
   const fetchInvestments = async () => {
     const { data, error } = await supabase
@@ -80,6 +96,38 @@ export default function ActiveInvestments() {
     const elapsed = now.getTime() - start.getTime();
     
     return Math.min(100, Math.max(0, (elapsed / total) * 100));
+  };
+
+  // Next daily credit runs at 00:00 UTC by cron
+  const getNextCreditIn = () => {
+    void tick; // subscribe to tick updates
+    const now = new Date();
+    const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
+    const ms = next.getTime() - now.getTime();
+    const h = Math.floor(ms / 3_600_000);
+    const m = Math.floor((ms % 3_600_000) / 60_000);
+    return `${h}h ${m}m`;
+  };
+
+  const handleToggleReinvest = async (id: string, enabled: boolean) => {
+    setBusyId(id);
+    const { error } = await (supabase.rpc as any)('toggle_auto_reinvest', {
+      p_investment_id: id, p_enabled: enabled,
+    });
+    setBusyId(null);
+    if (error) return toast({ title: "Failed", description: error.message, variant: "destructive" });
+    toast({ title: enabled ? "Auto-reinvest enabled" : "Auto-reinvest disabled" });
+    setInvestments(prev => prev.map(i => i.id === id ? { ...i, auto_reinvest: enabled } : i));
+  };
+
+  const handleCancel = async (id: string) => {
+    setBusyId(id);
+    const { data, error } = await (supabase.rpc as any)('cancel_investment', { p_investment_id: id });
+    setBusyId(null);
+    if (error) return toast({ title: "Cancellation failed", description: error.message, variant: "destructive" });
+    toast({ title: "Investment cancelled", description: `$${Number(data).toLocaleString()} principal refunded. 20% penalty applied to accrued returns.` });
+    await refreshProfile();
+    await fetchInvestments();
   };
 
   const generateChartData = (investment: Investment) => {
@@ -264,6 +312,54 @@ export default function ActiveInvestments() {
                       </ComposedChart>
                     </ChartContainer>
                   </div>
+
+                  {/* Lifecycle controls */}
+                  {investment.is_active && (
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-4 border-t border-border/50">
+                      <div className="flex items-center gap-4 flex-wrap">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <Timer className="h-3.5 w-3.5 text-accent" />
+                          <span>Next credit in <span className="text-foreground font-semibold num">{getNextCreditIn()}</span></span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <RefreshCw className={`h-3.5 w-3.5 ${investment.auto_reinvest ? 'text-accent' : 'text-muted-foreground'}`} />
+                          <span className="text-xs text-muted-foreground">Auto-reinvest at maturity</span>
+                          <Switch
+                            checked={!!investment.auto_reinvest}
+                            disabled={busyId === investment.id}
+                            onCheckedChange={(v) => handleToggleReinvest(investment.id, v)}
+                          />
+                        </div>
+                      </div>
+
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" disabled={busyId === investment.id}
+                            className="border-destructive/40 text-destructive hover:bg-destructive/10">
+                            <XCircle className="h-4 w-4 mr-1.5" /> Cancel early
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Cancel this investment?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Your <span className="text-foreground font-semibold">${investment.amount.toLocaleString()}</span> principal will be refunded instantly to your available balance.
+                              A <span className="text-destructive font-semibold">20% penalty</span> will be applied to accrued returns
+                              (${((investment.total_earned || 0) * 0.2).toFixed(2)} forfeited).
+                              This cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Keep investment</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleCancel(investment.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              <Zap className="h-4 w-4 mr-1.5" /> Cancel & refund
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}

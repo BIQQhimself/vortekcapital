@@ -53,22 +53,29 @@ export function BalanceCard() {
   const mask = (s: string) => s.replace(/[\d]/g, "•");
 
   return (
-    <Card className={`prestige-card holo-sheen aura-ring relative overflow-hidden rounded-2xl ${isLocked ? "border-destructive/50" : "shadow-gold"}`}>
-      {/* Atmospheric glow */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-prestige opacity-[0.08]" />
-      <div className="pointer-events-none absolute -right-20 -top-20 w-72 h-72 rounded-full bg-accent/15 blur-3xl" />
+    <Card className={`icy-crystal aura-ring relative overflow-hidden rounded-2xl border-0 ${isLocked ? "!border !border-destructive/50" : ""}`}>
+      {/* Icy glint sweep */}
+      <div className="icy-glint" />
+      {/* Crystal facets */}
+      <div className="icy-facet" style={{ top: "-30%", left: "-10%", width: "60%", height: "80%", transform: "rotate(18deg)" }} />
+      <div className="icy-facet" style={{ bottom: "-25%", right: "-15%", width: "55%", height: "70%", transform: "rotate(-24deg)", opacity: 0.5 }} />
+      <div className="icy-facet" style={{ top: "10%", right: "10%", width: "25%", height: "40%", transform: "rotate(45deg)", opacity: 0.35 }} />
+
+      {/* Aurora bloom */}
+      <div className="pointer-events-none absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[hsl(190_80%_60%_/_0.18)] blur-3xl" />
+      <div className="pointer-events-none absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-accent/12 blur-3xl" />
 
       {/* Equity chart backdrop */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 opacity-40">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 opacity-40 z-[1]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={equity}>
             <defs>
               <linearGradient id="balGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="hsl(var(--accent))" stopOpacity={0.5} />
-                <stop offset="100%" stopColor="hsl(var(--accent))" stopOpacity={0} />
+                <stop offset="0%" stopColor="hsl(190 80% 70%)" stopOpacity={0.5} />
+                <stop offset="100%" stopColor="hsl(190 80% 70%)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <Area type="monotone" dataKey="v" stroke="hsl(var(--accent))" strokeWidth={1.5} fill="url(#balGrad)" />
+            <Area type="monotone" dataKey="v" stroke="hsl(190 80% 75%)" strokeWidth={1.5} fill="url(#balGrad)" />
           </AreaChart>
         </ResponsiveContainer>
       </div>

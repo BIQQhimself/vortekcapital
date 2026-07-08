@@ -29,6 +29,7 @@ export default function InvestmentPlans() {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [investAmount, setInvestAmount] = useState("");
   const [isInvesting, setIsInvesting] = useState(false);
+  const [compoundPreview, setCompoundPreview] = useState(false);
   const { user, profile, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -257,17 +258,40 @@ export default function InvestmentPlans() {
                 />
               </div>
 
-              {investAmount && selectedPlan && (
-                <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
-                  <p className="text-sm text-muted-foreground">Expected Total Return</p>
-                  <p className="text-xl font-bold gold-text">
-                    ${(parseFloat(investAmount) * (1 + (selectedPlan.daily_return_rate / 100) * selectedPlan.duration_days)).toFixed(2)}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    +${(parseFloat(investAmount) * (selectedPlan.daily_return_rate / 100) * selectedPlan.duration_days).toFixed(2)} profit
-                  </p>
-                </div>
-              )}
+              {investAmount && selectedPlan && (() => {
+                const amt = parseFloat(investAmount);
+                const rate = selectedPlan.daily_return_rate / 100;
+                const days = selectedPlan.duration_days;
+                const simpleTotal = amt * (1 + rate * days);
+                const compoundTotal = amt * Math.pow(1 + rate, days);
+                const active = compoundPreview ? compoundTotal : simpleTotal;
+                const profit = active - amt;
+                return (
+                  <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground uppercase tracking-widest">Projection mode</span>
+                      <div className="flex items-center gap-2 text-xs">
+                        <button type="button" onClick={() => setCompoundPreview(false)}
+                          className={`px-2 py-1 rounded ${!compoundPreview ? 'bg-accent text-accent-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>Simple</button>
+                        <button type="button" onClick={() => setCompoundPreview(true)}
+                          className={`px-2 py-1 rounded ${compoundPreview ? 'bg-accent text-accent-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'}`}>Compound</button>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">
+                        {compoundPreview ? "If daily returns were reinvested" : "Actual daily flat credit"}
+                      </p>
+                      <p className="text-xl font-bold gold-text num">${active.toFixed(2)}</p>
+                      <p className="text-xs text-muted-foreground mt-1 num">+${profit.toFixed(2)} profit</p>
+                    </div>
+                    {compoundPreview && (
+                      <p className="text-[10px] text-accent/80 leading-relaxed">
+                        Illustrative only — daily returns credit at a flat {selectedPlan.daily_return_rate}%. Enable auto-reinvest after maturity to compound principal.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setSelectedPlan(null)}>Cancel</Button>

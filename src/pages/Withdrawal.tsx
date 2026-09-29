@@ -1,3 +1,4 @@
+import { TransactionDetailModal } from "@/components/transactions/TransactionDetailModal";
 import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export default function Withdrawal() {
   const [withdrawalPassword, setWithdrawalPassword] = useState("");
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [hasWithdrawalPassword, setHasWithdrawalPassword] = useState<boolean | null>(null);
+  const [receiptTx, setReceiptTx] = useState<any>(null);
   const { toast } = useToast();
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -154,7 +156,7 @@ export default function Withdrawal() {
       if (updateError) throw updateError;
 
       // Create withdrawal transaction
-      const { error: txError } = await supabase
+      const { data: txRow, error: txError } = await supabase
         .from('transactions')
         .insert({
           user_id: user!.id,
@@ -163,9 +165,12 @@ export default function Withdrawal() {
           network,
           wallet_address: walletAddress,
           status: 'pending'
-        });
+        })
+        .select()
+        .single();
 
       if (txError) throw txError;
+      setReceiptTx(txRow);
 
       // Add balance change indicator
       await supabase
@@ -446,6 +451,7 @@ export default function Withdrawal() {
           </DialogContent>
         </Dialog>
       </div>
+      <TransactionDetailModal transaction={receiptTx} open={!!receiptTx} onOpenChange={(o) => !o && setReceiptTx(null)} />
     </DashboardLayout>
   );
 }

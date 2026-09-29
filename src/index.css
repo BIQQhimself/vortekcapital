@@ -441,3 +441,9 @@
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover { background: hsl(44 60% 56% / 0.6); }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .receipt-print, .receipt-print * { visibility: visible !important; }
+  .receipt-print { position: fixed; inset: 0; margin: auto; max-width: 420px; }
+}

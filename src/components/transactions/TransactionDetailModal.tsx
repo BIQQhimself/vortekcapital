@@ -1,11 +1,11 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { ArrowDownCircle, ArrowUpCircle, TrendingUp, Gift, RefreshCw, Copy, CheckCircle } from "lucide-react";
+import { Copy, CheckCircle, Printer, Share2 } from "lucide-react";
 import { ReceiptLink } from "@/components/transactions/ReceiptViewer";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Transaction {
   id: string;
@@ -27,125 +27,152 @@ interface TransactionDetailModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const getTransactionIcon = (type: string) => {
-  switch (type) {
-    case 'deposit': return <ArrowDownCircle className="h-8 w-8 text-green-500" />;
-    case 'withdrawal': return <ArrowUpCircle className="h-8 w-8 text-red-500" />;
-    case 'investment': return <TrendingUp className="h-8 w-8 text-primary" />;
-    case 'return': return <Gift className="h-8 w-8 text-primary" />;
-    case 'refund': return <RefreshCw className="h-8 w-8 text-blue-500" />;
-    case 'referral_bonus': case 'referral_commission': return <Gift className="h-8 w-8 text-purple-500" />;
-    default: return <ArrowDownCircle className="h-8 w-8 text-muted-foreground" />;
-  }
-};
+const DEBIT = ["withdrawal", "investment", "trade"];
+const formatType = (type: string) => type.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+const money = (n: number) =>
+  Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'approved': return 'bg-green-500/20 text-green-500 border-green-500/30';
-    case 'pending': return 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30';
-    case 'rejected': return 'bg-red-500/20 text-red-500 border-red-500/30';
-    default: return 'bg-muted text-muted-foreground';
-  }
+const STATUS: Record<string, { label: string; cls: string }> = {
+  approved: { label: "Completed", cls: "text-success" },
+  pending: { label: "Processing", cls: "text-accent" },
+  rejected: { label: "Declined", cls: "text-destructive" },
 };
-
-const formatType = (type: string) => type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 function CopyableText({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
-
   const copy = async () => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
-    toast({ title: "Copied!", description: `${label} copied to clipboard` });
+    toast({ title: "Copied", description: `${label} copied to clipboard` });
     setTimeout(() => setCopied(false), 2000);
   };
-
   return (
-    <button onClick={copy} className="flex items-center gap-1 text-foreground font-mono text-xs truncate max-w-[200px] hover:text-primary transition-colors group">
+    <button onClick={copy} className="flex items-center gap-1.5 font-mono text-xs text-foreground truncate max-w-[180px] hover:text-accent transition-colors">
       <span className="truncate">{text}</span>
-      {copied ? <CheckCircle className="h-3 w-3 text-green-500 shrink-0" /> : <Copy className="h-3 w-3 opacity-0 group-hover:opacity-100 shrink-0 transition-opacity" />}
+      {copied ? <CheckCircle className="h-3 w-3 text-success shrink-0" /> : <Copy className="h-3 w-3 text-muted-foreground shrink-0 print:hidden" />}
     </button>
   );
 }
 
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-foreground text-right">{children}</span>
+    </div>
+  );
+}
+
 export function TransactionDetailModal({ transaction, open, onOpenChange }: TransactionDetailModalProps) {
+  const { profile, user } = useAuth();
+  const { toast } = useToast();
   if (!transaction) return null;
+
+  const tx = transaction;
+  const debit = DEBIT.includes(tx.type);
+  const status = STATUS[tx.status] ?? { label: tx.status, cls: "text-muted-foreground" };
+  const receiptNo = `VTK-${tx.id.replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+  const date = new Date(tx.created_at);
+
+  const share = async () => {
+    const text = `Vortek receipt ${receiptNo}\n${formatType(tx.type)} · $${money(tx.amount)} · ${status.label}\n${format(date, "PPpp")}`;
+    try {
+      if (navigator.share) await navigator.share({ title: `Receipt ${receiptNo}`, text });
+      else {
+        await navigator.clipboard.writeText(text);
+        toast({ title: "Receipt copied", description: "Summary copied to clipboard" });
+      }
+    } catch { /* cancelled */ }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-card border-border">
-        <DialogHeader>
-          <DialogTitle className="text-foreground">Transaction Details</DialogTitle>
-        </DialogHeader>
-        
-        <div className="space-y-6">
-          <div className="flex flex-col items-center text-center py-4">
-            {getTransactionIcon(transaction.type)}
-            <h3 className="text-3xl font-bold gold-text mt-4">
-              {transaction.type === 'withdrawal' || transaction.type === 'investment' ? '-' : '+'}
-              ${transaction.amount.toLocaleString()}
-            </h3>
-            <p className="text-muted-foreground capitalize mt-1">{formatType(transaction.type)}</p>
-            <Badge className={`mt-3 ${getStatusColor(transaction.status)}`}>
-              {transaction.status.charAt(0).toUpperCase() + transaction.status.slice(1)}
-            </Badge>
+      <DialogContent className="sm:max-w-[420px] p-0 overflow-hidden border-border/60 bg-card max-h-[92vh] overflow-y-auto">
+        <DialogTitle className="sr-only">Receipt {receiptNo}</DialogTitle>
+        <div className="receipt-print">
+          {/* Header */}
+          <div className="px-7 pt-8 pb-6 text-center">
+            <div className="mx-auto h-11 w-11 rounded-2xl bg-gradient-gold flex items-center justify-center font-display font-bold text-accent-foreground text-lg shadow-lg">
+              V
+            </div>
+            <p className="mt-4 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Vortek · Receipt</p>
+            <p className={`mt-6 font-display text-4xl font-semibold tracking-tight tabular-nums ${debit ? "text-foreground" : "text-success"}`}>
+              {debit ? "−" : "+"}${money(tx.amount)}
+            </p>
+            <p className="mt-2 text-sm text-foreground font-medium">{formatType(tx.type)}</p>
+            <p className={`mt-1 text-xs font-medium ${status.cls}`}>● {status.label}</p>
           </div>
 
-          <div className="space-y-3 border-t border-border pt-4">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Transaction ID</span>
-              <CopyableText text={transaction.id} label="Transaction ID" />
-            </div>
-            
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Date</span>
-              <span className="text-foreground">{format(new Date(transaction.created_at), 'MMM dd, yyyy HH:mm')}</span>
-            </div>
+          <div className="mx-7 border-t border-dashed border-border" />
 
-            {transaction.network && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Network</span>
-                <span className="text-foreground">{transaction.network}</span>
-              </div>
+          {/* Billed to */}
+          <div className="px-7 py-4">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-1">Account</p>
+            <p className="text-sm text-foreground font-medium">{profile?.full_name || "Vortek client"}</p>
+            <p className="text-xs text-muted-foreground">{profile?.email || user?.email}</p>
+          </div>
+
+          <div className="mx-7 border-t border-border/60" />
+
+          {/* Details */}
+          <div className="px-7 py-2 divide-y divide-border/40">
+            <Row label="Receipt No.">
+              <span className="font-mono text-xs tabular-nums">{receiptNo}</span>
+            </Row>
+            <Row label="Date">{format(date, "MMM d, yyyy")}</Row>
+            <Row label="Time">{format(date, "h:mm a")}</Row>
+            {tx.network && <Row label="Network">{tx.network.toUpperCase()}</Row>}
+            {tx.wallet_address && (
+              <Row label="Wallet"><CopyableText text={tx.wallet_address} label="Wallet address" /></Row>
             )}
-
-            {transaction.wallet_address && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Wallet Address</span>
-                <CopyableText text={transaction.wallet_address} label="Wallet address" />
-              </div>
+            {tx.reference_id && (
+              <Row label="Reference"><CopyableText text={tx.reference_id} label="Reference" /></Row>
             )}
-
-            {transaction.reference_id && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Reference ID</span>
-                <CopyableText text={transaction.reference_id} label="Reference ID" />
-              </div>
-            )}
-
-            {transaction.receipt_url && (
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Receipt</span>
-                <ReceiptLink receiptRef={transaction.receipt_url} />
-              </div>
-            )}
-
-
-            {transaction.rejection_reason && (
-              <div className="mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
-                <p className="text-sm text-red-500 font-medium">Rejection Reason:</p>
-                <p className="text-sm text-red-400 mt-1">{transaction.rejection_reason}</p>
-              </div>
-            )}
-
-            {transaction.admin_note && (
-              <div className="mt-4 p-3 rounded-lg bg-muted/50 border border-border">
-                <p className="text-sm text-muted-foreground font-medium">System Note:</p>
-                <p className="text-sm text-foreground mt-1">{transaction.admin_note}</p>
-              </div>
+            <Row label="Transaction ID"><CopyableText text={tx.id} label="Transaction ID" /></Row>
+            {tx.receipt_url && (
+              <Row label="Payment proof"><ReceiptLink receiptRef={tx.receipt_url} /></Row>
             )}
           </div>
+
+          <div className="mx-7 border-t border-border/60" />
+
+          {/* Totals */}
+          <div className="px-7 py-4 space-y-1.5">
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>Subtotal</span><span className="tabular-nums">${money(tx.amount)}</span>
+            </div>
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>Network fee</span><span className="tabular-nums">$0.00</span>
+            </div>
+            <div className="flex justify-between pt-2 text-base font-semibold text-foreground">
+              <span>Total</span><span className="tabular-nums">${money(tx.amount)}</span>
+            </div>
+          </div>
+
+          {tx.rejection_reason && (
+            <div className="mx-7 mb-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {tx.rejection_reason}
+            </div>
+          )}
+          {tx.admin_note && (
+            <div className="mx-7 mb-4 rounded-xl bg-secondary/60 px-4 py-3 text-xs text-muted-foreground">
+              {tx.admin_note}
+            </div>
+          )}
+
+          <p className="px-7 pb-6 text-center text-[11px] leading-relaxed text-muted-foreground">
+            Keep this receipt for your records. For questions, open Support chat inside your Vortek dashboard.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 px-7 pb-7 print:hidden">
+          <Button variant="outline" onClick={share} className="rounded-full">
+            <Share2 className="h-4 w-4 mr-2" /> Share
+          </Button>
+          <Button onClick={() => window.print()} className="rounded-full bg-gradient-gold text-accent-foreground">
+            <Printer className="h-4 w-4 mr-2" /> Save PDF
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

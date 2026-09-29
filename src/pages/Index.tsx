@@ -111,7 +111,7 @@ export default function Index() {
 
           <div id="markets"><MarketsGrid /></div>
           <div id="portfolio"><PortfolioPreview /></div>
-          <div id="terminal"><TradingTerminalMock /></div>
+          <div id="terminal" className="kinetic-glass rounded-[1.5rem]"><TradingTerminalMock /></div>
           <WhyVortek />
           <div id="how"><HowItWorks /></div>
           <SecurityBadges />

@@ -92,7 +92,7 @@ export function AdminOrderBook() {
   const fmt = (n: number, d = 2) => n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 
   return (
-    <Card className="prestige-card overflow-hidden">
+    <Card className="prestige-card kinetic-glass overflow-hidden">
       <CardHeader className="pb-3 border-b border-border/40">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-3 text-foreground">

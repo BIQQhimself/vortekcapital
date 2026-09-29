@@ -306,7 +306,7 @@ export default function Admin() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Prestige header band */}
-        <div className="prestige-card relative overflow-hidden p-6 md:p-8">
+        <div className="prestige-card kinetic-glass relative overflow-hidden p-6 md:p-8">
           <div className="absolute inset-0 bg-gradient-prestige opacity-20 pointer-events-none" />
           <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-accent/10 blur-3xl pointer-events-none" />
           <div className="relative flex flex-wrap items-end justify-between gap-4">

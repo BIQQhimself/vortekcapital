@@ -284,7 +284,7 @@ export function TradingChart() {
     n == null ? "—" : `$${n.toLocaleString(undefined, { minimumFractionDigits: n < 1 ? 4 : 2, maximumFractionDigits: n < 1 ? 6 : 2 })}`;
 
   return (
-    <Card className="prestige-card overflow-hidden relative border-border/60">
+    <Card className="prestige-card kinetic-glass overflow-hidden relative border-border/60">
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
 
       <CardHeader className="pb-3 relative">

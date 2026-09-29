@@ -73,9 +73,13 @@ export default function Transactions() {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (user) {
-      fetchTransactions();
-    }
+    if (!user) return;
+    fetchTransactions();
+    const ch = supabase
+      .channel(`tx-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${user.id}` }, () => fetchTransactions())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
   }, [user]);
 
   const fetchTransactions = async () => {
@@ -143,7 +147,7 @@ export default function Transactions() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Transaction History</h1>
-          <p className="text-muted-foreground mt-1">View all your transactions</p>
+          <p className="text-muted-foreground mt-1">Tap any transaction to view, share or save its receipt</p>
         </div>
 
         {/* Web3 Wallet Deposits Section */}

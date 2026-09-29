@@ -1,3 +1,4 @@
+import { TransactionDetailModal } from "@/components/transactions/TransactionDetailModal";
 import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,7 @@ export default function Deposit() {
   const [copied, setCopied] = useState(false);
   const [showChatbot, setShowChatbot] = useState(false);
   const [chatStep, setChatStep] = useState(0);
+  const [receiptTx, setReceiptTx] = useState<any>(null);
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -70,7 +72,7 @@ export default function Deposit() {
       }
 
       // Create transaction — store the storage path, not a public URL.
-      const { error: txError } = await supabase
+      const { data: txRow, error: txError } = await supabase
         .from('transactions')
         .insert({
           user_id: user.id,
@@ -79,9 +81,12 @@ export default function Deposit() {
           network: 'bep20',
           receipt_url: filePath,
           status: 'pending'
-        });
+        })
+        .select()
+        .single();
 
       if (txError) throw txError;
+      setReceiptTx(txRow);
 
 
       // Send admin notification
@@ -327,6 +332,7 @@ export default function Deposit() {
           </div>
         )}
       </div>
+      <TransactionDetailModal transaction={receiptTx} open={!!receiptTx} onOpenChange={(o) => !o && setReceiptTx(null)} />
     </DashboardLayout>
   );
 }

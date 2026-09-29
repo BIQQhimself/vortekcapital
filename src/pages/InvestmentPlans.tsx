@@ -1,3 +1,4 @@
+import { TransactionDetailModal } from "@/components/transactions/TransactionDetailModal";
 import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,7 @@ export default function InvestmentPlans() {
   const [isInvesting, setIsInvesting] = useState(false);
   const [compoundPreview, setCompoundPreview] = useState(false);
   const { user, profile, refreshProfile } = useAuth();
+  const [receiptTx, setReceiptTx] = useState<any>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -85,6 +87,11 @@ export default function InvestmentPlans() {
         action_type: 'investment',
         description: `Invested $${amount} in ${selectedPlan.name} plan`
       });
+
+      const { data: invTx } = await supabase.from('transactions').select('*')
+        .eq('user_id', user.id).eq('type', 'investment')
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (invTx) setReceiptTx({ ...invTx, admin_note: invTx.admin_note ?? `${selectedPlan.name} · ${selectedPlan.daily_return_rate}% daily · ${selectedPlan.duration_days} days` });
 
       await refreshProfile();
 
@@ -302,6 +309,7 @@ export default function InvestmentPlans() {
           </DialogContent>
         </Dialog>
       </div>
+      <TransactionDetailModal transaction={receiptTx} open={!!receiptTx} onOpenChange={(o) => !o && setReceiptTx(null)} />
     </DashboardLayout>
   );
 }

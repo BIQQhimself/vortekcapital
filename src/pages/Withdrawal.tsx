@@ -109,80 +109,24 @@ export default function Withdrawal() {
   };
 
   const handleSubmitWithPassword = async () => {
-    // Verify withdrawal password
-    const isValid = await verifyWithdrawalPassword();
-    if (!isValid) {
-      toast({ title: "Error", description: "Incorrect withdrawal PIN", variant: "destructive" });
-      return;
-    }
-
     setShowPasswordModal(false);
     setIsSubmitting(true);
 
     try {
       const withdrawAmount = parseFloat(amount);
-      
-      // Calculate deltas for atomic update
-      let balanceDelta = 0;
-      let returnsDelta = 0;
 
-      if (balanceSource === "returns_only") {
-        returnsDelta = -withdrawAmount;
-      } else if (balanceSource === "balance_only") {
-        balanceDelta = -withdrawAmount;
-      } else if (balanceSource === "returns_first") {
-        if (withdrawAmount <= investmentReturns) {
-          returnsDelta = -withdrawAmount;
-        } else {
-          returnsDelta = -investmentReturns;
-          balanceDelta = -(withdrawAmount - investmentReturns);
-        }
-      } else if (balanceSource === "balance_first") {
-        if (withdrawAmount <= mainBalance) {
-          balanceDelta = -withdrawAmount;
-        } else {
-          balanceDelta = -mainBalance;
-          returnsDelta = -(withdrawAmount - mainBalance);
-        }
-      }
-
-      // Atomic balance update
-      const { error: updateError } = await (supabase.rpc as any)('update_balance', {
-        p_user_id: user!.id,
-        p_balance_delta: balanceDelta,
-        p_returns_delta: returnsDelta
+      const { data: txRow, error: rpcError } = await (supabase.rpc as any)('request_withdrawal', {
+        p_amount: withdrawAmount,
+        p_network: network,
+        p_wallet: walletAddress,
+        p_source: balanceSource,
+        p_pin: withdrawalPassword,
       });
-
-      if (updateError) throw updateError;
-
-      // Create withdrawal transaction
-      const { data: txRow, error: txError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: user!.id,
-          type: 'withdrawal',
-          amount: withdrawAmount,
-          network,
-          wallet_address: walletAddress,
-          status: 'pending'
-        })
-        .select()
-        .single();
-
-      if (txError) throw txError;
+      if (rpcError) throw rpcError;
       setReceiptTx(txRow);
 
-      // Add balance change indicator
-      await supabase
-        .from('balance_changes')
-        .insert({
-          user_id: user!.id,
-          amount: -withdrawAmount,
-          change_type: 'withdrawal'
-        });
-
-      // Send admin notification
-      await supabase.functions.invoke('send-admin-notification', {
+      // Fire-and-forget admin notification (don't block the user)
+      supabase.functions.invoke('send-admin-notification', {
         body: {
           type: 'withdrawal',
           data: {
@@ -194,14 +138,7 @@ export default function Withdrawal() {
             timestamp: new Date().toLocaleString()
           }
         }
-      });
-
-      // Log activity
-      await supabase.from('activity_logs').insert({
-        user_id: user!.id,
-        action_type: 'withdrawal_request',
-        description: `Requested withdrawal of $${withdrawAmount} to ${walletAddress.slice(0, 10)}...`
-      });
+      }).catch(() => {});
 
       await refreshProfile();
 

@@ -178,21 +178,21 @@ export default function Admin() {
   const updateBalance = async (add: boolean) => {
     if (!selectedUser || !balanceAmount) return;
     const amount = parseFloat(balanceAmount) * (add ? 1 : -1);
-    
     const balanceDelta = balanceType === "balance" ? amount : 0;
     const returnsDelta = balanceType === "investment_returns" ? amount : 0;
-    
-    await (supabase.rpc as any)('update_balance', { p_user_id: selectedUser.id, p_balance_delta: balanceDelta, p_returns_delta: returnsDelta });
-    
-    const txType = add ? 'deposit' : 'withdrawal' as const;
-    await supabase.from('transactions').insert({
-      user_id: selectedUser.id, 
-      type: txType,
-      amount: Math.abs(amount), 
-      status: 'approved' as const, 
-      admin_note: `System ${balanceType} adjustment: ${add ? '+' : '-'}$${Math.abs(amount)} - Automatically approved by the system`
+
+    const { error } = await (supabase.rpc as any)('admin_adjust_balance', {
+      p_user_id: selectedUser.id,
+      p_balance_delta: balanceDelta,
+      p_returns_delta: returnsDelta,
+      p_type: add ? 'deposit' : 'withdrawal',
+      p_note: `System ${balanceType} adjustment: ${add ? '+' : '-'}$${Math.abs(amount)}`,
     });
-    
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
+    }
+
     toast({ title: "Balance Updated", description: `${balanceType === 'balance' ? 'Main balance' : 'Investment returns'} ${add ? 'increased' : 'decreased'} by $${Math.abs(amount)}` });
     setSelectedUser(null);
     setBalanceAmount("");
@@ -209,24 +209,14 @@ export default function Admin() {
 
   const handleTransaction = async (approve: boolean) => {
     if (!selectedTx) return;
-    const status = approve ? 'approved' : 'rejected';
-    
-    const updateData: any = { 
-      status, 
-      rejection_reason: approve ? null : rejectionReason,
-      admin_note: approve ? 'Automatically approved by the system' : `Rejected by the system: ${rejectionReason}`
-    };
-    
-    await supabase.from('transactions').update(updateData).eq('id', selectedTx.id);
-
-    // Handle deposit approval - add to balance atomically
-    if (selectedTx.type === 'deposit' && approve) {
-      await (supabase.rpc as any)('update_balance', { p_user_id: selectedTx.user_id, p_balance_delta: selectedTx.amount, p_returns_delta: 0 });
-    }
-    
-    // Handle withdrawal rejection - refund the amount atomically
-    if (selectedTx.type === 'withdrawal' && !approve) {
-      await (supabase.rpc as any)('update_balance', { p_user_id: selectedTx.user_id, p_balance_delta: selectedTx.amount, p_returns_delta: 0 });
+    const { error } = await (supabase.rpc as any)('admin_review_transaction', {
+      p_tx_id: selectedTx.id,
+      p_approve: approve,
+      p_reason: approve ? null : rejectionReason,
+    });
+    if (error) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+      return;
     }
 
     toast({ title: approve ? "Transaction Approved" : "Transaction Rejected" });
@@ -242,28 +232,22 @@ export default function Admin() {
     }
 
     const amount = parseFloat(newTxAmount);
-    
-    // Create the transaction
-    const { error: txError } = await supabase.from('transactions').insert({
-      user_id: newTxUserId,
-      type: newTxType as any,
-      amount,
-      status: 'approved' as const,
-      admin_note: newTxNote ? `${newTxNote} - Automatically approved by the system` : `System initiated ${newTxType} - Automatically approved by the system`
+    let bd = 0, rd = 0;
+    if (newTxType === 'deposit' || newTxType === 'refund' || newTxType === 'referral_bonus') bd = amount;
+    else if (newTxType === 'withdrawal' || newTxType === 'investment') bd = -amount;
+    else if (newTxType === 'return') rd = amount;
+
+    const { error: txError } = await (supabase.rpc as any)('admin_adjust_balance', {
+      p_user_id: newTxUserId,
+      p_balance_delta: bd,
+      p_returns_delta: rd,
+      p_type: newTxType,
+      p_note: newTxNote || `System initiated ${newTxType}`,
     });
 
     if (txError) {
       toast({ title: "Error", description: txError.message, variant: "destructive" });
       return;
-    }
-
-    // Update balance atomically based on transaction type
-    if (newTxType === 'deposit' || newTxType === 'refund' || newTxType === 'referral_bonus') {
-      await (supabase.rpc as any)('update_balance', { p_user_id: newTxUserId, p_balance_delta: amount, p_returns_delta: 0 });
-    } else if (newTxType === 'withdrawal' || newTxType === 'investment') {
-      await (supabase.rpc as any)('update_balance', { p_user_id: newTxUserId, p_balance_delta: -amount, p_returns_delta: 0 });
-    } else if (newTxType === 'return') {
-      await (supabase.rpc as any)('update_balance', { p_user_id: newTxUserId, p_balance_delta: 0, p_returns_delta: amount });
     }
 
     toast({ title: "Transaction Created", description: `${newTxType} of $${amount} created successfully` });

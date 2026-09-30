@@ -89,8 +89,8 @@ export default function Deposit() {
       setReceiptTx(txRow);
 
 
-      // Send admin notification
-      await supabase.functions.invoke('send-admin-notification', {
+      // Notify the team in the background — don't block the user
+      supabase.functions.invoke('send-admin-notification', {
         body: {
           type: 'deposit',
           data: {
@@ -101,14 +101,7 @@ export default function Deposit() {
             timestamp: new Date().toLocaleString()
           }
         }
-      });
-
-      // Log activity
-      await supabase.from('activity_logs').insert({
-        user_id: user.id,
-        action_type: 'deposit_request',
-        description: `Requested deposit of $${amount} via USDT BNB`
-      });
+      }).catch(() => {});
 
       toast({ title: "Deposit Submitted!", description: "Our cutting-edge technology will process your deposit instantly." });
       setShowChatbot(false);

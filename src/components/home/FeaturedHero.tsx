@@ -7,7 +7,6 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { Reveal } from "@/components/motion/Reveal";
 import { MagneticButton } from "@/components/motion/MagneticButton";
 import { CountUp } from "@/components/motion/CountUp";
-import { HeroSceneLazy } from "@/components/three/HeroSceneLazy";
 import { ShimmerText } from "@/components/fx/ShimmerText";
 import { LivePulse } from "@/components/fx/LivePulse";
 import { DigitRoll } from "@/components/fx/DigitRoll";

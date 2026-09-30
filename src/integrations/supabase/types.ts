@@ -578,6 +578,40 @@ export type Database = {
         }
         Returns: undefined
       }
+      place_binary_trade: {
+        Args: {
+          p_amount: number
+          p_direction: string
+          p_duration: number
+          p_entry: number
+          p_name: string
+          p_payout: number
+          p_symbol: string
+        }
+        Returns: {
+          amount: number
+          asset_name: string
+          asset_symbol: string
+          created_at: string
+          direction: string
+          duration_seconds: number
+          entry_price: number
+          exit_price: number | null
+          expires_at: string
+          id: string
+          payout_rate: number
+          profit_amount: number | null
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "binary_trades"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       redeem_voucher: { Args: { p_code: string }; Returns: number }
       request_withdrawal: {
         Args: {
@@ -605,6 +639,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      settle_binary_trade: {
+        Args: { p_exit: number; p_trade_id: string }
+        Returns: {
+          amount: number
+          asset_name: string
+          asset_symbol: string
+          created_at: string
+          direction: string
+          duration_seconds: number
+          entry_price: number
+          exit_price: number | null
+          expires_at: string
+          id: string
+          payout_rate: number
+          profit_amount: number | null
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "binary_trades"
           isOneToOne: true
           isSetofReturn: false
         }

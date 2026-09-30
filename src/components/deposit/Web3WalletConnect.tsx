@@ -101,24 +101,18 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
     try {
       const network = currentToken.isNative ? 'bnb_native' : `${currentToken.id}_bep20`;
       
-      await supabase.from('transactions').insert({
+      const { error: txError } = await supabase.from('transactions').insert({
         user_id: user.id,
         type: 'deposit',
         amount: parseFloat(amount),
         network,
-        reference_id: hash,
         wallet_address: address,
+        admin_note: `On-chain tx: ${hash}`,
         status: 'pending'
       });
+      if (txError) throw txError;
 
-      await supabase.from('activity_logs').insert({
-        user_id: user.id,
-        action_type: 'web3_deposit',
-        description: `Web3 ${currentToken.symbol} deposit of ${amount} via ${connector?.name || 'wallet'}`,
-        metadata: { tx_hash: hash, wallet_address: address, token: currentToken.symbol }
-      });
-
-      await supabase.functions.invoke('send-admin-notification', {
+      supabase.functions.invoke('send-admin-notification', {
         body: {
           type: 'deposit',
           data: {
@@ -129,7 +123,7 @@ export function Web3WalletConnect({ amount, onSuccess }: Web3WalletConnectProps)
             timestamp: new Date().toLocaleString()
           }
         }
-      });
+      }).catch(() => {});
 
       toast({ title: 'Deposit Submitted!', description: `Your ${currentToken.symbol} transaction is being processed.` });
       setIsOpen(false);

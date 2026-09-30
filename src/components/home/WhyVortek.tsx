@@ -1,7 +1,6 @@
 import { ShieldCheck, Zap, Headphones, LineChart, Lock, Wallet } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { Reveal } from "@/components/motion/Reveal";
-import { TiltCard } from "@/components/three/TiltCard";
 
 const items = [
   { icon: ShieldCheck, title: "Bank-grade custody", body: "Segregated wallets, on-chain proof of reserves, and 4-digit withdrawal PIN protection." },
@@ -28,7 +27,7 @@ export function WhyVortek() {
       <Stagger className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" stagger={0.06}>
         {items.map((it) => (
           <StaggerItem key={it.title}>
-            <TiltCard max={5}>
+            <div className="h-full">
               <div className="prestige-card p-6 h-full">
                 <div className="w-11 h-11 rounded-xl bg-gradient-gold text-accent-foreground flex items-center justify-center shadow-gold">
                   <it.icon className="h-5 w-5" />
@@ -36,7 +35,7 @@ export function WhyVortek() {
                 <h3 className="font-display font-bold text-lg mt-4 text-foreground">{it.title}</h3>
                 <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{it.body}</p>
               </div>
-            </TiltCard>
+            </div>
           </StaggerItem>
         ))}
       </Stagger>

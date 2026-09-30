@@ -536,6 +536,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_balance: {
+        Args: {
+          p_balance_delta: number
+          p_note?: string
+          p_returns_delta: number
+          p_type: Database["public"]["Enums"]["transaction_type"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      admin_review_transaction: {
+        Args: { p_approve: boolean; p_reason?: string; p_tx_id: string }
+        Returns: undefined
+      }
       admin_set_withdrawal_pin: {
         Args: { pin: string; target_user_id: string }
         Returns: boolean
@@ -564,7 +578,97 @@ export type Database = {
         }
         Returns: undefined
       }
+      place_binary_trade: {
+        Args: {
+          p_amount: number
+          p_direction: string
+          p_duration: number
+          p_entry: number
+          p_name: string
+          p_payout: number
+          p_symbol: string
+        }
+        Returns: {
+          amount: number
+          asset_name: string
+          asset_symbol: string
+          created_at: string
+          direction: string
+          duration_seconds: number
+          entry_price: number
+          exit_price: number | null
+          expires_at: string
+          id: string
+          payout_rate: number
+          profit_amount: number | null
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "binary_trades"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       redeem_voucher: { Args: { p_code: string }; Returns: number }
+      request_withdrawal: {
+        Args: {
+          p_amount: number
+          p_network: string
+          p_pin: string
+          p_source: string
+          p_wallet: string
+        }
+        Returns: {
+          admin_note: string | null
+          amount: number
+          created_at: string | null
+          id: string
+          network: string | null
+          receipt_url: string | null
+          reference_id: string | null
+          rejection_reason: string | null
+          status: Database["public"]["Enums"]["transaction_status"] | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          updated_at: string | null
+          user_id: string
+          wallet_address: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "transactions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      settle_binary_trade: {
+        Args: { p_exit: number; p_trade_id: string }
+        Returns: {
+          amount: number
+          asset_name: string
+          asset_symbol: string
+          created_at: string
+          direction: string
+          duration_seconds: number
+          entry_price: number
+          exit_price: number | null
+          expires_at: string
+          id: string
+          payout_rate: number
+          profit_amount: number | null
+          settled_at: string | null
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "binary_trades"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       toggle_auto_reinvest: {
         Args: { p_enabled: boolean; p_investment_id: string }
         Returns: boolean

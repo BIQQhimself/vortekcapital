@@ -369,27 +369,12 @@ export default function BinaryTrading() {
     if (won) playWinSound();
     else playLoseSound();
     
-    if (won) {
-      await (supabase.rpc as any)('update_balance', { p_user_id: profile?.id, p_balance_delta: trade.amount + profitAmount, p_returns_delta: 0 });
-      await supabase.from('transactions').insert({
-        user_id: profile?.id,
-        type: 'trade_profit' as any,
-        amount: trade.amount + profitAmount,
-        status: 'approved',
-        admin_note: `Binary trade WIN: ${trade.asset} ${trade.direction.toUpperCase()} - Entry: ${trade.entryPrice.toFixed(4)}, Exit: ${currentPrice.toFixed(4)}, Profit: $${profitAmount.toFixed(2)}`
-      });
-    }
-
-    await supabase.from('binary_trades').update({
-      exit_price: currentPrice,
-      status: won ? 'won' : 'lost',
-      profit_amount: won ? profitAmount : -trade.amount,
-      settled_at: new Date().toISOString()
-    }).eq('id', trade.id);
+    const { error: settleErr } = await (supabase.rpc as any)('settle_binary_trade', { p_trade_id: trade.id, p_exit: currentPrice });
+    if (settleErr) console.error('Settle failed', settleErr);
 
     refreshProfile();
     toast({
-      title: won ? '🎉 Trade Won!' : '📉 Trade Lost',
+      title: won ? 'Trade won' : 'Trade lost',
       description: won 
         ? `+$${profitAmount.toFixed(2)} profit on ${trade.asset}` 
         : `Lost $${trade.amount.toFixed(2)} on ${trade.asset}`,
@@ -413,32 +398,21 @@ export default function BinaryTrading() {
 
     const expiresAt = new Date(Date.now() + duration * 1000);
     const payout = selectedAsset.payout;
-    await (supabase.rpc as any)('update_balance', { p_user_id: profile.id, p_balance_delta: -amount, p_returns_delta: 0 });
 
-    const { data: tradeData, error } = await supabase.from('binary_trades').insert({
-      user_id: profile.id,
-      asset_symbol: selectedAsset.symbol,
-      asset_name: selectedAsset.name,
-      direction,
-      amount,
-      entry_price: currentPrice,
-      duration_seconds: duration,
-      payout_rate: payout / 100,
-      expires_at: expiresAt.toISOString()
-    }).select().single();
+    const { data: tradeData, error } = await (supabase.rpc as any)('place_binary_trade', {
+      p_symbol: selectedAsset.symbol,
+      p_name: selectedAsset.name,
+      p_direction: direction,
+      p_amount: amount,
+      p_entry: currentPrice,
+      p_duration: duration,
+      p_payout: payout / 100,
+    });
 
-    if (error) {
-      toast({ title: 'Error', description: 'Failed to place trade', variant: 'destructive' });
+    if (error || !tradeData) {
+      toast({ title: 'Error', description: error?.message || 'Failed to place trade', variant: 'destructive' });
       return;
     }
-
-    await supabase.from('transactions').insert({
-      user_id: profile.id,
-      type: 'trade' as any,
-      amount,
-      status: 'approved',
-      admin_note: `Binary trade: ${selectedAsset.symbol} ${direction.toUpperCase()} for ${duration}s at ${currentPrice.toFixed(4)}`
-    });
 
     setActiveTrades(prev => [...prev, {
       id: tradeData.id,

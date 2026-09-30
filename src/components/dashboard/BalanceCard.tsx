@@ -53,7 +53,7 @@ export function BalanceCard() {
   const mask = (s: string) => s.replace(/[\d]/g, "•");
 
   return (
-    <Card className={`icy-crystal aura-ring relative overflow-hidden rounded-2xl border-0 ${isLocked ? "!border !border-destructive/50" : ""}`}>
+    <Card className={`icy-crystal relative overflow-hidden rounded-2xl border-0 ${isLocked ? "!border !border-destructive/50" : ""}`}>
       {/* Icy glint sweep */}
       <div className="icy-glint" />
       {/* Crystal facets */}

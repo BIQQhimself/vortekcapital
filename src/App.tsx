@@ -9,7 +9,6 @@ import { wagmiConfig } from '@/config/web3';
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
 import { AuroraBackdrop } from "@/components/fx/AuroraBackdrop";
-import { GrainOverlay } from "@/components/fx/GrainOverlay";
 import { RouteTransition } from "@/components/fx/RouteTransition";
 
 // Eager load critical pages
@@ -59,7 +58,6 @@ const App = () => (
         <Toaster />
         <Sonner />
         <AuroraBackdrop />
-        <GrainOverlay />
         <BrowserRouter>
           <RouteTransition />
           <AuthProvider>

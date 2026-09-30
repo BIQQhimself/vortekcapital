@@ -20,7 +20,6 @@ interface SparkPoint {
 export function FeaturedHero({ ctaHref }: { ctaHref: string }) {
   const { scrollY } = useScroll();
   const orbY = useTransform(scrollY, [0, 600], [0, -120]);
-  const sceneScale = useTransform(scrollY, [0, 600], [1, 1.08]);
 
   const [btc, setBtc] = useState<{ price: number; change: number; spark: SparkPoint[] }>({
     price: 67420,
@@ -159,7 +158,7 @@ export function FeaturedHero({ ctaHref }: { ctaHref: string }) {
         <div className="lg:col-span-5 flex flex-col gap-4">
 
           <Reveal delay={0.15} y={20}>
-            <SpotlightCard className="prestige-card holo-sheen aura-ring p-6 lg:p-7 flex flex-col rounded-2xl">
+            <SpotlightCard className="prestige-card p-6 lg:p-7 flex flex-col rounded-2xl">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[11px] uppercase tracking-widest text-muted-foreground">Featured market</p>

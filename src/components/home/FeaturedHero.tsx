@@ -155,21 +155,8 @@ export function FeaturedHero({ ctaHref }: { ctaHref: string }) {
           </Reveal>
         </div>
 
-        {/* Live BTC card + 3D scene stacked */}
+        {/* Live BTC card */}
         <div className="lg:col-span-5 flex flex-col gap-4">
-          <motion.div style={{ scale: sceneScale }} className="relative h-56 lg:h-72 rounded-2xl overflow-hidden border border-border/60 bg-gradient-emerald">
-            <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_30%_30%,hsl(44_60%_56%/0.18),transparent_60%)]" />
-            <HeroSceneLazy className="absolute inset-0" />
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[10px] uppercase tracking-widest text-foreground/70 pointer-events-none">
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="h-3 w-3 text-accent" /> Vortek live engine
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-                rendering
-              </span>
-            </div>
-          </motion.div>
 
           <Reveal delay={0.15} y={20}>
             <SpotlightCard className="prestige-card holo-sheen aura-ring p-6 lg:p-7 flex flex-col rounded-2xl">

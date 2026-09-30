@@ -3,7 +3,6 @@ import { TrendingUp, TrendingDown, Search } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { Reveal } from "@/components/motion/Reveal";
-import { TiltCard } from "@/components/three/TiltCard";
 
 interface Asset {
   id: string;
@@ -113,9 +112,9 @@ export function MarketsGrid() {
       <Stagger className="grid grid-cols-2 gap-3 md:hidden" stagger={0.05}>
         {(list.length ? list.slice(0, 8) : Array(6).fill(null)).map((a: Asset | null, i: number) => (
           <StaggerItem key={a?.id || i}>
-            <TiltCard max={6}>
+            <div className="h-full">
               <AssetTile a={a} />
-            </TiltCard>
+            </div>
           </StaggerItem>
         ))}
       </Stagger>

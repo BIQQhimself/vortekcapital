@@ -1,0 +1,2 @@
+ALTER TABLE public.balance_changes DROP CONSTRAINT balance_changes_change_type_check;
+ALTER TABLE public.balance_changes ADD CONSTRAINT balance_changes_change_type_check CHECK (change_type IN ('credit','debit','deposit','refund','investment','withdrawal','reward','trade'));

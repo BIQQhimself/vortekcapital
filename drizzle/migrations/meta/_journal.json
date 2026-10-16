@@ -29,6 +29,13 @@
       "when": 1792165790497,
       "tag": "0003_rewards_system",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792165879836,
+      "tag": "0004_widen_balance_change_types",
+      "breakpoints": true
     }
   ]
 }

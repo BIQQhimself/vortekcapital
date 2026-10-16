@@ -23,6 +23,7 @@ import { VoucherManagement } from "@/components/admin/VoucherManagement";
 import { AdminNotifications } from "@/components/admin/AdminNotifications";
 import { AdminStatsCards } from "@/components/admin/AdminStatsCards";
 import { AdminOrderBook } from "@/components/admin/AdminOrderBook";
+import { RewardsManager } from "@/components/admin/RewardsManager";
 import { Link } from "react-router-dom";
 
 type TransactionType = 'deposit' | 'withdrawal' | 'investment' | 'return' | 'referral_bonus' | 'refund';
@@ -352,6 +353,7 @@ export default function Admin() {
             <TabsTrigger value="withdrawals">Pending Withdrawals</TabsTrigger>
             <TabsTrigger value="all">All Transactions</TabsTrigger>
             <TabsTrigger value="activity">Activity Logs</TabsTrigger>
+            <TabsTrigger value="rewards">VIP & Quests</TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-4">
@@ -549,6 +551,9 @@ export default function Admin() {
 
           <TabsContent value="activity">
             <AdminActivityLogs />
+          </TabsContent>
+          <TabsContent value="rewards">
+            <RewardsManager />
           </TabsContent>
         </Tabs>
 

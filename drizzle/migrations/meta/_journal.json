@@ -15,6 +15,13 @@
       "when": 1790769604168,
       "tag": "0001_binary_trade_rpcs",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792165761575,
+      "tag": "0002_add_reward_tx_type",
+      "breakpoints": true
     }
   ]
 }

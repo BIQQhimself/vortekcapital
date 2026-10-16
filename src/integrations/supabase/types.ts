@@ -313,6 +313,71 @@ export type Database = {
           },
         ]
       }
+      quest_claims: {
+        Row: {
+          claimed_at: string
+          id: string
+          quest_id: string
+          reward_amount: number
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          id?: string
+          quest_id: string
+          reward_amount: number
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string
+          id?: string
+          quest_id?: string
+          reward_amount?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quest_claims_quest_id_fkey"
+            columns: ["quest_id"]
+            isOneToOne: false
+            referencedRelation: "quests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quests: {
+        Row: {
+          activity_type: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          reward_amount: number
+          target_count: number
+          title: string
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          reward_amount?: number
+          target_count?: number
+          title: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          reward_amount?: number
+          target_count?: number
+          title?: string
+        }
+        Relationships: []
+      }
       referral_deposits: {
         Row: {
           commission_amount: number
@@ -531,6 +596,30 @@ export type Database = {
         }
         Relationships: []
       }
+      vip_tiers: {
+        Row: {
+          created_at: string
+          id: string
+          min_volume: number
+          name: string
+          perks: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          min_volume?: number
+          name: string
+          perks?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_volume?: number
+          name?: string
+          perks?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -555,6 +644,8 @@ export type Database = {
         Returns: boolean
       }
       cancel_investment: { Args: { p_investment_id: string }; Returns: number }
+      claim_quest: { Args: { p_quest_id: string }; Returns: number }
+      compute_streak: { Args: { p_user: string }; Returns: number }
       create_investment: {
         Args: { p_amount: number; p_plan_id: string }
         Returns: string
@@ -562,6 +653,7 @@ export type Database = {
       generate_bonus_code: { Args: never; Returns: string }
       generate_referral_code: { Args: never; Returns: string }
       generate_voucher_code: { Args: never; Returns: string }
+      get_my_rewards: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

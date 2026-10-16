@@ -1,6 +1,7 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { QuickActions } from "@/components/dashboard/QuickActions";
+import { RewardsPanel } from "@/components/rewards/RewardsPanel";
 import { TradingChart } from "@/components/dashboard/TradingChart";
 import { StatTile } from "@/components/dashboard/StatTile";
 import { UserAvatarBlock } from "@/components/dashboard/UserAvatar";
@@ -122,6 +123,9 @@ export default function Dashboard() {
 
           {/* Quick actions */}
           <QuickActions />
+
+          {/* VIP, streaks & quests */}
+          <RewardsPanel />
 
           {/* Download app banner */}
           <DownloadAppBanner />

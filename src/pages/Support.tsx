@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, KeyRound, Loader2, MessageSquare, Plus, Send, ShieldAlert, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowUpFromLine, CandlestickChart, KeyRound, Layers, Loader2, MessageSquare, Plus, Send, ShieldAlert, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import type { Thread, ThreadDetail } from "@/lib/types";
@@ -14,10 +14,10 @@ import { cn } from "@/lib/utils";
 
 const TOPICS = [
   { key: "deposit", label: "Deposit", icon: Wallet, hint: "A test payment is missing or still pending." },
-  { key: "withdrawal", label: "Withdrawal", icon: Wallet, hint: "Review, decline or payout questions." },
+  { key: "withdrawal", label: "Withdrawal", icon: ArrowUpFromLine, hint: "Review, decline or payout questions." },
   { key: "pin", label: "PIN setup", icon: KeyRound, hint: "Start a private PIN setup or reset." },
-  { key: "trading", label: "Trading", icon: MessageSquare, hint: "Trade settlement or market data." },
-  { key: "plans", label: "Plans", icon: MessageSquare, hint: "Daily results or maturity." },
+  { key: "trading", label: "Trading", icon: CandlestickChart, hint: "Trade settlement or market data." },
+  { key: "plans", label: "Plans", icon: Layers, hint: "Daily results or maturity." },
   { key: "other", label: "Something else", icon: MessageSquare, hint: "Anything not listed." },
 ];
 
@@ -137,13 +137,45 @@ export default function Support() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Human support</p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight">Get help</h1>
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Get help</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Pick a topic. Conversations are shared with the Super Admin inbox and replies arrive in your notifications.</p>
         </div>
-        <Button onClick={() => setComposing((value) => !value)}>
+        <Button onClick={() => setComposing((value) => !value)} aria-expanded={composing}>
           <Plus className="mr-1.5 h-4 w-4" aria-hidden /> New conversation
         </Button>
       </div>
+
+      <section className="panel" aria-labelledby="support-topics">
+        <div className="panel-header">
+          <h2 id="support-topics" className="text-sm font-semibold">Choose a topic</h2>
+          <span className="text-xs text-muted-foreground">One shared inbox</span>
+        </div>
+        <div className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          {TOPICS.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              onClick={() => {
+                setTopic(entry.key);
+                setComposing(true);
+              }}
+              className="flex items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/40"
+            >
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-primary/25 bg-primary/10">
+                <entry.icon className="h-3.5 w-3.5 text-primary" aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-medium">{entry.label}</span>
+                <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">{entry.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex items-start gap-2 border-t border-border/70 px-4 py-3 text-[11px] text-muted-foreground">
+          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
+          <p>Never share your withdrawal PIN or password in a message. Staff can start a reset, but only you can set the PIN, inside Settings.</p>
+        </div>
+      </section>
 
       {composing ? (
         <section className="panel">

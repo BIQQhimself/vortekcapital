@@ -71,7 +71,7 @@ export default function Admin() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">One Super Admin</p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">Admin command centre</h1>
+            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Admin command centre</h1>
             <p className="mt-1 text-sm text-muted-foreground">Queues, user records, test settings and the staging outbox in one place.</p>
           </div>
           <SimulatedTag label="Staging only" />
@@ -79,7 +79,7 @@ export default function Admin() {
 
         <AdminSecurityBanner onVerified={(expiresAt) => setSecurityExpiresAt(expiresAt)} />
 
-        <div className="flex flex-wrap gap-1 border-b border-border pb-px" role="tablist" aria-label="Admin sections">
+        <div className="scrollbar-thin flex gap-1 overflow-x-auto border-b border-border pb-px md:flex-wrap md:overflow-visible" role="tablist" aria-label="Admin sections">
           {SECTIONS.map((entry) => (
             <Link
               key={entry.key}
@@ -87,7 +87,7 @@ export default function Admin() {
               role="tab"
               aria-selected={section === entry.key}
               className={cn(
-                "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm",
+                "flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm",
                 section === entry.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >

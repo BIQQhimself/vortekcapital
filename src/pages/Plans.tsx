@@ -72,7 +72,10 @@ export default function Plans() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Allocate test capital</p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight">Investment plans</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-2xl font-semibold tracking-tight">Investment plans</h1>
+            <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">17 concepts</span>
+          </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             17 themed concepts across AI, stocks, crypto, technology, commodities, individual companies and forex. Minimums follow a fixed ladder that
             rises 11.9% per plan; that is a deposit minimum, not a return.
@@ -96,18 +99,28 @@ export default function Plans() {
         </div>
       </div>
 
+      <div className="scrollbar-thin -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by theme">
+        {themes.map((name) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => setTheme(name)}
+            aria-pressed={theme === name}
+            className={cn(
+              "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+              theme === name ? "border-primary/50 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:border-primary/30 hover:text-foreground",
+            )}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-end gap-2">
         <div className="relative min-w-[190px] flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search plans" className="h-10 pl-9" aria-label="Search plans" />
         </div>
-        <select value={theme} onChange={(event) => setTheme(event.target.value)} className="h-10 rounded-lg border border-input bg-background/60 px-3 text-sm" aria-label="Filter by theme">
-          {themes.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
         <select value={risk} onChange={(event) => setRisk(event.target.value)} className="h-10 rounded-lg border border-input bg-background/60 px-3 text-sm" aria-label="Filter by risk">
           {RISKS.map((name) => (
             <option key={name} value={name}>
@@ -128,6 +141,23 @@ export default function Plans() {
           credited gains are withdrawable before maturity; at maturity the remaining test principal is released. There is no fixed daily yield and no
           guaranteed payout.
         </p>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          Showing {filtered.length} of {plans.data?.plans.length ?? 17} plans
+          {theme !== "All themes" ? ` · ${theme}` : ""}
+          {risk !== "All risks" ? ` · ${risk} risk` : ""}
+        </span>
+        {(theme !== "All themes" || risk !== "All risks" || query) && (
+          <button
+            type="button"
+            onClick={() => { setTheme("All themes"); setRisk("All risks"); setQuery(""); }}
+            className="text-primary hover:underline"
+          >
+            Clear filters
+          </button>
+        )}
       </div>
 
       {plans.isLoading ? (

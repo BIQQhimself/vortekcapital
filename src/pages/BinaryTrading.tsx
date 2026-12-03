@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, ArrowDown, ArrowUp, Clock, Loader2, TimerReset } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Clock, Loader2, Maximize2, Minimize2, TimerReset } from "lucide-react";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
 import type { Asset, Candle, Trade } from "@/lib/types";
@@ -35,6 +35,9 @@ export default function BinaryTrading() {
   const [duration, setDuration] = useState(60);
   const [stake, setStake] = useState("25");
   const [error, setError] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [ticketActionsVisible, setTicketActionsVisible] = useState(false);
+  const ticketActionsRef = useRef<HTMLDivElement>(null);
   const now = useNow();
 
   useEffect(() => {
@@ -74,6 +77,20 @@ export default function BinaryTrading() {
   useEffect(() => {
     if (asset && duration < asset.minExpirySeconds) setDuration(60);
   }, [asset, duration]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [fullscreen]);
 
   const place = useMutation({
     mutationFn: (direction: "up" | "down") =>
@@ -117,7 +134,15 @@ export default function BinaryTrading() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
-        <section className="panel order-2 overflow-hidden lg:order-1" aria-labelledby="chart-heading">
+        <section
+          className={cn(
+            "panel order-1 overflow-hidden lg:order-1",
+            fullscreen && "fixed inset-0 z-50 m-0 flex flex-col overflow-y-auto rounded-none border-0 bg-background sm:p-4",
+          )}
+          aria-labelledby="chart-heading"
+          role={fullscreen ? "dialog" : undefined}
+          aria-modal={fullscreen ? true : undefined}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
             <div className="flex items-baseline gap-3">
               <h2 id="chart-heading" className="text-base font-semibold">
@@ -128,6 +153,15 @@ export default function BinaryTrading() {
             <div className="flex items-center gap-2">
               {quote?.simulated || asset?.simulated ? <SimulatedTag label="Replay" /> : null}
               <span className="figure text-lg font-semibold">{livePrice ? `$${formatPrice(livePrice)}` : "—"}</span>
+              <button
+                type="button"
+                onClick={() => setFullscreen((value) => !value)}
+                className="tap-target inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground"
+                aria-label={fullscreen ? "Exit fullscreen chart" : "Open fullscreen chart"}
+                aria-pressed={fullscreen}
+              >
+                {fullscreen ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}
+              </button>
             </div>
           </div>
           <div className="px-2 pt-3 sm:px-4">
@@ -141,7 +175,7 @@ export default function BinaryTrading() {
                 livePrice={livePrice}
                 simulated={candles.data?.simulated}
                 label={asset?.name ?? symbol}
-                height={300}
+                height={fullscreen ? Math.max(320, Math.min(620, typeof window !== "undefined" ? window.innerHeight * 0.62 : 420)) : typeof window !== "undefined" && window.innerWidth < 640 ? 230 : 300}
               />
             )}
           </div>
@@ -157,7 +191,7 @@ export default function BinaryTrading() {
           ) : null}
         </section>
 
-        <section className="panel order-1 lg:order-2" aria-labelledby="ticket-heading">
+        <section className="panel order-2 lg:order-2" aria-labelledby="ticket-heading">
           <div className="panel-header">
             <h2 id="ticket-heading" className="text-sm font-semibold">
               Trade ticket
@@ -227,7 +261,7 @@ export default function BinaryTrading() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div ref={ticketActionsRef} className="grid grid-cols-2 gap-2">
               <Button
                 className="h-12 bg-success text-success-foreground hover:bg-success/90"
                 disabled={!canTrade || place.isPending || stakeNumber <= 0}
@@ -370,6 +404,23 @@ export default function BinaryTrading() {
           </>
         )}
       </section>
+
+      {!fullscreen && !ticketActionsVisible ? (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-border bg-card/95 px-3 py-2 backdrop-blur lg:hidden">
+          <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
+            <span>Stake <span className="figure text-foreground">{usd(stakeNumber)}</span></span>
+            <span>{asset?.symbol} · {durationLabel(duration)} expiry</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="h-10 bg-success text-success-foreground hover:bg-success/90" disabled={!canTrade || place.isPending || stakeNumber <= 0} onClick={() => place.mutate("up")} data-testid="quick-trade-up">
+              <ArrowUp className="mr-1.5 h-4 w-4" aria-hidden /> Up
+            </Button>
+            <Button className="h-10 bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={!canTrade || place.isPending || stakeNumber <= 0} onClick={() => place.mutate("down")} data-testid="quick-trade-down">
+              <ArrowDown className="mr-1.5 h-4 w-4" aria-hidden /> Down
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

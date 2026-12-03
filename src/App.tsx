@@ -20,6 +20,8 @@ const Support = lazy(() => import("@/pages/Support"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Admin = lazy(() => import("@/pages/Admin"));
+const Legal = lazy(() => import("@/pages/Legal"));
+const Wallet = lazy(() => import("@/pages/Wallet"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const queryClient = new QueryClient({
@@ -43,11 +45,15 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/privacy" element={<Legal />} />
+                <Route path="/terms" element={<Legal />} />
+                <Route path="/risk" element={<Legal />} />
                 <Route element={<AppShell />}>
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/deposit" element={<Deposit />} />
                   <Route path="/withdrawal" element={<Withdrawal />} />
                   <Route path="/plans" element={<Plans />} />
+                  <Route path="/wallet" element={<Wallet />} />
                   <Route path="/positions" element={<Positions />} />
                   <Route path="/binary-trading" element={<BinaryTrading />} />
                   <Route path="/transactions" element={<Transactions />} />

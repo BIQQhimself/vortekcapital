@@ -2,17 +2,18 @@
   "id": "/?source=manifest",
   "name": "Vortek Capital",
   "short_name": "Vortek",
-  "description": "Private staging workspace for test deposits, binary trading and themed plans. Simulated funds only.",
-  "theme_color": "#0d0f12",
-  "background_color": "#0d0f12",
+  "description": "Invite-only staging platform for simulated deposits, binary trades and themed investment plans. Simulated funds only.",
+  "theme_color": "#080D18",
+  "background_color": "#080D18",
   "display": "standalone",
   "display_override": ["standalone", "browser"],
   "orientation": "any",
   "scope": "/",
   "start_url": "/dashboard",
+  "categories": ["finance", "business"],
   "icons": [
-    { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

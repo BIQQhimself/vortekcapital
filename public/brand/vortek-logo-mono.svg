@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 48" fill="none" role="img" aria-label="Vortek Capital">
+  <path d="M5 11h7.2L19 33l6.8-22H33L22 41h-6L5 11Z" fill="currentColor"/>
+  <path d="M37.5 9a9.5 9.5 0 0 1 0 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="37.5" cy="9" r="2.1" fill="currentColor"/>
+  <text x="56" y="27" fill="currentColor" font-family="'Space Grotesk',Inter,sans-serif" font-size="19" font-weight="600" letter-spacing="4.2">VORTEK</text>
+  <text x="57" y="40" fill="currentColor" font-family="Inter,sans-serif" font-size="7.4" font-weight="500" letter-spacing="5.6" opacity=".7">CAPITAL</text>
+</svg>

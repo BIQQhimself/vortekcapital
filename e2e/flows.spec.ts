@@ -19,13 +19,14 @@ async function adminLogin(page: Page) {
 
 test("landing page explains the staging build and signs a tester in", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("calmer exchange workspace");
-  await expect(page.getByText("Private staging · invite only · simulated funds")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Clarity for every market decision");
+  await expect(page.getByText("Invite-only simulation environment")).toBeVisible();
+  await expect(page.getByText("Test credits only").first()).toBeVisible();
 
-  await page.getByRole("link", { name: /Sign in to staging/i }).click();
+  await page.getByRole("link", { name: /Enter staging/i }).first().click();
   await expect(page).toHaveURL(/\/auth/);
-  await page.getByLabel("Email").fill(TESTER.email);
-  await page.getByLabel("Password").fill(TESTER.password);
+  await page.getByTestId("login-email").fill(TESTER.email);
+  await page.getByTestId("login-password").fill(TESTER.password);
   await page.getByTestId("login-submit").click();
 
   await expect(page).toHaveURL(/\/dashboard/);

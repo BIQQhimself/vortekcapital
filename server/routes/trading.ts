@@ -50,7 +50,7 @@ router.get(
   '/market/quotes',
   wrap(async (req, res) => {
     const db = getDb();
-    requireAuth(req);
+    // Public market data only: cached CoinGecko quotes with source and timestamp.
     const symbols = String(req.query.symbols ?? '')
       .split(',')
       .map((symbol) => symbol.trim())

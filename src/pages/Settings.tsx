@@ -1,269 +1,215 @@
-import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { KeyRound, Loader2, LogOut, ShieldCheck, Ticket, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { api, errorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { User, Save, History, LogIn, Wallet, TrendingUp, ArrowDownCircle, Activity, Lock } from "lucide-react";
-import { format } from "date-fns";
-
-interface ActivityLog {
-  id: string;
-  action_type: string;
-  description: string;
-  created_at: string;
-}
+import { Field, Money, SimulatedTag, StatusPill } from "@/components/common/Primitives";
+import { InlineError, InlineNote } from "@/components/common/States";
+import { dateOnly } from "@/lib/format";
 
 export default function Settings() {
-  const { user, profile, refreshProfile } = useAuth();
-  const { toast } = useToast();
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [isUpdating, setIsUpdating] = useState(false);
-  
-  
-  // Activity logs
-  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
-  const [loadingLogs, setLoadingLogs] = useState(true);
+  const { user, session, logout, refresh } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
+  const [pinForm, setPinForm] = useState({ password: "", pin: "", confirm: "" });
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [voucherCode, setVoucherCode] = useState("");
+  const [voucherError, setVoucherError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (profile) {
-      setFullName(profile.full_name || "");
-      setPhone(profile.phone || "");
-    }
-  }, [profile]);
+  const changePassword = useMutation({
+    mutationFn: () => api.post("/api/auth/password", { currentPassword: passwordForm.current, newPassword: passwordForm.next }),
+    onSuccess: async () => {
+      toast.success("Password updated");
+      setPasswordForm({ current: "", next: "", confirm: "" });
+      setPasswordError(null);
+      await refresh();
+    },
+    onError: (caught) => setPasswordError(errorMessage(caught)),
+  });
 
-  useEffect(() => {
-    if (user) {
-      fetchActivityLogs();
-      // Log login activity
-      logLoginActivity();
-    }
-  }, [user]);
+  const savePin = useMutation({
+    mutationFn: () => api.post("/api/auth/pin", { pin: pinForm.pin, password: pinForm.password }),
+    onSuccess: async () => {
+      toast.success("Withdrawal PIN saved", { description: "It is stored hashed and never shown to staff." });
+      setPinForm({ password: "", pin: "", confirm: "" });
+      setPinError(null);
+      await refresh();
+    },
+    onError: (caught) => setPinError(errorMessage(caught)),
+  });
 
-  const logLoginActivity = async () => {
-    if (!user) return;
-    // Check if there's a recent login log (within 5 minutes)
-    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const { data: recentLog } = await supabase
-      .from('activity_logs')
-      .select('id')
-      .eq('user_id', user.id)
-      .eq('action_type', 'login')
-      .gte('created_at', fiveMinutesAgo)
-      .limit(1);
-    
-    if (!recentLog || recentLog.length === 0) {
-      await supabase.from('activity_logs').insert({
-        user_id: user.id,
-        action_type: 'login',
-        description: 'Logged into account'
-      });
-      fetchActivityLogs();
-    }
-  };
+  const redeem = useMutation({
+    mutationFn: () => api.post<{ amountUsd: number }>("/api/vouchers/redeem", { code: voucherCode.trim() }),
+    onSuccess: async (result) => {
+      toast.success("Voucher redeemed", { description: `${result.amountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} test credit added.` });
+      setVoucherCode("");
+      setVoucherError(null);
+      await refresh();
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    },
+    onError: (caught) => setVoucherError(errorMessage(caught)),
+  });
 
-  const fetchActivityLogs = async () => {
-    if (!user) return;
-    const { data, error } = await supabase
-      .from('activity_logs')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(20);
-    
-    if (!error && data) {
-      setActivityLogs(data);
-    }
-    setLoadingLogs(false);
-  };
-
-
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    
-    setIsUpdating(true);
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          full_name: fullName,
-          phone: phone
-        })
-        .eq('id', user.id);
-
-      if (error) throw error;
-      
-      // Log activity
-      await supabase.from('activity_logs').insert({
-        user_id: user.id,
-        action_type: 'profile_update',
-        description: 'Updated profile information'
-      });
-      
-      await refreshProfile();
-      fetchActivityLogs();
-      toast({ title: "Profile Updated", description: "Your information has been saved successfully." });
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-
-
-  const getActivityIcon = (actionType: string) => {
-    switch (actionType) {
-      case 'login':
-        return <LogIn className="h-4 w-4 text-blue-500" />;
-      case 'withdrawal_request':
-        return <Wallet className="h-4 w-4 text-red-500" />;
-      case 'deposit_request':
-        return <ArrowDownCircle className="h-4 w-4 text-green-500" />;
-      case 'investment':
-        return <TrendingUp className="h-4 w-4 text-primary" />;
-      case 'profile_update':
-        return <User className="h-4 w-4 text-purple-500" />;
-      case 'withdrawal_pin_set':
-        return <Lock className="h-4 w-4 text-yellow-500" />;
-      default:
-        return <Activity className="h-4 w-4 text-muted-foreground" />;
-    }
-  };
+  if (!user) return null;
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Account Settings</h1>
-          <p className="text-muted-foreground mt-1">Manage your account information and security</p>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Profile Information */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-foreground flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" />
-                Profile Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleUpdateProfile} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={profile?.email || ""}
-                    disabled
-                    className="bg-muted border-border"
-                  />
-                  <p className="text-xs text-muted-foreground">Email cannot be changed</p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="fullName">Full Name</Label>
-                  <Input
-                    id="fullName"
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className="bg-input border-border"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Enter your phone number"
-                    className="bg-input border-border"
-                  />
-                </div>
-
-                <Button type="submit" className="w-full" disabled={isUpdating}>
-                  <Save className="h-4 w-4 mr-2" />
-                  {isUpdating ? "Saving..." : "Save Changes"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-
-
-          {/* Account Info */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-foreground">Account Details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="p-4 rounded-lg bg-secondary">
-                  <p className="text-sm text-muted-foreground">Member Since</p>
-                  <p className="text-lg font-medium text-foreground">
-                    {profile?.created_at ? new Date(profile.created_at).toLocaleDateString() : "-"}
-                  </p>
-                </div>
-                <div className="p-4 rounded-lg bg-secondary">
-                  <p className="text-sm text-muted-foreground">Referral Code</p>
-                  <p className="text-lg font-mono font-medium text-primary">{profile?.referral_code || "-"}</p>
-                </div>
-                <div className="p-4 rounded-lg bg-secondary">
-                  <p className="text-sm text-muted-foreground">Bonus Code</p>
-                  <p className="text-lg font-mono font-medium text-primary">{profile?.bonus_code || "-"}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Activity Log */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-foreground flex items-center gap-2">
-                <History className="h-5 w-5 text-primary" />
-                Recent Activity
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loadingLogs ? (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
-                </div>
-              ) : activityLogs.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No activity recorded yet</p>
-              ) : (
-                <div className="space-y-3 max-h-80 overflow-y-auto">
-                  {activityLogs.map((log) => (
-                    <div key={log.id} className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50">
-                      <div className="p-2 rounded-full bg-secondary">
-                        {getActivityIcon(log.action_type)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-foreground">{log.description}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(log.created_at), 'MMM dd, yyyy HH:mm')}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-xs shrink-0">
-                        {log.action_type.replace('_', ' ')}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+    <div className="space-y-5">
+      <div>
+        <p className="eyebrow">Account</p>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Manage your sign-in, withdrawal PIN and staging profile.</p>
       </div>
-    </DashboardLayout>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <UserRound className="h-4 w-4 text-primary" aria-hidden /> Profile
+            </h2>
+            <SimulatedTag label="Test account" />
+          </div>
+          <div className="panel-body space-y-3 text-sm">
+            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+              <span className="text-muted-foreground">Name</span>
+              <span>{user.fullName}</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+              <span className="text-muted-foreground">Email</span>
+              <span className="truncate">{user.email}</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+              <span className="text-muted-foreground">Role</span>
+              <span className="capitalize">{user.role === "admin" ? "Super Admin" : "Tester"}</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-border/60 pb-2">
+              <span className="text-muted-foreground">Member since</span>
+              <span>{dateOnly(user.createdAt)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Available balance</span>
+              <Money value={user.availableUsd} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Reserved</span>
+              <Money value={user.reservedUsd} />
+            </div>
+            <Button
+              variant="outline"
+              className="mt-2 w-full"
+              onClick={async () => {
+                await logout();
+                queryClient.clear();
+                navigate("/");
+              }}
+            >
+              <LogOut className="mr-2 h-4 w-4" aria-hidden /> Sign out
+            </Button>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <KeyRound className="h-4 w-4 text-primary" aria-hidden /> Password
+            </h2>
+          </div>
+          <div className="panel-body space-y-3">
+            <Field label="Current password" htmlFor="pw-current">
+              <Input id="pw-current" type="password" autoComplete="current-password" value={passwordForm.current} onChange={(event) => setPasswordForm({ ...passwordForm, current: event.target.value })} />
+            </Field>
+            <Field label="New password" htmlFor="pw-next" hint="At least 10 characters.">
+              <Input id="pw-next" type="password" autoComplete="new-password" value={passwordForm.next} onChange={(event) => setPasswordForm({ ...passwordForm, next: event.target.value })} />
+            </Field>
+            <Field label="Confirm new password" htmlFor="pw-confirm">
+              <Input id="pw-confirm" type="password" autoComplete="new-password" value={passwordForm.confirm} onChange={(event) => setPasswordForm({ ...passwordForm, confirm: event.target.value })} />
+            </Field>
+            <InlineError message={passwordError ?? (passwordForm.next && passwordForm.next !== passwordForm.confirm ? "Passwords do not match." : null)} />
+            <Button
+              disabled={changePassword.isPending || !passwordForm.current || passwordForm.next.length < 10 || passwordForm.next !== passwordForm.confirm}
+              onClick={() => changePassword.mutate()}
+            >
+              {changePassword.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null} Update password
+            </Button>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden /> Withdrawal PIN
+            </h2>
+            {user.pinSet ? <StatusPill status="approved" label="PIN set" /> : <StatusPill status="pending" label="Not set" />}
+          </div>
+          <div className="panel-body space-y-3">
+            {session?.pin?.lockedUntil ? (
+              <p className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning">
+                PIN attempts are locked until {new Date(session.pin.lockedUntil).toLocaleTimeString()}.
+              </p>
+            ) : null}
+            <p className="text-sm text-muted-foreground">Choose a 6-digit PIN privately. Support can start a reset but can never see or set it for you.</p>
+            <Field label="Account password" htmlFor="pin-password-settings">
+              <Input id="pin-password-settings" type="password" autoComplete="current-password" value={pinForm.password} onChange={(event) => setPinForm({ ...pinForm, password: event.target.value })} />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={user.pinSet ? "New PIN" : "PIN"} htmlFor="pin-new-settings">
+                <Input id="pin-new-settings" inputMode="numeric" maxLength={6} value={pinForm.pin} onChange={(event) => setPinForm({ ...pinForm, pin: event.target.value.replace(/\D/g, "") })} />
+              </Field>
+              <Field label="Confirm PIN" htmlFor="pin-confirm-settings">
+                <Input id="pin-confirm-settings" inputMode="numeric" maxLength={6} value={pinForm.confirm} onChange={(event) => setPinForm({ ...pinForm, confirm: event.target.value.replace(/\D/g, "") })} />
+              </Field>
+            </div>
+            <InlineError message={pinError ?? (pinForm.pin && pinForm.pin !== pinForm.confirm ? "PINs do not match." : null)} />
+            <Button
+              disabled={savePin.isPending || pinForm.pin.length !== 6 || pinForm.pin !== pinForm.confirm || !pinForm.password}
+              onClick={() => savePin.mutate()}
+            >
+              {savePin.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null} {user.pinSet ? "Change PIN" : "Set PIN"}
+            </Button>
+            <InlineNote>Never send your PIN in chat or email. Staff will never ask for it.</InlineNote>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Ticket className="h-4 w-4 text-primary" aria-hidden /> Redeem a voucher
+            </h2>
+            <SimulatedTag label="Test credit" />
+          </div>
+          <div className="panel-body space-y-3">
+            <p className="text-sm text-muted-foreground">Each voucher code works once. Test credits are simulated and cannot be withdrawn as cash.</p>
+            <Field label="Voucher code" htmlFor="voucher-redeem">
+              <Input id="voucher-redeem" value={voucherCode} onChange={(event) => setVoucherCode(event.target.value.toUpperCase())} placeholder="VORTEK-TEST-CODE" className="font-mono" />
+            </Field>
+            <InlineError message={voucherError} />
+            <Button disabled={redeem.isPending || voucherCode.trim().length < 4} onClick={() => redeem.mutate()}>
+              {redeem.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null} Redeem code
+            </Button>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <h2 className="text-sm font-semibold">Staging environment</h2>
+          </div>
+          <div className="panel-body space-y-2 text-sm text-muted-foreground">
+            <p>This build runs with simulated balances, testnet deposit addresses and manual payouts. Nothing here is a live financial service.</p>
+            <p>Email confirmations are captured in a staging outbox. Support replies and account notices stay in-app.</p>
+            <p>Market quotes: CoinGecko free API, cached server-side. Replay prices are labelled simulated.</p>
+            <Button asChild variant="outline" size="sm" className="mt-2">
+              <a href="/api/health" target="_blank" rel="noreferrer">
+                View environment health
+              </a>
+            </Button>
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

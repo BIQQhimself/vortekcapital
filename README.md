@@ -1,71 +1,143 @@
-# Welcome to your our reliable platfform
+# Vortek Capital — private staging exchange
 
-## Project info
+Vortek Capital is a private, invite-only staging workspace for testing exchange-style flows: testnet
+deposits, USD balances, binary trades, themed investment plans, withdrawals, vouchers and support.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+> **Simulated funds only.** Balances, settlements and results are simulated. There are no mainnet
+> deposits, no real payouts and no live order routing in this build. Testnet addresses accept
+> simulated payments only. CoinGecko quotes are real market data and are labelled with source and
+> freshness; replay prices are clearly marked simulated.
 
-## How can I edit this code?
+## Stack
 
-There are several ways of editing your application.
+- Frontend: Vite + React 18 + TypeScript + Tailwind, React Router, TanStack Query
+- Backend: Node 24 + Express + SQLite (`node:sqlite`), cookie sessions, server-side settlement
+- Tests: `node --test` integration suite, Playwright end-to-end (desktop + mobile Chromium)
 
+The original Lovable/Supabase prototype was replaced with the self-hosted Node API in `server/`.
+The unused Supabase edge functions and migrations were removed; earlier revisions in Git history still contain them.
 
+## Quick start
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Requires Node 24 (developed on v24.22.3).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+npm ci                # reproducible install from package-lock.json
+npm run db:reset      # create SQLite schema + seed plans, assets, test admin and tester
+npm run dev           # API on :12001, Vite on :12000 (proxies /api)
 ```
 
-**Edit a file directly in GitHub**
+Open http://localhost:12000.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Seeded accounts (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `TESTER_EMAIL` / `TESTER_PASSWORD`
+before `db:reset`):
 
-**Use GitHub Codespaces**
+| Role | Email | Password |
+| --- | --- | --- |
+| Super Admin | `admin@vortek.test` | `VortekAdmin!2026` |
+| Tester | `tester@vortek.test` | `VortekTester!2026` |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Change these before sharing a staging URL. Registration is invite-only; the Super Admin issues
+invite codes in **Super Admin → User management**.
 
-## What technologies are used for this project?
+### Production-style local run
 
-This project is built with:
+```sh
+npm run build         # tsc -b + vite build into dist/
+npm start             # Node serves the API and dist/ on PORT (default 12001)
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+Open http://localhost:12001.
 
-## How can I deploy this project?
+## Configuration
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+Copy `.env.example` to `.env` and fill in what you need. Secrets stay server-side; nothing is
+exposed to the browser.
 
-## Can I connect a custom domain to my Lovable project?
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | API/static server port (default `12001`) |
+| `DATABASE_FILE` | SQLite path (default `server/data/vortek.sqlite`) |
+| `ADMIN_*`, `TESTER_*` | Seed credentials, used only on first seed/reset |
+| `COINGECKO_API_KEY` | Optional CoinGecko demo key; free tier works without one |
+| `FINNHUB_API_KEY`, `TWELVEDATA_API_KEY`, `OANDA_API_KEY` | Optional non-crypto feeds, enabled per provider in Super Admin → Market data |
 
-Yes, you can!
+## What is implemented
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+- **Dashboard**: market ticker, USD portfolio, watchlist with 24h change, open positions, recent
+  activity, deposit and withdraw actions. Simulated balances are tagged throughout.
+- **Deposits**: BTC (Bitcoin testnet), USDT (TRON Nile), SOL (Solana devnet). Unique address per
+  request, QR from that address, network shown, old instructions preserved. Simulated payment
+  detection verifies network, destination, asset, amount and transaction evidence. Matched deposits
+  show **Pending**, are excluded from available funds, and credit once on approval at the USD value
+  locked at first verification. Unmatched or wrong-network payments go to an exception queue.
+- **Withdrawals**: USDT on TRON, manual approval, balance reserved once, released on decline,
+  approval and payout confirmation tracked separately. PIN is set privately in Settings; Support can
+  start a reset but never sees the PIN.
+- **Binary trading**: searchable asset picker, ticker strip, chart beside controls on desktop, trade
+  ticket above the chart on mobile, expiry from 5 seconds on the replay feed, countdown, open trades
+  and history. Server-side expiry and settlement; unverifiable expiry voids the trade and returns the
+  stake once. Live crypto feeds cannot accept 5-second trades.
+- **Plans**: 17 concepts across AI, stocks, crypto, technology, commodities, individual companies and
+  forex, with licensed illustrative photography and credits. Minimums follow
+  `500 × 1.119^(n − 1)` rounded once to cents. 30-day lock, daily simulated performance entries,
+  credited gains withdrawable before maturity, principal released at maturity. No fixed yield.
+- **Super Admin**: pending deposits, withdrawals, unread support and user management on the home
+  screen; searchable user profiles with balance, activity, support history and reasoned adjustments;
+  deposit coin/network toggles and test address pools; provider and symbol mapping with feed health;
+  expiring single-use vouchers; shared support inbox; staging email outbox; audit log; test clock.
+- **Support and email**: one Get help entry point per viewport, topic-based threads, unread state.
+  Email confirmations are written to the staging outbox only (deposits, confirmed withdrawals,
+  investment openings) and deduplicated on retries.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Market data rules
+
+- Crypto dashboard quotes come from CoinGecko's free API, batched and cached server-side, with source
+  and age shown. The key never reaches the browser.
+- Non-crypto providers are disabled by default and must be configured by the Super Admin with
+  server-side keys. Missing, disabled, closed or stale feeds block new trades and show why.
+- CoinGecko's free cached quotes cannot verify a five-second expiry, so 5-second tests are enabled
+  only on the clearly labelled replay feed.
+
+## Testing
+
+```sh
+npm run lint          # ESLint (0 errors; only fast-refresh warnings)
+npm test              # backend integration suite (17 tests)
+npm run build         # typecheck + production build
+npx playwright test   # 18 end-to-end tests: desktop 1440×900 and Pixel 7
+```
+
+Playwright needs a built app and a running server:
+
+```sh
+npm run build && npm start &
+npx playwright install chromium
+npx playwright test
+```
+
+Screenshots from the last run land in `artifacts/` (ignored by git).
+
+## Layout
+
+```
+server/            Express API, SQLite schema, ledger, deposits, withdrawals, plans, trading, admin
+server/test/       node --test integration suite
+src/               React app (pages, components, contexts, lib)
+e2e/               Playwright flows
+public/            static manifest, cleanup-only sw.js, icons
+docs/              staging deployment and usability scripts
+```
+
+## PWA notes (per AGENTS.md)
+
+- `public/manifest.webmanifest` is static and used for home-screen installation.
+- No service worker is registered by the app and no app-shell caching is used.
+- `public/sw.js` remains for one cleanup release: returning installations update it, it removes only
+  its own workbox precache/runtime caches (plus the old `crypto-prices-cache`), preserves messaging
+  caches, then unregisters itself.
+
+## Documentation
+
+- [Staging deployment](docs/STAGING.md)
+- [Beginner usability script](docs/USABILITY.md)

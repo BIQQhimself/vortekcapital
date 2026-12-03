@@ -1,201 +1,142 @@
-import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { TransactionDetailModal } from "@/components/transactions/TransactionDetailModal";
-import { Web3TransactionHistory } from "@/components/transactions/Web3TransactionHistory";
-import { format } from "date-fns";
-import { ArrowDownCircle, ArrowUpCircle, TrendingUp, Gift, RefreshCw, History } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Receipt } from "lucide-react";
+import { api } from "@/lib/api";
+import type { TransactionItem } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState, ErrorState, LoadingPanel } from "@/components/common/States";
+import { Money, SimulatedTag, StatusPill } from "@/components/common/Primitives";
+import { dateTime, shortAddress } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-interface Transaction {
-  id: string;
-  type: string;
-  amount: number;
-  status: string;
-  created_at: string;
-  network?: string;
-  wallet_address?: string;
-  receipt_url?: string;
-  rejection_reason?: string;
-  admin_note?: string;
-  reference_id?: string;
-}
-
-const getTransactionIcon = (type: string) => {
-  switch (type) {
-    case 'deposit':
-      return <ArrowDownCircle className="h-5 w-5 text-green-500" />;
-    case 'withdrawal':
-      return <ArrowUpCircle className="h-5 w-5 text-red-500" />;
-    case 'investment':
-      return <TrendingUp className="h-5 w-5 text-primary" />;
-    case 'return':
-      return <Gift className="h-5 w-5 text-primary" />;
-    case 'refund':
-      return <RefreshCw className="h-5 w-5 text-blue-500" />;
-    case 'trade':
-      return <TrendingUp className="h-5 w-5 text-cyan-500" />;
-    case 'trade_profit':
-      return <Gift className="h-5 w-5 text-emerald-500" />;
-    case 'referral_bonus':
-    case 'referral_commission':
-      return <Gift className="h-5 w-5 text-purple-500" />;
-    default:
-      return <ArrowDownCircle className="h-5 w-5 text-muted-foreground" />;
-  }
-};
-
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'approved':
-      return 'bg-green-500/20 text-green-500 border-green-500/30';
-    case 'pending':
-      return 'bg-yellow-500/20 text-yellow-500 border-yellow-500/30';
-    case 'rejected':
-      return 'bg-red-500/20 text-red-500 border-red-500/30';
-    default:
-      return 'bg-muted text-muted-foreground';
-  }
-};
-
-const formatType = (type: string) => {
-  return type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-};
+const filters = [
+  { key: "all", label: "All" },
+  { key: "deposit", label: "Deposits" },
+  { key: "withdrawal", label: "Withdrawals" },
+  { key: "trade", label: "Trades" },
+  { key: "ledger", label: "Balance changes" },
+];
 
 export default function Transactions() {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const { user } = useAuth();
+  const [filter, setFilter] = useState("all");
+  const [selected, setSelected] = useState<TransactionItem | null>(null);
+  const transactions = useQuery({ queryKey: ["transactions"], queryFn: () => api.get<{ items: TransactionItem[] }>("/api/transactions"), refetchInterval: 20_000 });
 
-  useEffect(() => {
-    if (!user) return;
-    fetchTransactions();
-    const ch = supabase
-      .channel(`tx-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${user.id}` }, () => fetchTransactions())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [user]);
+  const items = useMemo(() => {
+    const list = transactions.data?.items ?? [];
+    if (filter === "all") return list;
+    if (filter === "ledger") return list.filter((item) => item.type === "ledger" && !["deposit_credit", "withdrawal_payout", "withdrawal_reserve"].includes(item.kind));
+    return list.filter((item) => item.type === filter);
+  }, [transactions.data, filter]);
 
-  const fetchTransactions = async () => {
-    const { data, error } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user?.id)
-      .order('created_at', { ascending: false });
-
-    if (!error && data) {
-      setTransactions(data);
-    }
-    setLoading(false);
-  };
-
-  const handleTransactionClick = (transaction: Transaction) => {
-    setSelectedTransaction(transaction);
-    setModalOpen(true);
-  };
-
-  const filterTransactions = (type?: string) => {
-    if (!type) return transactions;
-    return transactions.filter(t => t.type === type);
-  };
-
-  const TransactionList = ({ items }: { items: Transaction[] }) => (
-    <div className="space-y-3">
-      {items.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <History className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p>No transactions found</p>
-        </div>
-      ) : (
-        items.map((tx) => (
-          <div
-            key={tx.id}
-            onClick={() => handleTransactionClick(tx)}
-            className="flex items-center justify-between p-4 rounded-lg bg-secondary/50 border border-border hover:bg-secondary cursor-pointer transition-colors"
-          >
-            <div className="flex items-center gap-4">
-              {getTransactionIcon(tx.type)}
-              <div>
-                <p className="font-medium text-foreground">{formatType(tx.type)}</p>
-                <p className="text-sm text-muted-foreground">
-                  {format(new Date(tx.created_at), 'MMM dd, yyyy HH:mm')}
-                </p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className={`font-bold ${tx.type === 'withdrawal' || tx.type === 'investment' || tx.type === 'trade' ? 'text-red-500' : 'text-green-500'}`}>
-                {tx.type === 'withdrawal' || tx.type === 'investment' || tx.type === 'trade' ? '-' : '+'}${tx.amount.toLocaleString()}
-              </p>
-              <Badge className={`${getStatusColor(tx.status)} text-xs`}>
-                {tx.status}
-              </Badge>
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
+  if (transactions.isLoading) return <LoadingPanel label="Loading activity" rows={5} />;
+  if (transactions.isError) return <ErrorState message="Activity could not load." onRetry={() => transactions.refetch()} />;
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground">Transaction History</h1>
-          <p className="text-muted-foreground mt-1">Tap any transaction to view, share or save its receipt</p>
-        </div>
-
-        {/* Web3 Wallet Deposits Section */}
-        <Web3TransactionHistory />
-
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="text-foreground flex items-center gap-2">
-              <History className="h-5 w-5 text-primary" />
-              All Transactions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
-              </div>
-            ) : (
-              <Tabs defaultValue="all" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 mb-6">
-                  <TabsTrigger value="all">All</TabsTrigger>
-                  <TabsTrigger value="deposits">Deposits</TabsTrigger>
-                  <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
-                  <TabsTrigger value="investments">Investments</TabsTrigger>
-                </TabsList>
-                <TabsContent value="all">
-                  <TransactionList items={transactions} />
-                </TabsContent>
-                <TabsContent value="deposits">
-                  <TransactionList items={filterTransactions('deposit')} />
-                </TabsContent>
-                <TabsContent value="withdrawals">
-                  <TransactionList items={filterTransactions('withdrawal')} />
-                </TabsContent>
-                <TabsContent value="investments">
-                  <TransactionList items={transactions.filter(t => t.type === 'investment' || t.type === 'return')} />
-                </TabsContent>
-              </Tabs>
-            )}
-          </CardContent>
-        </Card>
-
-        <TransactionDetailModal
-          transaction={selectedTransaction}
-          open={modalOpen}
-          onOpenChange={setModalOpen}
-        />
+    <div className="space-y-5">
+      <div>
+        <p className="eyebrow">Everything that moved</p>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight">Activity</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Deposits, withdrawals, trades, plan results and balance changes in one ledger view.</p>
       </div>
-    </DashboardLayout>
+
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter activity">
+        {filters.map((entry) => (
+          <button
+            key={entry.key}
+            role="tab"
+            aria-selected={filter === entry.key}
+            onClick={() => setFilter(entry.key)}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-xs",
+              filter === entry.key ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+
+      {items.length === 0 ? (
+        <EmptyState title="Nothing here yet" description="Activity appears after a deposit, trade, plan result or adjustment." icon={Receipt} />
+      ) : (
+        <div className="panel overflow-x-auto">
+          <table className="data-table min-w-[760px]">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Type</th>
+                <th>Detail</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id} className="hover:bg-muted/30">
+                  <td className="whitespace-nowrap text-xs text-muted-foreground">{dateTime(item.createdAt)}</td>
+                  <td>
+                    <span className="text-sm">{item.title}</span>
+                    {item.type === "trade" ? <SimulatedTag label="Simulated" className="ml-2" /> : null}
+                  </td>
+                  <td className="max-w-[320px] truncate text-xs text-muted-foreground">{item.detail ?? "—"}</td>
+                  <td>
+                    <Money value={item.amountUsd} sign colorize={item.amountUsd !== 0} />
+                  </td>
+                  <td>
+                    <StatusPill status={item.status} />
+                  </td>
+                  <td>
+                    <Button variant="ghost" size="sm" onClick={() => setSelected(item)}>
+                      Details
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent className="max-w-md">
+          {selected ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-base">{selected.title}</DialogTitle>
+              </DialogHeader>
+              <dl className="space-y-2.5 text-sm">
+                {[
+                  ["Amount", <Money key="amount" value={selected.amountUsd} sign colorize />],
+                  ["Status", <StatusPill key="status" status={selected.status} />],
+                  ["Recorded", dateTime(selected.createdAt)],
+                  ["Detail", selected.detail ?? "—"],
+                  ["Reference", selected.refId ?? "—"],
+                  ["Transaction hash", selected.txHash ? shortAddress(selected.txHash, 12, 8) : "—"],
+                  [
+                    "Locked quote",
+                    selected.quote ? (
+                      <span key="quote">
+                        ${selected.quote.price.toLocaleString("en-US", { maximumFractionDigits: 8 })} · {selected.quote.source} · {dateTime(selected.quote.fetchedAt)}
+                      </span>
+                    ) : (
+                      "—"
+                    ),
+                  ],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="flex items-start justify-between gap-4 border-b border-border/60 pb-2 last:border-0">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="max-w-[62%] break-words text-right">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-[11px] text-muted-foreground">This receipt reflects simulated staging records only.</p>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

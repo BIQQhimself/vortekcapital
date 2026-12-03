@@ -1,394 +1,285 @@
-import { TransactionDetailModal } from "@/components/transactions/TransactionDetailModal";
-import { useState, useEffect } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { ArrowUpFromLine, Info, KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { api, errorMessage } from "@/lib/api";
+import type { PinStatus, Withdrawal } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { Wallet, AlertTriangle, Lock, Settings } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { VideoBackground } from "@/components/layout/VideoBackground";
-import { Web3WithdrawConnect } from "@/components/withdrawal/Web3WithdrawConnect";
-import { Separator } from "@/components/ui/separator";
+import { Field, Money, SimulatedTag, StatusPill } from "@/components/common/Primitives";
+import { EmptyState, InlineError, InlineNote, LoadingPanel } from "@/components/common/States";
+import { dateTime, shortAddress } from "@/lib/format";
 
-const networks = [
-  { value: "bep20", label: "BNB Smart Chain (BEP20)" },
-  { value: "erc20", label: "Ethereum (ERC20)" },
-  { value: "trc20", label: "Tron (TRC20)" },
-];
+type Options = {
+  options: { asset: string; network: string; networkLabel: string; feeCents: number; minCents: number; maxCents: number; manualApproval: boolean };
+  pin: PinStatus;
+};
 
-const balanceSources = [
-  { value: "returns_first", label: "Investment Returns First" },
-  { value: "balance_first", label: "Main Balance First" },
-  { value: "returns_only", label: "Investment Returns Only" },
-  { value: "balance_only", label: "Main Balance Only" },
-];
+export default function WithdrawalPage() {
+  const queryClient = useQueryClient();
+  const [amount, setAmount] = useState("100");
+  const [destination, setDestination] = useState("");
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [setup, setSetup] = useState({ password: "", pin: "", confirm: "" });
+  const [setupError, setSetupError] = useState<string | null>(null);
 
-export default function Withdrawal() {
-  const [amount, setAmount] = useState("");
-  const [network, setNetwork] = useState("");
-  const [walletAddress, setWalletAddress] = useState("");
-  const [balanceSource, setBalanceSource] = useState("returns_first");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [withdrawalPassword, setWithdrawalPassword] = useState("");
-  const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [hasWithdrawalPassword, setHasWithdrawalPassword] = useState<boolean | null>(null);
-  const [receiptTx, setReceiptTx] = useState<any>(null);
-  const { toast } = useToast();
-  const { user, profile, refreshProfile } = useAuth();
-  const navigate = useNavigate();
+  const options = useQuery({ queryKey: ["withdrawal-options"], queryFn: () => api.get<Options>("/api/withdrawals/options") });
+  const balance = useQuery({ queryKey: ["balance"], queryFn: () => api.get<{ availableUsd: number; reservedUsd: number; totalUsd: number }>("/api/balance") });
+  const withdrawals = useQuery({ queryKey: ["withdrawals"], queryFn: () => api.get<{ withdrawals: Withdrawal[] }>("/api/withdrawals") });
 
-  const mainBalance = profile?.balance || 0;
-  const investmentReturns = profile?.investment_returns || 0;
-  const isBalanceLocked = (profile as any)?.balance_locked;
-  
-  const getAvailableBalance = () => {
-    switch (balanceSource) {
-      case "returns_only": return investmentReturns;
-      case "balance_only": return mainBalance;
-      default: return mainBalance + investmentReturns;
-    }
-  };
-  
-  const availableBalance = getAvailableBalance();
+  const config = options.data?.options;
+  const amountNumber = Number(amount) || 0;
+  const amountCents = Math.round(amountNumber * 100);
+  const fee = config ? config.feeCents / 100 : 1;
+  const net = Math.max(0, amountNumber - fee);
+  const available = balance.data?.availableUsd ?? 0;
 
-  useEffect(() => {
-    checkWithdrawalPassword();
-  }, [user]);
+  const validation = useMemo(() => {
+    if (!config) return null;
+    if (amountCents < config.minCents) return `Minimum withdrawal is $${(config.minCents / 100).toFixed(2)}.`;
+    if (amountCents > config.maxCents) return `Maximum per request is $${(config.maxCents / 100).toFixed(2)}.`;
+    if (amountCents > Math.round(available * 100)) return "Amount is higher than your available balance.";
+    return null;
+  }, [amountCents, available, config]);
 
-  const checkWithdrawalPassword = async () => {
-    if (!user) return;
-    const { data } = await (supabase.rpc as any)('has_withdrawal_pin');
-    setHasWithdrawalPassword(!!data);
-  };
+  const setPinMutation = useMutation({
+    mutationFn: () => api.post<{ pin: PinStatus }>("/api/auth/pin", { pin: setup.pin, password: setup.password }),
+    onSuccess: () => {
+      toast.success("Withdrawal PIN saved", { description: "Choose it privately. Support can never see it." });
+      setSetup({ password: "", pin: "", confirm: "" });
+      setSetupError(null);
+      queryClient.invalidateQueries({ queryKey: ["withdrawal-options"] });
+      queryClient.invalidateQueries({ queryKey: ["session"] });
+    },
+    onError: (caught) => setSetupError(errorMessage(caught)),
+  });
 
-  const verifyWithdrawalPassword = async (): Promise<boolean> => {
-    if (!user) return false;
-    const { data } = await (supabase.rpc as any)('verify_withdrawal_pin', { pin: withdrawalPassword });
-    return !!data;
-  };
+  const request = useMutation({
+    mutationFn: () =>
+      api.post<{ withdrawal: { id: string; netUsd: number } }>("/api/withdrawals", {
+        amountUsd: amountNumber,
+        destination: destination.trim(),
+        pin,
+      }),
+    onSuccess: (result) => {
+      toast.success("Withdrawal requested", { description: `$${result.withdrawal.netUsd.toFixed(2)} USDT expected after the network fee.` });
+      setPin("");
+      setError(null);
+      queryClient.invalidateQueries({ queryKey: ["withdrawals"] });
+      queryClient.invalidateQueries({ queryKey: ["balance"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (caught) => setError(errorMessage(caught)),
+  });
 
-  const initiateWithdrawal = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!user || !amount || !network || !walletAddress) {
-      toast({ title: "Error", description: "Please fill all fields", variant: "destructive" });
-      return;
-    }
-
-    const withdrawAmount = parseFloat(amount);
-    if (withdrawAmount > availableBalance) {
-      toast({ title: "Insufficient Balance", description: "You don't have enough funds", variant: "destructive" });
-      return;
-    }
-
-    if (withdrawAmount < 10) {
-      toast({ title: "Minimum Withdrawal", description: "Minimum withdrawal amount is $10", variant: "destructive" });
-      return;
-    }
-
-    // Check if user has withdrawal PIN set
-    if (hasWithdrawalPassword === false) {
-      toast({ 
-        title: "Withdrawal PIN Required", 
-        description: "Please contact support to have your withdrawal PIN set up", 
-        variant: "destructive" 
-      });
-      navigate('/settings');
-      return;
-    }
-
-    // Show password verification modal
-    setShowPasswordModal(true);
-  };
-
-  const handleSubmitWithPassword = async () => {
-    setShowPasswordModal(false);
-    setIsSubmitting(true);
-
-    try {
-      const withdrawAmount = parseFloat(amount);
-
-      const { data: txRow, error: rpcError } = await (supabase.rpc as any)('request_withdrawal', {
-        p_amount: withdrawAmount,
-        p_network: network,
-        p_wallet: walletAddress,
-        p_source: balanceSource,
-        p_pin: withdrawalPassword,
-      });
-      if (rpcError) throw rpcError;
-      setReceiptTx(txRow);
-
-      // Fire-and-forget admin notification (don't block the user)
-      supabase.functions.invoke('send-admin-notification', {
-        body: {
-          type: 'withdrawal',
-          data: {
-            userEmail: profile?.email || user!.email,
-            userName: profile?.full_name || 'User',
-            amount: withdrawAmount,
-            network,
-            walletAddress,
-            timestamp: new Date().toLocaleString()
-          }
-        }
-      }).catch(() => {});
-
-      await refreshProfile();
-
-      toast({ title: "Withdrawal Submitted!", description: "Your withdrawal is pending system verification." });
-      setAmount("");
-      setNetwork("");
-      setWalletAddress("");
-      setWithdrawalPassword("");
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const needsPin = options.data?.pin && (!options.data.pin.isSet || options.data.pin.resetRequired);
 
   return (
-    <DashboardLayout>
-      <VideoBackground />
-      <div className="space-y-6 relative z-10">
-        <div className="prestige-card p-6">
-          <span className="eyebrow">Settlements · PIN protected</span>
-          <h1 className="text-2xl md:text-3xl font-display font-black text-foreground mt-2">
-            <span className="prestige-text">Withdraw Funds</span>
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Move earnings off-platform. Confirm with your 4-digit security PIN.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <div>
+        <p className="eyebrow">Move funds out</p>
+        <h1 className="mt-1 text-xl font-semibold tracking-tight">Withdraw</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Withdrawals run on USDT (TRC-20) testnet and are reviewed manually. The amount is reserved as soon as you submit, and released if the request
+          is declined.
+        </p>
+      </div>
 
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Withdrawal Form */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-foreground flex items-center gap-2">
-                <Wallet className="h-5 w-5 text-primary" />
-                Withdrawal Request
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={initiateWithdrawal} className="space-y-6">
-                {/* Balance Locked Warning */}
-                {isBalanceLocked && (
-                  <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
-                    <div className="flex items-start gap-3">
-                      <Lock className="h-6 w-6 text-destructive shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-sm text-destructive font-bold">Balance Frozen</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          <span className="font-medium text-foreground">Reason: </span>
-                          {(profile as any)?.balance_lock_reason || "Your balance has been frozen by the system."}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Please open the in-app chat to speak with support for assistance.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Withdrawal PIN Status */}
-                {!isBalanceLocked && hasWithdrawalPassword === false && (
-                  <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                    <div className="flex items-center gap-2">
-                      <Lock className="h-5 w-5 text-yellow-500" />
-                      <div>
-                        <p className="text-sm text-yellow-500 font-medium">Withdrawal PIN Required</p>
-                        <p className="text-xs text-muted-foreground">
-                          Please contact support to have your withdrawal PIN set up before withdrawing.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Available Balance */}
-                <div className="p-4 rounded-lg bg-secondary border border-border">
-                  <p className="text-sm text-muted-foreground">Available Balance</p>
-                  <p className="text-2xl font-bold gold-text">${availableBalance.toLocaleString()}</p>
-                  <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-                    <span>Balance: ${profile?.balance?.toLocaleString() || 0}</span>
-                    <span>Returns: ${profile?.investment_returns?.toLocaleString() || 0}</span>
-                  </div>
+      <div className="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
+        <section className="panel" aria-labelledby="pin-heading">
+          <div className="panel-header">
+            <h2 id="pin-heading" className="flex items-center gap-2 text-sm font-semibold">
+              <KeyRound className="h-4 w-4 text-primary" aria-hidden /> Withdrawal PIN
+            </h2>
+            {options.data?.pin.isSet ? <StatusPill status="approved" label="PIN set" /> : <StatusPill status="pending" label="Not set" />}
+          </div>
+          <div className="panel-body space-y-3">
+            {needsPin ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {options.data?.pin.resetRequired
+                    ? "Support started a reset. Choose a new 6-digit PIN privately below."
+                    : "Set a 6-digit PIN before your first withdrawal. It is stored hashed and never shown to staff."}
+                </p>
+                <Field label="Account password" htmlFor="pin-password">
+                  <Input id="pin-password" type="password" autoComplete="current-password" value={setup.password} onChange={(event) => setSetup({ ...setup, password: event.target.value })} />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="New PIN" htmlFor="pin-new">
+                    <Input id="pin-new" inputMode="numeric" maxLength={6} value={setup.pin} onChange={(event) => setSetup({ ...setup, pin: event.target.value.replace(/\D/g, "") })} />
+                  </Field>
+                  <Field label="Confirm PIN" htmlFor="pin-confirm">
+                    <Input id="pin-confirm" inputMode="numeric" maxLength={6} value={setup.confirm} onChange={(event) => setSetup({ ...setup, confirm: event.target.value.replace(/\D/g, "") })} />
+                  </Field>
                 </div>
-
-                {/* Balance Source Selector */}
-                <div className="space-y-2">
-                  <Label htmlFor="balanceSource">Withdraw From</Label>
-                  <Select value={balanceSource} onValueChange={setBalanceSource}>
-                    <SelectTrigger className="bg-input border-border">
-                      <SelectValue placeholder="Select source" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {balanceSources.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    {balanceSource === "returns_first" && "Uses investment returns first, then main balance"}
-                    {balanceSource === "balance_first" && "Uses main balance first, then investment returns"}
-                    {balanceSource === "returns_only" && "Only withdraws from investment returns"}
-                    {balanceSource === "balance_only" && "Only withdraws from main balance"}
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (USDT)</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    placeholder="Enter amount"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="bg-input border-border"
-                    max={availableBalance}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="network">Network</Label>
-                  <Select value={network} onValueChange={setNetwork}>
-                    <SelectTrigger className="bg-input border-border">
-                      <SelectValue placeholder="Select network" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {networks.map((n) => (
-                        <SelectItem key={n.value} value={n.value}>{n.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="wallet">Your Wallet Address</Label>
-                  <Web3WithdrawConnect 
-                    onAddressConnected={(addr) => setWalletAddress(addr)}
-                    onNetworkDetected={(net) => setNetwork(net)}
-                  />
-                  <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                      <Separator className="w-full" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-card px-2 text-muted-foreground">Or enter manually</span>
-                    </div>
-                  </div>
-                  <Input
-                    id="wallet"
-                    type="text"
-                    placeholder="Enter your wallet address"
-                    value={walletAddress}
-                    onChange={(e) => setWalletAddress(e.target.value)}
-                    className="bg-input border-border font-mono text-sm"
-                  />
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  disabled={isSubmitting || !amount || !network || !walletAddress || hasWithdrawalPassword === false || isBalanceLocked}
+                <InlineError message={setupError} />
+                <Button
+                  disabled={setPinMutation.isPending || setup.pin.length !== 6 || setup.pin !== setup.confirm || !setup.password}
+                  onClick={() => setPinMutation.mutate()}
                 >
-                  <Lock className="h-4 w-4 mr-2" />
-                  {isBalanceLocked ? "Balance Frozen" : isSubmitting ? "Processing..." : "Submit Withdrawal"}
+                  {setPinMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+                  Save PIN
                 </Button>
-              </form>
-            </CardContent>
-          </Card>
+                <InlineNote>Never share this PIN in chat. Support will never ask for it.</InlineNote>
+              </>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <ShieldCheck className="h-4 w-4 text-success" aria-hidden /> A PIN is set. Five incorrect attempts lock withdrawals for 15 minutes.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/support">Contact support to reset</Link>
+                  </Button>
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to="/settings">Change PIN in settings</Link>
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
 
-          {/* Information */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="text-foreground">Withdrawal Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4 text-sm text-muted-foreground">
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <p>Minimum withdrawal amount is $10 USDT</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <p>Withdrawals are processed within 24-48 hours</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <p>Make sure your wallet address is correct for the selected network</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <p>Amount is deducted immediately upon submission</p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-2 h-2 rounded-full bg-primary mt-2" />
-                  <p>If rejected, funds will be refunded to your balance</p>
-                </div>
+        <section className="panel" aria-labelledby="request-heading">
+          <div className="panel-header">
+            <h2 id="request-heading" className="text-sm font-semibold">
+              Request a withdrawal
+            </h2>
+            <SimulatedTag label="Testnet" />
+          </div>
+          <div className="panel-body space-y-4">
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                <dt className="text-[11px] text-muted-foreground">Available</dt>
+                <dd className="mt-0.5">
+                  <Money value={available} className="text-sm font-semibold" />
+                </dd>
               </div>
-
-              <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm text-destructive font-medium">Important Warning</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Double-check your wallet address before submitting. Funds sent to the wrong address cannot be recovered.
-                    </p>
-                  </div>
-                </div>
+              <div className="rounded-lg border border-border bg-surface px-3 py-2">
+                <dt className="text-[11px] text-muted-foreground">Reserved</dt>
+                <dd className="mt-0.5">
+                  <Money value={balance.data?.reservedUsd ?? 0} className="text-sm font-semibold" />
+                </dd>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+            </dl>
 
-        {/* Withdrawal PIN Modal */}
-        <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
-          <DialogContent className="bg-card border-border">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Lock className="h-5 w-5 text-primary" />
-                Enter Withdrawal PIN
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Please enter your 4-digit withdrawal PIN to confirm this transaction.
-              </p>
-              <div className="space-y-2 flex flex-col items-center">
-                <Label>Withdrawal PIN</Label>
-                <InputOTP maxLength={4} value={withdrawalPassword} onChange={setWithdrawalPassword} pattern="[0-9]*" inputMode="numeric">
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                  </InputOTPGroup>
-                </InputOTP>
+            <Field label="Amount (USD)" htmlFor="wd-amount" hint={`Fee $${fee.toFixed(2)} · expected payout $${net.toFixed(2)} USDT`}>
+              <div className="relative">
+                <Input id="wd-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value.replace(/[^\d.]/g, ""))} className="pr-16" />
+                <button
+                  type="button"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground hover:text-foreground"
+                  onClick={() => setAmount(String(available))}
+                >
+                  Max
+                </button>
+              </div>
+            </Field>
+
+            <Field label="Network" htmlFor="wd-network">
+              <div id="wd-network" className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+                {config?.networkLabel ?? "TRON Nile testnet (TRC-20)"}
+              </div>
+            </Field>
+
+            <Field label="Destination address" htmlFor="wd-destination" hint="TRON addresses start with T and contain 34 characters.">
+              <Input id="wd-destination" value={destination} onChange={(event) => setDestination(event.target.value.trim())} placeholder="T…" className="font-mono text-sm" />
+            </Field>
+
+            <Field label="Withdrawal PIN" htmlFor="wd-pin">
+              <Input id="wd-pin" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))} placeholder="6 digits" />
+            </Field>
+
+            <div className="rounded-lg border border-border bg-surface px-3 py-2.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="figure">${amountNumber.toFixed(2)}</span>
+              </div>
+              <div className="mt-1 flex justify-between">
+                <span className="text-muted-foreground">Network fee</span>
+                <span className="figure">−${fee.toFixed(2)}</span>
+              </div>
+              <div className="mt-1 flex justify-between font-medium">
+                <span>Expected payout</span>
+                <span className="figure">${net.toFixed(2)} USDT</span>
               </div>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => { setShowPasswordModal(false); setWithdrawalPassword(""); }}>
-                Cancel
-              </Button>
-              <Button onClick={handleSubmitWithPassword} disabled={!withdrawalPassword}>
-                Confirm Withdrawal
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+
+            <InlineError message={error ?? validation} />
+            <Button
+              className="w-full"
+              disabled={request.isPending || Boolean(validation) || !pin || !destination || !options.data?.pin.isSet}
+              onClick={() => request.mutate()}
+            >
+              {request.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <ArrowUpFromLine className="mr-2 h-4 w-4" aria-hidden />}
+              Request withdrawal
+            </Button>
+            <InlineNote>
+              Approval and payout confirmation are separate steps. Funds stay reserved after approval until the payout is confirmed. No extra deposit is
+              ever required to unlock a withdrawal.
+            </InlineNote>
+          </div>
+        </section>
       </div>
-      <TransactionDetailModal transaction={receiptTx} open={!!receiptTx} onOpenChange={(o) => !o && setReceiptTx(null)} />
-    </DashboardLayout>
+
+      <section className="panel" aria-labelledby="wd-history">
+        <div className="panel-header">
+          <h2 id="wd-history" className="text-sm font-semibold">
+            Withdrawal requests
+          </h2>
+          <span className="text-xs text-muted-foreground">Manual review</span>
+        </div>
+        {withdrawals.isLoading ? (
+          <div className="p-4">
+            <LoadingPanel label="Loading withdrawals" />
+          </div>
+        ) : (withdrawals.data?.withdrawals.length ?? 0) === 0 ? (
+          <div className="p-4">
+            <EmptyState title="No withdrawals yet" description="Requests appear here with their review and payout status." icon={Info} compact />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table min-w-[760px]">
+              <thead>
+                <tr>
+                  <th>Requested</th>
+                  <th>Destination</th>
+                  <th>Amount</th>
+                  <th>Fee</th>
+                  <th>Payout</th>
+                  <th>Status</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {withdrawals.data!.withdrawals.map((withdrawal) => (
+                  <tr key={withdrawal.id}>
+                    <td className="text-xs text-muted-foreground">{dateTime(withdrawal.requestedAt)}</td>
+                    <td className="font-mono text-[11px]">{shortAddress(withdrawal.destination, 8, 6)}</td>
+                    <td>
+                      <Money value={withdrawal.amountUsd} />
+                    </td>
+                    <td>
+                      <Money value={withdrawal.feeUsd} className="text-muted-foreground" />
+                    </td>
+                    <td>
+                      <Money value={withdrawal.netUsd} />
+                    </td>
+                    <td>
+                      <StatusPill status={withdrawal.status} />
+                    </td>
+                    <td className="max-w-[220px] text-xs text-muted-foreground">
+                      {withdrawal.status === "declined" ? withdrawal.declineReason : withdrawal.payoutTxHash ? `Payout ${shortAddress(withdrawal.payoutTxHash, 8, 6)}` : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

@@ -180,11 +180,13 @@ export function Field({
   label,
   hint,
   htmlFor,
+  error,
   children,
 }: {
   label: string;
   hint?: string;
   htmlFor?: string;
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -193,7 +195,13 @@ export function Field({
         {label}
       </label>
       {children}
-      {hint ? <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p> : null}
+      {error ? (
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="mt-1.5 text-xs text-destructive">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="mt-1.5 text-xs text-muted-foreground">{hint}</p>
+      ) : null}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Field, Money, SimulatedTag, StatusPill } from "@/components/common/Primitives";
 import { InlineError, InlineNote } from "@/components/common/States";
 import { dateOnly } from "@/lib/format";
+import { InstallAppCard } from "@/components/common/InstallAppCard";
 
 export default function Settings() {
   const { user, session, logout, refresh } = useAuth();
@@ -193,6 +194,8 @@ export default function Settings() {
             </Button>
           </div>
         </section>
+
+        <InstallAppCard />
 
         <section className="panel">
           <div className="panel-header">

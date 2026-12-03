@@ -5,6 +5,7 @@ import {
   clearSessionCookie,
   createSession,
   rateLimit,
+  clearRateLimit,
   recordSecurityCheck,
   requireAuth,
   securityCheckExpiry,
@@ -55,8 +56,10 @@ router.post(
   wrap((req, res) => {
     const db = getDb();
     const email = String(req.body?.email ?? '').trim().toLowerCase();
-    rateLimit(`login:${req.ip}:${email}`, 30, 15 * 60 * 1000);
+    const limitKey = `login:${req.ip}:${email}`;
+    rateLimit(limitKey, 30, 15 * 60 * 1000);
     const user = authenticate(db, email, String(req.body?.password ?? ''));
+    clearRateLimit(limitKey);
     const token = createSession(db, user.id, req);
     setSessionCookie(res, token);
     res.json(sessionPayload(db, user));
@@ -89,11 +92,13 @@ router.post(
   wrap((req, res) => {
     const db = getDb();
     const user = requireAuth(req);
-    rateLimit(`security-check:${user.id}`, 12, 10 * 60 * 1000);
+    const checkKey = `security-check:${user.id}`;
+    rateLimit(checkKey, 12, 10 * 60 * 1000);
     const row = db.get<any>('SELECT * FROM users WHERE id = ?', [user.id])!;
     if (!verifyPassword(String(req.body?.password ?? ''), row.password_hash, row.password_salt)) {
       throw new ApiError(403, 'Password is incorrect', 'bad_password');
     }
+    clearRateLimit(checkKey);
     res.json({ expiresAt: recordSecurityCheck(db, user.id) });
   }),
 );

@@ -91,7 +91,7 @@ export default function DepositPage() {
         Testnet only. These addresses accept simulated payments; no mainnet funds are accepted or moved.
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
         <section className="panel" aria-labelledby="coin-heading">
           <div className="panel-header">
             <h2 id="coin-heading" className="text-sm font-semibold">

@@ -567,3 +567,26 @@ test('admin queues expose pending deposits, withdrawals and unread support', asy
   const users = await admin.req('GET', '/api/admin/users?q=tester');
   assert.ok(users.data.users.length >= 2);
 });
+
+test('public market quotes are labelled and do not require a session', async () => {
+  const anonymous = makeClient();
+  const quotes = await anonymous.req('GET', '/api/market/quotes?symbols=BTC,ETH');
+  assert.equal(quotes.status, 200);
+  assert.ok(Array.isArray(quotes.data.quotes));
+  for (const quote of quotes.data.quotes) {
+    assert.equal(typeof quote.symbol, 'string');
+    assert.ok('source' in quote);
+    assert.ok('fetchedAt' in quote);
+  }
+});
+
+test('successful sign-ins do not consume the failed-attempt budget', async () => {
+  const client = makeClient();
+  for (let index = 0; index < 35; index += 1) {
+    const result = await client.req('POST', '/api/auth/login', { email: 'tester@vortek.test', password: 'VortekTester!2026' });
+    assert.equal(result.status, 200, `login ${index + 1} should succeed`);
+  }
+  const wrong = makeClient();
+  const failed = await wrong.req('POST', '/api/auth/login', { email: 'tester@vortek.test', password: 'wrong-password' });
+  assert.equal(failed.status, 401);
+});

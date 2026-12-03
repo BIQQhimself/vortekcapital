@@ -138,7 +138,8 @@ export function DepositsSection() {
       ) : list.length === 0 ? (
         <EmptyState title="No deposits in this view" description="Pending and review deposits appear here for approval." />
       ) : (
-        <div className="panel overflow-x-auto">
+        <>
+        <div className="panel hidden overflow-x-auto md:block">
           <table className="data-table min-w-[980px]">
             <thead>
               <tr>
@@ -214,6 +215,62 @@ export function DepositsSection() {
             </tbody>
           </table>
         </div>
+        <ul className="divide-y divide-border md:hidden">
+          {list.map((deposit) => (
+            <li key={deposit.id} className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{deposit.userName}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">{deposit.userEmail}</p>
+                </div>
+                <StatusPill status={deposit.status} />
+              </div>
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Asset</dt>
+                  <dd className="mt-0.5">{deposit.asset} · {deposit.networkLabel}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Received</dt>
+                  <dd className="figure mt-0.5">{deposit.amountCrypto ? cryptoAmount(deposit.amountCrypto) : "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">USD locked</dt>
+                  <dd className="mt-0.5"><Money value={deposit.amountUsd} /></dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Requested</dt>
+                  <dd className="mt-0.5 text-muted-foreground">{dateTime(deposit.createdAt)}</dd>
+                </div>
+              </dl>
+              {deposit.reviewReason ? <p className="mt-2 text-[10px] text-warning">{deposit.reviewReason}</p> : null}
+              <div className="mt-3 flex flex-wrap gap-1">
+                {deposit.status === "pending" ? (
+                  <Button size="sm" className="h-8 px-2 text-xs" disabled={approve.isPending} onClick={() => approve.mutate(deposit)}>
+                    <Check className="mr-1 h-3 w-3" aria-hidden /> Approve
+                  </Button>
+                ) : null}
+                {deposit.status === "review" ? (
+                  <>
+                    <Button size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={reprice.isPending} onClick={() => reprice.mutate(deposit)}>
+                      <RefreshCw className="mr-1 h-3 w-3" aria-hidden /> Re-price
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => setAdjusting(deposit)}>
+                      Set USD
+                    </Button>
+                  </>
+                ) : null}
+                {["pending", "review"].includes(deposit.status) ? (
+                  <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive" onClick={() => setRejecting(deposit)}>
+                    <X className="mr-1 h-3 w-3" aria-hidden /> Reject
+                  </Button>
+                ) : null}
+                {deposit.txHash ? <CopyButton value={deposit.txHash} label="Tx" /> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        </>
       )}
 
       <section className="panel">
@@ -382,7 +439,8 @@ export function WithdrawalsSection() {
       ) : list.length === 0 ? (
         <EmptyState title="No withdrawals in this view" description="Requests appear here as soon as a tester submits their PIN." />
       ) : (
-        <div className="panel overflow-x-auto">
+        <>
+        <div className="panel hidden overflow-x-auto md:block">
           <table className="data-table min-w-[900px]">
             <thead>
               <tr>
@@ -440,6 +498,53 @@ export function WithdrawalsSection() {
             </tbody>
           </table>
         </div>
+        <ul className="divide-y divide-border md:hidden">
+          {list.map((withdrawal) => (
+            <li key={withdrawal.id} className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{withdrawal.userName}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">{withdrawal.userEmail}</p>
+                </div>
+                <StatusPill status={withdrawal.status} />
+              </div>
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Amount</dt>
+                  <dd className="mt-0.5"><Money value={withdrawal.amountUsd} /> <span className="text-[10px] text-muted-foreground">fee ${withdrawal.feeUsd.toFixed(2)}</span></dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Payout</dt>
+                  <dd className="mt-0.5"><Money value={withdrawal.netUsd} /></dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Destination</dt>
+                  <dd className="mt-0.5 break-all font-mono text-[10px]">{shortAddress(withdrawal.destination, 12, 8)}</dd>
+                </div>
+              </dl>
+              {withdrawal.declineReason ? <p className="mt-2 text-[10px] text-muted-foreground">{withdrawal.declineReason}</p> : null}
+              <div className="mt-3 flex flex-wrap gap-1">
+                {withdrawal.status === "pending" ? (
+                  <>
+                    <Button size="sm" className="h-8 px-2 text-xs" disabled={approve.isPending} onClick={() => approve.mutate(withdrawal)}>
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive" onClick={() => setDeclining(withdrawal)}>
+                      Decline
+                    </Button>
+                  </>
+                ) : null}
+                {withdrawal.status === "approved" ? (
+                  <Button size="sm" variant="outline" className="h-8 px-2 text-xs" onClick={() => setPaying(withdrawal)}>
+                    Confirm payout
+                  </Button>
+                ) : null}
+                {withdrawal.payoutTxHash ? <CopyButton value={withdrawal.payoutTxHash} label="Tx" /> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        </>
       )}
 
       <ReasonDialog

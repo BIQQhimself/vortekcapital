@@ -12,7 +12,7 @@ live trading. Nothing in this document is a launch runbook.
 ```sh
 git clone https://github.com/BIQQhimself/vortekcapital.git
 cd vortekcapital
-git checkout feature/exchange-workspace-rebuild
+git checkout vortek-capital-v2-redesign
 npm ci
 cp .env.example .env      # then set strong ADMIN_*/TESTER_* values
 npm run db:reset
@@ -77,6 +77,8 @@ money moves, and no payout will be made.
 - **Test clock**: `+1 day` / `+30 days` advances daily plan postings and maturity. Reset it after
   tests so dates look normal.
 - **Email outbox**: confirmations are captured here. Nothing is sent externally.
+- **PWA install**: Settings shows install instructions; the manifest is static and no offline shell is
+  cached. Confirm the browser offers installation before inviting mobile testers.
 
 ## 5. Operations and safety
 
@@ -85,6 +87,8 @@ money moves, and no payout will be made.
 - Keep `COINGECKO_API_KEY` and any non-crypto keys server-side. Do not paste them into chat.
 - Do not enable a payment adapter, payout integration or email provider in this build.
 - Keep the staging URL private; do not post it publicly or send customer emails.
+- Sign-in limits count failed attempts only; successful sign-ins reset the counter. PIN attempts are
+  separately limited to five before a temporary lock.
 - To reset test data: stop the server, move the database aside, run `npm run db:reset`, restart.
 
 ## 6. Known limitations

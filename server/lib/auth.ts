@@ -148,6 +148,10 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
   buckets.set(key, hits);
 }
 
+export function clearRateLimit(key: string) {
+  buckets.delete(key);
+}
+
 export function resetRateLimits() {
   buckets.clear();
 }

@@ -87,7 +87,7 @@ export default function WithdrawalPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.05fr_1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[1.05fr_1fr]">
         <section className="panel" aria-labelledby="pin-heading">
           <div className="panel-header">
             <h2 id="pin-heading" className="flex items-center gap-2 text-sm font-semibold">

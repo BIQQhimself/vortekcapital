@@ -6,6 +6,7 @@ import {
   Bell,
   CandlestickChart,
   CircleHelp,
+  Ellipsis,
   LayoutDashboard,
   Layers,
   LogOut,
@@ -14,6 +15,7 @@ import {
   Settings as SettingsIcon,
   ShieldCheck,
   Wallet,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -21,6 +23,7 @@ import { Brand, BrandMark } from "@/components/layout/Brand";
 import { FullPageLoader } from "@/components/common/States";
 import { Money, SimulatedTag } from "@/components/common/Primitives";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/layout/PublicChrome";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format";
 
@@ -28,7 +31,8 @@ const primaryNav = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/binary-trading", label: "Binary trading", icon: CandlestickChart },
   { to: "/plans", label: "Plans", icon: Layers },
-  { to: "/positions", label: "My positions", icon: Wallet },
+  { to: "/wallet", label: "Wallet", icon: Wallet },
+  { to: "/positions", label: "My positions", icon: Layers },
   { to: "/transactions", label: "Activity", icon: Receipt },
 ];
 
@@ -48,6 +52,7 @@ const titles: Record<string, string> = {
   "/deposit": "Deposit",
   "/withdrawal": "Withdraw",
   "/plans": "Investment plans",
+  "/wallet": "Wallet",
   "/positions": "My positions",
   "/binary-trading": "Binary trading",
   "/transactions": "Activity",
@@ -57,6 +62,16 @@ const titles: Record<string, string> = {
   "/admin": "Super Admin",
 };
 
+const moreLinks = [
+  { to: "/deposit", label: "Deposit", hint: "Testnet address", icon: ArrowDownToLine },
+  { to: "/withdrawal", label: "Withdraw", hint: "USDT on TRON", icon: ArrowUpFromLine },
+  { to: "/positions", label: "Positions", hint: "Plans and trades", icon: Layers },
+  { to: "/transactions", label: "Activity", hint: "Full ledger", icon: Receipt },
+  { to: "/support", label: "Get help", hint: "Support inbox", icon: CircleHelp },
+  { to: "/notifications", label: "Notifications", hint: "In-app updates", icon: Bell },
+  { to: "/settings", label: "Settings", hint: "PIN and security", icon: SettingsIcon },
+];
+
 function NavItem({ to, label, icon: Icon, onNavigate }: { to: string; label: string; icon: React.ComponentType<{ className?: string }>; onNavigate?: () => void }) {
   return (
     <NavLink
@@ -64,7 +79,7 @@ function NavItem({ to, label, icon: Icon, onNavigate }: { to: string; label: str
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+          "flex min-h-[40px] items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
           isActive ? "bg-primary/12 text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
         )
       }
@@ -79,15 +94,33 @@ function NavItem({ to, label, icon: Icon, onNavigate }: { to: string; label: str
   );
 }
 
+function useOnline() {
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+  return online;
+}
+
 export default function AppShell() {
   const { user, session, loading, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const online = useOnline();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [dismissedNotice, setDismissedNotice] = useState(() => sessionStorage.getItem("vortek-notice") === "dismissed");
 
   useEffect(() => {
     setMobileOpen(false);
+    setMoreOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -95,12 +128,20 @@ export default function AppShell() {
     document.title = `${title} · Vortek Capital`;
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setMoreOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
+
   if (loading) return <FullPageLoader label="Checking your session" />;
   if (!user) return <Navigate to={`/auth?next=${encodeURIComponent(location.pathname)}`} replace />;
 
   const unread = session?.notificationsUnread ?? 0;
   const adminUnread = session?.adminUnreadSupport ?? 0;
   const isAdmin = user.role === "admin";
+  const moreActive = ["/deposit", "/withdrawal", "/positions", "/transactions", "/support", "/notifications", "/settings"].includes(location.pathname);
 
   const sidebar = (
     <div className="flex h-full flex-col">
@@ -112,11 +153,22 @@ export default function AppShell() {
       </div>
 
       <div className="mx-3 mb-3 rounded-lg border border-border bg-surface px-3 py-2.5">
-        <p className="muted-label">Available balance</p>
-        <div className="mt-0.5 flex items-baseline justify-between">
-          <Money value={user.availableUsd} className="text-lg font-semibold" />
-          <SimulatedTag label="Test USD" />
-        </div>
+        {isAdmin ? (
+          <>
+            <p className="muted-label">Admin console</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden /> Staging controls
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="muted-label">Available balance</p>
+            <div className="mt-0.5 flex items-baseline justify-between">
+              <Money value={user.availableUsd} className="text-lg font-semibold" />
+              <SimulatedTag label="Test USD" />
+            </div>
+          </>
+        )}
       </div>
 
       <nav className="flex-1 space-y-4 overflow-y-auto px-2 pb-4" aria-label="Main">
@@ -182,9 +234,7 @@ export default function AppShell() {
       {!dismissedNotice ? (
         <div className="flex items-center justify-center gap-3 border-b border-warning/25 bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
           <FlaskIcon />
-          <p>
-            Private testing environment. Balances, prices marked simulated, and results are not real money.
-          </p>
+          <p>Private testing environment. Balances and results are simulated; prices are labelled with their source.</p>
           <button
             className="rounded px-1 text-warning/80 hover:text-warning"
             onClick={() => {
@@ -195,6 +245,13 @@ export default function AppShell() {
           >
             <X className="h-3.5 w-3.5" />
           </button>
+        </div>
+      ) : null}
+
+      {!online ? (
+        <div className="flex items-center justify-center gap-2 border-b border-destructive/30 bg-destructive/10 px-3 py-1.5 text-[11px] text-destructive" role="status">
+          <WifiOff className="h-3.5 w-3.5" aria-hidden />
+          You are offline. Financial actions are paused and nothing will be cached.
         </div>
       ) : null}
 
@@ -210,16 +267,17 @@ export default function AppShell() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-3 backdrop-blur sm:px-5">
-            <button className="rounded-md p-1.5 text-muted-foreground md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+            <button className="tap-target rounded-md text-muted-foreground md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
               <Menu className="h-5 w-5" />
             </button>
             <div className="md:hidden">
               <BrandMark />
             </div>
-            <h1 className="hidden truncate text-sm font-semibold md:block">{titles[location.pathname] ?? (location.pathname.startsWith("/admin") ? "Super Admin" : "Vortek Capital")}</h1>
-            <div className="ml-auto flex items-center gap-1.5">
-              <Link to="/notifications" className="relative rounded-lg p-2 text-muted-foreground hover:bg-muted/60 hover:text-foreground" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
-                <Bell className="h-4.5 w-4.5 h-5 w-5" />
+            <h1 className="hidden truncate font-display text-sm font-semibold md:block">{titles[location.pathname] ?? (location.pathname.startsWith("/admin") ? "Super Admin" : "Vortek Capital")}</h1>
+            <div className="ml-auto flex items-center gap-1">
+              <ThemeToggle className="h-9 w-9 border-0" />
+              <Link to="/notifications" className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+                <Bell className="h-4 w-4" />
                 {unread ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background" aria-hidden /> : null}
               </Link>
               <Link to="/settings" className="rounded-full" aria-label="Account settings">
@@ -231,19 +289,13 @@ export default function AppShell() {
           {user.passwordResetRequired ? (
             <div className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs text-warning">
               A password reset was requested.{" "}
-              <Link to="/settings" className="underline">
-                Set a new password
-              </Link>
-              .
+              <Link to="/settings" className="underline">Set a new password</Link>.
             </div>
           ) : null}
           {user.pinResetRequired ? (
             <div className="border-b border-primary/25 bg-primary/10 px-4 py-2 text-xs text-primary">
               Support started a withdrawal PIN reset.{" "}
-              <Link to="/settings" className="underline">
-                Choose a new PIN privately
-              </Link>
-              .
+              <Link to="/settings" className="underline">Choose a new PIN privately</Link>.
             </div>
           ) : null}
 
@@ -251,28 +303,87 @@ export default function AppShell() {
             <Outlet />
           </main>
 
-          <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur md:hidden safe-bottom" aria-label="Quick navigation">
+          <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur md:hidden safe-bottom" aria-label="Primary mobile navigation">
             <div className="grid grid-cols-5">
               {[
                 { to: "/dashboard", label: "Home", icon: LayoutDashboard },
                 { to: "/binary-trading", label: "Trade", icon: CandlestickChart },
+                { to: "/wallet", label: "Wallet", icon: Wallet },
                 { to: "/plans", label: "Plans", icon: Layers },
-                { to: "/deposit", label: "Fund", icon: ArrowDownToLine },
-                { to: "/support", label: "Help", icon: CircleHelp },
               ].map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
-                  className={({ isActive }) => cn("flex flex-col items-center gap-1 py-2 text-[10px] font-medium", isActive ? "text-primary" : "text-muted-foreground")}
+                  className={({ isActive }) => cn("flex min-h-[52px] flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-medium", isActive ? "text-primary" : "text-muted-foreground")}
                 >
                   <Icon className="h-5 w-5" aria-hidden />
                   {label}
                 </NavLink>
               ))}
+              <button
+                type="button"
+                onClick={() => setMoreOpen(true)}
+                aria-expanded={moreOpen}
+                aria-controls="more-sheet"
+                className={cn("flex min-h-[52px] flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-medium", moreActive ? "text-primary" : "text-muted-foreground")}
+              >
+                <Ellipsis className="h-5 w-5" aria-hidden />
+                More
+              </button>
             </div>
           </nav>
         </div>
       </div>
+
+      {moreOpen ? (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="More navigation">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setMoreOpen(false)} aria-hidden />
+          <div id="more-sheet" className="absolute inset-x-0 bottom-0 bottom-sheet max-h-[85vh] overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border" aria-hidden />
+            <div className="flex items-center justify-between">
+              <p className="font-display text-sm font-semibold">More</p>
+              <button type="button" onClick={() => setMoreOpen(false)} className="tap-target rounded-md text-muted-foreground" aria-label="Close menu">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {moreLinks.map((link) => (
+                <Link key={link.to} to={link.to} className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5" onClick={() => setMoreOpen(false)}>
+                  <link.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-medium">{link.label}</span>
+                    <span className="block truncate text-[10px] text-muted-foreground">{link.hint}</span>
+                  </span>
+                </Link>
+              ))}
+              {isAdmin ? (
+                <Link to="/admin" className="flex items-center gap-2.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2.5" onClick={() => setMoreOpen(false)}>
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-medium">Super Admin</span>
+                    <span className="block truncate text-[10px] text-muted-foreground">Queues and settings</span>
+                  </span>
+                </Link>
+              ) : null}
+            </div>
+            <div className="mt-4 flex items-center justify-between rounded-lg border border-border px-3 py-2">
+              <span className="text-xs text-muted-foreground">Appearance</span>
+              <ThemeToggle className="h-9 w-9" />
+            </div>
+            <Button
+              variant="outline"
+              className="mt-3 w-full"
+              onClick={async () => {
+                await logout();
+                navigate("/");
+              }}
+            >
+              <LogOut className="mr-2 h-4 w-4" aria-hidden /> Sign out
+            </Button>
+            <p className="mt-3 text-center text-[10px] text-muted-foreground">Simulated staging build · no real funds</p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

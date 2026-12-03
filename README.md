@@ -1,4 +1,4 @@
-# Vortek Capital — private staging exchange
+# Vortek Capital 2.0 — private staging exchange
 
 Vortek Capital is a private, invite-only staging workspace for testing exchange-style flows: testnet
 deposits, USD balances, binary trades, themed investment plans, withdrawals, vouchers and support.
@@ -64,8 +64,14 @@ exposed to the browser.
 
 ## What is implemented
 
-- **Dashboard**: market ticker, USD portfolio, watchlist with 24h change, open positions, recent
-  activity, deposit and withdraw actions. Simulated balances are tagged throughout.
+- **Interface (V2)**: graphite/platinum design system with an electric-blue accent, original brand
+  symbol and PWA icons, Space Grotesk display type, tabular financial figures, light/dark themes and
+  reduced motion support. Public landing, privacy, terms and risk pages.
+- **Dashboard**: Standard and Professional modes with a persisted choice. Market ticker, USD
+  portfolio, watchlist, open positions, recent activity, deposit and withdraw actions. Professional
+  adds allocation, exposure, utilisation, a dense activity table and widget visibility toggles.
+- **Wallet**: `/wallet` summarises available, reserved, locked and pending test funds with funding
+  actions and recent movements.
 - **Deposits**: BTC (Bitcoin testnet), USDT (TRON Nile), SOL (Solana devnet). Unique address per
   request, QR from that address, network shown, old instructions preserved. Simulated payment
   detection verifies network, destination, asset, amount and transaction evidence. Matched deposits
@@ -74,9 +80,9 @@ exposed to the browser.
 - **Withdrawals**: USDT on TRON, manual approval, balance reserved once, released on decline,
   approval and payout confirmation tracked separately. PIN is set privately in Settings; Support can
   start a reset but never sees the PIN.
-- **Binary trading**: searchable asset picker, ticker strip, chart beside controls on desktop, trade
-  ticket above the chart on mobile, expiry from 5 seconds on the replay feed, countdown, open trades
-  and history. Server-side expiry and settlement; unverifiable expiry voids the trade and returns the
+- **Binary trading**: searchable asset picker, ticker strip, chart beside controls on desktop,
+  chart-first mobile layout with a sticky Up/Down bar, fullscreen chart, crosshair/OHLC tooltip,
+  expiry from 5 seconds on the replay feed, countdown, open trades and history. Server-side expiry and settlement; unverifiable expiry voids the trade and returns the
   stake once. Live crypto feeds cannot accept 5-second trades.
 - **Plans**: 17 concepts across AI, stocks, crypto, technology, commodities, individual companies and
   forex, with licensed illustrative photography and credits. Minimums follow
@@ -86,7 +92,8 @@ exposed to the browser.
   screen; searchable user profiles with balance, activity, support history and reasoned adjustments;
   deposit coin/network toggles and test address pools; provider and symbol mapping with feed health;
   expiring single-use vouchers; shared support inbox; staging email outbox; audit log; test clock.
-- **Support and email**: one Get help entry point per viewport, topic-based threads, unread state.
+- **Support and email**: one Get help entry point per viewport, topic cards for deposits,
+  withdrawals, PIN setup and more, unread state, shared admin inbox.
   Email confirmations are written to the staging outbox only (deposits, confirmed withdrawals,
   investment openings) and deduplicated on retries.
 
@@ -103,9 +110,9 @@ exposed to the browser.
 
 ```sh
 npm run lint          # ESLint (0 errors; only fast-refresh warnings)
-npm test              # backend integration suite (17 tests)
+npm test              # backend integration suite (19 tests)
 npm run build         # typecheck + production build
-npx playwright test   # 18 end-to-end tests: desktop 1440×900 and Pixel 7
+npx playwright test   # 34 end-to-end tests: desktop 1440×900 and Pixel 7
 ```
 
 Playwright needs a built app and a running server:
@@ -116,7 +123,8 @@ npx playwright install chromium
 npx playwright test
 ```
 
-Screenshots from the last run land in `artifacts/` (ignored by git).
+Screenshots from the last run land in `artifacts/` (ignored by git). The V2 review set is in
+`artifacts/after/`.
 
 ## Layout
 
@@ -136,8 +144,11 @@ docs/              staging deployment and usability scripts
 - `public/sw.js` remains for one cleanup release: returning installations update it, it removes only
   its own workbox precache/runtime caches (plus the old `crypto-prices-cache`), preserves messaging
   caches, then unregisters itself.
+- Settings includes install instructions for iOS, Android and desktop. A reload always fetches the
+  latest deployment; no authenticated data is cached.
 
 ## Documentation
 
 - [Staging deployment](docs/STAGING.md)
 - [Beginner usability script](docs/USABILITY.md)
+- [V2 handback: changes, test results and open items](docs/V2-HANDBACK.md)

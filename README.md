@@ -19,7 +19,7 @@ The unused Supabase edge functions and migrations were removed; earlier revision
 
 ## Quick start
 
-Requires Node 24 (developed on v24.22.3).
+Requires Node 22.12 or newer (developed on v24.22.3).
 
 ```sh
 npm ci                # reproducible install from package-lock.json

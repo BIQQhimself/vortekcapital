@@ -90,7 +90,7 @@ const faqs = [
   },
   {
     q: "Do I need a withdrawal PIN?",
-    a: "Yes. You choose a 4–8 digit PIN privately in Settings. Support can start a reset, but staff never see or collect your PIN, and there is no deposit required to unlock a withdrawal.",
+    a: "Yes. You choose a 6-digit PIN privately in Settings. Support can start a reset, but staff never see or collect your PIN, and there is no deposit required to unlock a withdrawal.",
   },
   {
     q: "Can I install it on my phone?",

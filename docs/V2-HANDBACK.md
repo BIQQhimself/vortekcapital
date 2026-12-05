@@ -1,6 +1,6 @@
 # Vortek Capital 2.0 — handback
 
-Branch: `vortek-capital-v2-redesign` (based on `staging-exchange-platform`, commit `f66c559`).
+Branch: merged to `main` from `vortek-capital-v2-redesign` (based on `staging-exchange-platform`, commit `f66c559`).
 Status: reviewable local build. Not merged, not deployed to production, no customer email sent.
 
 ## What changed
@@ -30,6 +30,9 @@ Status: reviewable local build. Not merged, not deployed to production, no custo
   no offline financial actions. Legacy `public/sw.js` stays cleanup-only for this release.
 - **Server** — `/api/market/quotes` is now readable without a session (cached public quotes only), and
   successful sign-ins no longer consume the failed-attempt budget. Failed attempts are still limited.
+- **Main-branch QA** — fixed a mobile grid overflow on admin vouchers, corrected the landing FAQ PIN
+  length, made the sign-in form title the page `h1`, and upgraded React Router and Vite to clear all
+  npm audit advisories.
 
 ## Setup
 
@@ -50,10 +53,11 @@ URL. For invite-only staging steps see [STAGING.md](./STAGING.md).
 - `npm run build` — typecheck and production build pass.
 - `npm test` — 19 backend integration tests pass (17 previous + public quote labelling + successful
   login not consuming the failed-attempt budget).
-- `npx playwright test` — 34 end-to-end tests pass across desktop (1440×900) and Pixel 7, covering
+- `npx playwright test` — 40 end-to-end tests pass across desktop (1440×900) and Pixel 7, covering
   sign-in, isolation, deposits, approvals, withdrawals and PIN, vouchers, trades, plans, support,
   admin queues, dashboard modes, wallet, fullscreen chart, theme persistence, mobile More sheet and
-  public quotes.
+  public quotes, mobile public-page fit, admin voucher fit and manifest assets.
+- `npm audit` — 0 known vulnerabilities after upgrading React Router to 7.18.7 and Vite to 8.4.1.
 - Horizontal overflow measured at 390, 768 and 1440 widths: 0 px on all checked pages.
 - Screenshots: `artifacts/after/` (landing, auth, dashboard, trading, plans, wallet, deposit,
   withdrawal, activity, positions, support, settings, admin queues — desktop and mobile).

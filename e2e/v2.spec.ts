@@ -1,10 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 
 const TESTER = { email: "tester@vortek.test", password: "VortekTester!2026" };
+const ADMIN = { email: "admin@vortek.test", password: "VortekAdmin!2026" };
 
 async function login(page: Page) {
   const response = await page.request.post("/api/auth/login", { data: TESTER });
   expect(response.ok(), "tester login failed").toBeTruthy();
+}
+
+async function adminLogin(page: Page) {
+  const response = await page.request.post("/api/auth/login", { data: ADMIN });
+  expect(response.ok(), "admin login failed").toBeTruthy();
 }
 
 test("dashboard switches to the professional view and remembers it", async ({ page }) => {
@@ -94,5 +100,37 @@ test("public quotes endpoint returns labelled crypto data", async ({ request }) 
     expect(quote).toHaveProperty("symbol");
     expect(quote).toHaveProperty("source");
     expect(quote).toHaveProperty("fetchedAt");
+  }
+});
+
+
+test("public pages fit the mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/", "/auth", "/privacy", "/terms", "/risk"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${path} overflows horizontally`).toBeLessThanOrEqual(1);
+  }
+});
+
+test("admin vouchers fit the mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await adminLogin(page);
+  await page.goto("/admin/vouchers");
+  await expect(page.getByRole("heading", { name: "Vouchers" }).first()).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("web app manifest and icons are served", async ({ request }) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBeTruthy();
+  const data = await manifest.json();
+  expect(data.name).toContain("Vortek");
+  expect(data.start_url).toBe("/dashboard");
+  for (const icon of data.icons) {
+    const asset = await request.get(icon.src);
+    expect(asset.ok(), `${icon.src} missing`).toBeTruthy();
   }
 });

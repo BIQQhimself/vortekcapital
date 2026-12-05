@@ -93,9 +93,9 @@ export default function Auth() {
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-[11px] text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden /> Intelligence. Precision. Performance.
           </span>
-          <h1 className="mt-5 font-display text-3xl font-semibold leading-tight tracking-tight xl:text-4xl">
+          <h2 className="mt-5 font-display text-3xl font-semibold leading-tight tracking-tight xl:text-4xl">
             A disciplined place to test <span className="platinum-text">every financial flow.</span>
-          </h1>
+          </h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Deposits, trades, plans, withdrawals and support — with simulated balances and labelled data. Nothing here moves real money.
           </p>
@@ -143,7 +143,7 @@ export default function Auth() {
             <SimulatedTag label="Private staging" />
             <span className="text-[11px] text-muted-foreground">Simulated funds only</span>
           </div>
-          <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">Sign in to Vortek Capital</h2>
+          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">Sign in to Vortek Capital</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">Use the credentials from your staging invitation.</p>
 
           {expired ? (

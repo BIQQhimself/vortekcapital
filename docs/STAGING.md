@@ -12,7 +12,7 @@ live trading. Nothing in this document is a launch runbook.
 ```sh
 git clone https://github.com/BIQQhimself/vortekcapital.git
 cd vortekcapital
-git checkout vortek-capital-v2-redesign
+git checkout main
 npm ci
 cp .env.example .env      # then set strong ADMIN_*/TESTER_* values
 npm run db:reset

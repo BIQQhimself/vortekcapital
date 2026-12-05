@@ -112,7 +112,7 @@ exposed to the browser.
 npm run lint          # ESLint (0 errors; only fast-refresh warnings)
 npm test              # backend integration suite (19 tests)
 npm run build         # typecheck + production build
-npx playwright test   # 34 end-to-end tests: desktop 1440×900 and Pixel 7
+npx playwright test   # 40 end-to-end tests: desktop 1440×900 and Pixel 7
 ```
 
 Playwright needs a built app and a running server:

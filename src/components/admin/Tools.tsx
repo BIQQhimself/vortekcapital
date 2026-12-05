@@ -62,7 +62,7 @@ export function VouchersSection() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
-        <section className="panel">
+        <section className="panel min-w-0">
           <div className="panel-header">
             <h3 className="text-sm font-semibold">Create a voucher</h3>
             <SimulatedTag label="Test credit" />
@@ -88,7 +88,7 @@ export function VouchersSection() {
           </div>
         </section>
 
-        <section className="panel">
+        <section className="panel min-w-0">
           <div className="panel-header">
             <h3 className="text-sm font-semibold">Issued vouchers</h3>
             <span className="text-xs text-muted-foreground">{vouchers.data?.vouchers.length ?? 0}</span>

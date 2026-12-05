@@ -333,7 +333,7 @@ export function DepositsSection() {
         open={Boolean(rejecting)}
         onOpenChange={(open) => !open && setRejecting(null)}
         title="Reject deposit"
-        description="No balance is credited. The reason is shown to the tester."
+        description="No balance is credited. The reason is shown to the member."
         confirmLabel="Reject deposit"
         destructive
         busy={reject.isPending}
@@ -394,7 +394,7 @@ export function WithdrawalsSection() {
   const payout = useMutation({
     mutationFn: ({ withdrawal, hash }: { withdrawal: AdminWithdrawal; hash: string }) => api.post(`/api/admin/withdrawals/${withdrawal.id}/payout`, { txHash: hash }),
     onSuccess: () => {
-      toast.success("Payout confirmed", { description: "Reserved funds were settled and the tester notified." });
+      toast.success("Payout confirmed", { description: "Reserved funds were settled and the member notified." });
       setPaying(null);
       setTxHash("");
       setError(null);
@@ -437,7 +437,7 @@ export function WithdrawalsSection() {
       ) : withdrawals.isError ? (
         <ErrorState message="Withdrawals could not load." onRetry={() => withdrawals.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState title="No withdrawals in this view" description="Requests appear here as soon as a tester submits their PIN." />
+        <EmptyState title="No withdrawals in this view" description="Requests appear here as soon as a member submits their PIN." />
       ) : (
         <>
         <div className="panel hidden overflow-x-auto md:block">
@@ -562,7 +562,7 @@ export function WithdrawalsSection() {
       <Dialog open={Boolean(paying)} onOpenChange={(open) => !open && setPaying(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base">Confirm the test payout</DialogTitle>
+            <DialogTitle className="text-base">Confirm the demo payout</DialogTitle>
             <DialogDescription>
               Only confirm after the testnet transfer is recorded. This settles {paying ? `$${paying.netUsd.toFixed(2)} USDT` : "the payout"} and clears the
               reservation.

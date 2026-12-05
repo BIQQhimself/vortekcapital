@@ -22,7 +22,7 @@ const labels: Record<string, string> = {
   plan_loss: "Plan daily loss",
   voucher_credit: "Voucher redeemed",
   admin_adjustment: "Balance adjustment",
-  seed_balance: "Starting test balance",
+  seed_balance: "Starting demo balance",
 };
 
 export default function Wallet() {
@@ -36,9 +36,9 @@ export default function Wallet() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="eyebrow">Test USD wallet</p>
+        <p className="eyebrow">Demo USD wallet</p>
         <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Wallet</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Deposit test credits, request a simulated withdrawal, and review every movement.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Deposit demo credits, request a demo withdrawal, and review every movement.</p>
       </div>
 
       <section className="panel overflow-hidden" aria-labelledby="wallet-balance">
@@ -48,7 +48,7 @@ export default function Wallet() {
             <div>
               <div className="flex items-center gap-2">
                 <p id="wallet-balance" className="muted-label">Available to use</p>
-                <SimulatedTag label="Test funds" />
+                <SimulatedTag label="Demo funds" />
               </div>
               <Money value={portfolio.availableUsd} className="mt-1.5 block font-display text-4xl font-semibold" />
               <p className="mt-1 text-xs text-muted-foreground">Total value {`$${portfolio.totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2 })}`} including locked and reserved funds.</p>
@@ -101,7 +101,7 @@ export default function Wallet() {
         </div>
         {activity.length === 0 ? (
           <div className="p-4">
-            <EmptyState title="No movements yet" description="Fund your test account to see deposits, trades and plan entries here." icon={WalletIcon} compact />
+            <EmptyState title="No movements yet" description="Fund your demo account to see deposits, trades and plan entries here." icon={WalletIcon} compact />
           </div>
         ) : (
           <ul className="divide-y divide-border/70">

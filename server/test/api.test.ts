@@ -69,17 +69,9 @@ async function adminClient() {
   return client;
 }
 
-let inviteCounter = 0;
-async function newInvite(admin: Client) {
-  inviteCounter += 1;
-  const created = await admin.req('POST', '/api/admin/invites', { note: `test invite ${inviteCounter}`, ttlDays: 2 });
-  assert.equal(created.status, 201, JSON.stringify(created.data));
-  return created.data.invite.code as string;
-}
-
-async function registerUser(invite: string, email: string, name: string) {
+async function registerUser(email: string, name: string) {
   const client = makeClient();
-  const result = await client.req('POST', '/api/auth/register', { email, password: 'StrongPass!2026', fullName: name, inviteCode: invite });
+  const result = await client.req('POST', '/api/auth/register', { email, password: 'StrongPass!2026', fullName: name });
   assert.equal(result.status, 201, JSON.stringify(result.data));
   return { client, user: result.data.user };
 }
@@ -109,44 +101,55 @@ after(async () => {
   db.close();
 });
 
-test('staging health flags simulated environment', async () => {
+test('health flags simulated environment', async () => {
   const client = makeClient();
   const health = await client.req('GET', '/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.simulated, true);
 });
 
-test('registration is invite-only and validates codes', async () => {
+test('production refuses to start without a strong admin password', () => {
+  const previousEnv = process.env.NODE_ENV;
+  const previousPassword = process.env.ADMIN_PASSWORD;
+  process.env.NODE_ENV = 'production';
+  delete process.env.ADMIN_PASSWORD;
+  const prodDb = createDb(':memory:');
+  try {
+    assert.throws(() => seed(prodDb), /ADMIN_PASSWORD/);
+  } finally {
+    prodDb.close();
+    process.env.NODE_ENV = previousEnv;
+    if (previousPassword === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = previousPassword;
+  }
+});
+
+test('registration is open and validates input', async () => {
   const client = makeClient();
-  const noInvite = await client.req('POST', '/api/auth/register', {
-    email: 'nobody@vortek.test',
+  const invalidEmail = await client.req('POST', '/api/auth/register', {
+    email: 'not-an-email',
     password: 'StrongPass!2026',
-    fullName: 'No Invite',
-    inviteCode: '',
+    fullName: 'No Email',
   });
-  assert.equal(noInvite.status, 400);
+  assert.equal(invalidEmail.status, 400);
 
-  const badInvite = await client.req('POST', '/api/auth/register', {
-    email: 'nobody@vortek.test',
-    password: 'StrongPass!2026',
-    fullName: 'No Invite',
-    inviteCode: 'VORTEK-NOPE',
+  const shortPassword = await client.req('POST', '/api/auth/register', {
+    email: 'short@vortek.test',
+    password: 'short',
+    fullName: 'Short Password',
   });
-  assert.equal(badInvite.status, 403);
+  assert.equal(shortPassword.status, 400);
 
-  const admin = await adminClient();
-  const invite = await newInvite(admin);
-  const { user } = await registerUser(invite, 'alice@vortek.test', 'Alice Tester');
+  const { user } = await registerUser('alice@vortek.test', 'Alice Member');
   assert.equal(user.email, 'alice@vortek.test');
   assert.equal(user.availableUsd, 0);
 
-  const reuse = await makeClient().req('POST', '/api/auth/register', {
-    email: 'alice2@vortek.test',
+  const duplicate = await makeClient().req('POST', '/api/auth/register', {
+    email: 'alice@vortek.test',
     password: 'StrongPass!2026',
     fullName: 'Alice Two',
-    inviteCode: invite,
   });
-  assert.equal(reuse.status, 409);
+  assert.equal(duplicate.status, 409);
 });
 
 test('sign-in rejects bad passwords and keeps sessions per user', async () => {
@@ -195,7 +198,7 @@ test('deposit gets a unique address, locks USD at first verification and credits
 
   const outbox = await admin.req('GET', '/api/admin/outbox');
   const depositEmails = outbox.data.emails.filter((email: any) => email.kind === 'deposit_confirmed' && email.subject.includes('deposit'));
-  assert.equal(depositEmails.length, 1, 'one staging email per approved deposit');
+  assert.equal(depositEmails.length, 1, 'one demo email per approved deposit');
 });
 
 test('duplicate chain events and wrong network or asset land in the exception queue', async () => {
@@ -300,10 +303,9 @@ test('a tester cannot read another tester’s records or call admin endpoints', 
 
 test('withdrawals reserve once, separate approval from payout and release on decline', async () => {
   const admin = await adminClient();
-  const invite = await newInvite(admin);
-  const { client: bob } = await registerUser(invite, 'bob@vortek.test', 'Bob Tester');
+  const { client: bob } = await registerUser('bob@vortek.test', 'Bob Member');
   const bobId = (await bob.req('GET', '/api/auth/me')).data.user.id;
-  await admin.req('POST', `/api/admin/users/${bobId}/adjust`, { amountUsd: 500, reason: 'Staging test credits for withdrawal flow' });
+  await admin.req('POST', `/api/admin/users/${bobId}/adjust`, { amountUsd: 500, reason: 'Demo credits for withdrawal flow' });
   assert.equal((await bob.req('GET', '/api/balance')).data.availableUsd, 500);
 
   const pinWrongPassword = await bob.req('POST', '/api/auth/pin', { pin: '112233', password: 'wrong-password' });
@@ -329,7 +331,7 @@ test('withdrawals reserve once, separate approval from payout and release on dec
   assert.equal(twice.data.availableUsd, 300);
   assert.equal(twice.data.reservedUsd, 200);
 
-  const declined = await admin.req('POST', `/api/admin/withdrawals/${second.data.withdrawal.id}/decline`, { reason: 'Duplicate staging request' });
+  const declined = await admin.req('POST', `/api/admin/withdrawals/${second.data.withdrawal.id}/decline`, { reason: 'Duplicate demo request' });
   assert.equal(declined.status, 200);
   const released = await bob.req('GET', '/api/balance');
   assert.equal(released.data.availableUsd, 400);
@@ -352,8 +354,7 @@ test('withdrawals reserve once, separate approval from payout and release on dec
 });
 
 test('PIN attempts lock after five failures', async () => {
-  const admin = await adminClient();
-  const { client } = await registerUser(await newInvite(admin), 'carol@vortek.test', 'Carol Tester');
+  const { client } = await registerUser('carol@vortek.test', 'Carol Member');
   await client.req('POST', '/api/auth/pin', { pin: '445566', password: 'StrongPass!2026' });
   const address = 'TeASXBQrjhtMqYx51x2oybRtmXvhNh4fmJ';
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -368,7 +369,7 @@ test('PIN attempts lock after five failures', async () => {
 
 test('vouchers are single use and credit exactly once', async () => {
   const admin = await adminClient();
-  const { client } = await registerUser(await newInvite(admin), 'dave@vortek.test', 'Dave Tester');
+  const { client } = await registerUser('dave@vortek.test', 'Dave Member');
   const created = await admin.req('POST', '/api/admin/vouchers', { amountUsd: 250, code: 'VORTEK-DAVE-250', expiresInDays: 7 });
   assert.equal(created.status, 201);
 
@@ -380,24 +381,24 @@ test('vouchers are single use and credit exactly once', async () => {
   assert.equal(again.status, 409);
   assert.equal((await client.req('GET', '/api/balance')).data.availableUsd, 250);
 
-  const other = await registerUser(await newInvite(admin), 'erin@vortek.test', 'Erin Tester');
+  const other = await registerUser('erin@vortek.test', 'Erin Member');
   const exhausted = await other.client.req('POST', '/api/vouchers/redeem', { code: 'VORTEK-DAVE-250' });
   assert.equal(exhausted.status, 409);
 });
 
 test('balance adjustments need a fresh check, a reason and never go negative', async () => {
   const admin = await adminClient();
-  const { client } = await registerUser(await newInvite(admin), 'frank@vortek.test', 'Frank Tester');
+  const { client } = await registerUser('frank@vortek.test', 'Frank Member');
   const userId = (await client.req('GET', '/api/auth/me')).data.user.id;
 
   const noReason = await admin.req('POST', `/api/admin/users/${userId}/adjust`, { amountUsd: 100, reason: '' });
   assert.equal(noReason.status, 400);
 
-  const credit = await admin.req('POST', `/api/admin/users/${userId}/adjust`, { amountUsd: 100, reason: 'Manual staging credit' });
+  const credit = await admin.req('POST', `/api/admin/users/${userId}/adjust`, { amountUsd: 100, reason: 'Manual demo credit' });
   assert.equal(credit.status, 200);
   assert.equal(credit.data.user.availableUsd, 100);
 
-  const debit = await admin.req('POST', `/api/admin/users/${userId}/adjust`, { amountUsd: -40, reason: 'Correcting staging credit' });
+  const debit = await admin.req('POST', `/api/admin/users/${userId}/adjust`, { amountUsd: -40, reason: 'Correcting demo credit' });
   assert.equal(debit.status, 200);
   assert.equal(debit.data.user.availableUsd, 60);
 
@@ -564,7 +565,7 @@ test('admin queues expose pending deposits, withdrawals and unread support', asy
   assert.ok(overview.data.queues.unreadSupport >= 1);
   assert.ok(overview.data.totals.users >= 4);
   assert.equal(overview.data.clock.simulated, false);
-  const users = await admin.req('GET', '/api/admin/users?q=tester');
+  const users = await admin.req('GET', '/api/admin/users?q=member');
   assert.ok(users.data.users.length >= 2);
 });
 

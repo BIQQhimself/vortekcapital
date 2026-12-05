@@ -58,14 +58,14 @@ export function VouchersSection() {
     <div className="space-y-4">
       <div>
         <h2 className="text-sm font-semibold">Vouchers</h2>
-        <p className="text-xs text-muted-foreground">Expiring, single-use test credit codes. Redemption is atomic and recorded against the tester.</p>
+        <p className="text-xs text-muted-foreground">Expiring, single-use demo credit codes. Redemption is atomic and recorded against the member.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
         <section className="panel min-w-0">
           <div className="panel-header">
             <h3 className="text-sm font-semibold">Create a voucher</h3>
-            <SimulatedTag label="Test credit" />
+            <SimulatedTag label="Demo credit" />
           </div>
           <div className="panel-body space-y-3">
             <Field label="Amount (USD)" htmlFor="voucher-amount">
@@ -84,7 +84,7 @@ export function VouchersSection() {
             <Button className="w-full" disabled={create.isPending || Number(form.amountUsd) <= 0} onClick={() => create.mutate()}>
               {create.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Ticket className="mr-2 h-4 w-4" aria-hidden />} Create voucher
             </Button>
-            <InlineNote>Each voucher can be redeemed once. A tester cannot redeem the same voucher twice even if the request is retried.</InlineNote>
+            <InlineNote>Each voucher can be redeemed once. A member cannot redeem the same voucher twice even if the request is retried.</InlineNote>
           </div>
         </section>
 
@@ -103,7 +103,7 @@ export function VouchersSection() {
             </div>
           ) : (vouchers.data?.vouchers.length ?? 0) === 0 ? (
             <div className="p-4">
-              <EmptyState title="No vouchers yet" description="Create one to test redemption." icon={Ticket} compact />
+              <EmptyState title="No vouchers yet" description="Create one to try redemption." icon={Ticket} compact />
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -279,7 +279,7 @@ export function SupportInboxSection() {
                 {detail.messages.map((message) => (
                   <div key={message.id} className={cn("flex", message.senderRole === "admin" ? "justify-end" : "justify-start")}>
                     <div className={cn("max-w-[85%] rounded-xl px-3 py-2 text-sm", message.senderRole === "admin" ? "bg-primary/15" : "border border-border bg-surface")}>
-                      <p className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{message.senderRole === "admin" ? "Super Admin" : "Tester"}</p>
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{message.senderRole === "admin" ? "Super Admin" : "Member"}</p>
                       <p className="whitespace-pre-wrap leading-relaxed">{message.body}</p>
                       <p className="mt-1 text-[10px] text-muted-foreground">{timeAgo(message.createdAt)}</p>
                     </div>
@@ -288,7 +288,7 @@ export function SupportInboxSection() {
               </div>
               <div className="border-t border-border p-3">
                 <div className="flex gap-2">
-                  <Textarea value={reply} onChange={(event) => setReply(event.target.value)} rows={2} placeholder="Reply to the tester" aria-label="Reply to tester" />
+                  <Textarea value={reply} onChange={(event) => setReply(event.target.value)} rows={2} placeholder="Reply to the member" aria-label="Reply to member" />
                   <Button disabled={!reply.trim() || send.isPending} onClick={() => send.mutate()}>
                     {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
                     <span className="sr-only">Send reply</span>
@@ -341,7 +341,7 @@ function DepositCoinsPanel() {
   const add = useMutation({
     mutationFn: () => api.post("/api/admin/settings/deposit-pools/addresses", { asset: adding?.asset, network: adding?.network, addresses }),
     onSuccess: (result: { added: number }) => {
-      toast.success(`${result.added} test address${result.added === 1 ? "" : "es"} added`);
+      toast.success(`${result.added} deposit address${result.added === 1 ? "" : "es"} added`);
       setAdding(null);
       setAddresses("");
       setError(null);
@@ -353,7 +353,7 @@ function DepositCoinsPanel() {
   return (
     <section className="panel">
       <div className="panel-header">
-        <h3 className="text-sm font-semibold">Deposit coins and test address pools</h3>
+        <h3 className="text-sm font-semibold">Deposit coins and deposit address pools</h3>
         <span className="text-xs text-muted-foreground">Up to three coins</span>
       </div>
       {pools.isLoading ? (
@@ -376,7 +376,7 @@ function DepositCoinsPanel() {
                     {coin.asset} <span className="text-xs font-normal text-muted-foreground">on {coin.network}</span>
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {coin.available} of {coin.total} test addresses available · {coin.minConfirmations} confirmation
+                    {coin.available} of {coin.total} deposit addresses available · {coin.minConfirmations} confirmation
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
@@ -412,12 +412,12 @@ function DepositCoinsPanel() {
       <Dialog open={Boolean(adding)} onOpenChange={(open) => !open && setAdding(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base">Add test addresses</DialogTitle>
+            <DialogTitle className="text-base">Add deposit addresses</DialogTitle>
             <DialogDescription>
               One {adding?.asset} address per line. Addresses are validated before they enter the pool and are never reused.
             </DialogDescription>
           </DialogHeader>
-          <Textarea rows={5} value={addresses} onChange={(event) => setAddresses(event.target.value)} placeholder="One address per line" aria-label="Test addresses" className="font-mono text-xs" />
+          <Textarea rows={5} value={addresses} onChange={(event) => setAddresses(event.target.value)} placeholder="One address per line" aria-label="Deposit addresses" className="font-mono text-xs" />
           <InlineError message={error} />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setAdding(null)}>
@@ -497,7 +497,7 @@ export function MarketSection() {
 
       <InlineNote>
         CoinGecko’s free cached quotes cannot verify a 5-second expiry, so 5-second trades are enabled only on the labelled replay feed. Replay prices are
-        simulated and reproducible for settlement tests.
+        reproducible for settlement checks.
       </InlineNote>
 
       <DepositCoinsPanel />
@@ -653,7 +653,7 @@ export function OutboxSection() {
         </p>
       </div>
       {emails.length === 0 ? (
-        <EmptyState title="No captured emails yet" description="Approve a test deposit or confirm a payout to see one." icon={Mail} />
+        <EmptyState title="No captured emails yet" description="Approve a demo deposit or confirm a payout to see one." icon={Mail} />
       ) : (
         <div className="panel divide-y divide-border/70">
           {emails.map((email) => (

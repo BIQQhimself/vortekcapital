@@ -58,7 +58,7 @@ export function PublicNav() {
           </Link>
           <Button asChild size="sm" className="hidden sm:inline-flex">
             <Link to="/auth">
-              Enter staging <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+              Open demo <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
             </Link>
           </Button>
           <button
@@ -91,7 +91,7 @@ export function PublicNav() {
               onClick={() => setOpen(false)}
               className="tap-target mt-2 flex items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground"
             >
-              Enter staging
+              Open demo
             </Link>
           </nav>
         </div>
@@ -109,10 +109,10 @@ export function PublicFooter() {
           <div>
             <Brand />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-              Intelligence. Precision. Performance. An invite-only simulation workspace for testing exchange-style flows without real funds.
+              Intelligence. Precision. Performance. An open demo workspace for exploring exchange-style flows without real funds.
             </p>
             <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/80">
-              Vortek Capital is a staging product. Not a live exchange, broker, investment adviser, or custodian. No mainnet funds, payouts or live
+              Vortek Capital is a demo product. Not a live exchange, broker, investment adviser, or custodian. No mainnet funds, payouts or live
               order routing.
             </p>
           </div>
@@ -143,8 +143,8 @@ export function PublicFooter() {
           />
         </div>
         <div className="mt-10 flex flex-col gap-2 border-t border-border/70 pt-6 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Vortek Capital. Simulated staging build.</p>
-          <p>Test credits only · Testnet deposits · No real payouts</p>
+          <p>© {new Date().getFullYear()} Vortek Capital. Demo build.</p>
+          <p>Demo credits only · Testnet deposits · No real payouts</p>
         </div>
       </div>
     </footer>

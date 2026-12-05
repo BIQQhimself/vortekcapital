@@ -40,21 +40,14 @@ export function toPublicUser(db: Db, row: Row): PublicUser {
 
 export function registerUser(
   db: Db,
-  input: { email: string; password: string; fullName: string; phone?: string; inviteCode: string },
+  input: { email: string; password: string; fullName: string; phone?: string },
 ) {
   const email = String(input.email ?? '').trim().toLowerCase();
   const fullName = String(input.fullName ?? '').trim();
-  const inviteCode = String(input.inviteCode ?? '').trim().toUpperCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ApiError(400, 'Enter a valid email address');
   if (fullName.length < 2) throw new ApiError(400, 'Enter your name');
   if (String(input.password ?? '').length < 10) throw new ApiError(400, 'Use a password of at least 10 characters');
-  if (!inviteCode) throw new ApiError(400, 'An invite code is required in private testing', 'invite_required');
-
   return db.tx(() => {
-    const invite = db.get<Row>('SELECT * FROM invite_codes WHERE code = ?', [inviteCode]);
-    if (!invite) throw new ApiError(403, 'That invite code is not valid', 'invalid_invite');
-    if (invite.used_by) throw new ApiError(409, 'That invite code was already used', 'invite_used');
-    if (invite.expires_at && invite.expires_at < db.now()) throw new ApiError(410, 'That invite code has expired', 'invite_expired');
     if (db.get<Row>('SELECT id FROM users WHERE email = ?', [email])) throw new ApiError(409, 'An account with that email already exists', 'email_taken');
 
     const userId = id('usr');
@@ -66,7 +59,6 @@ export function registerUser(
       [userId, email, hash, salt, fullName, input.phone?.trim() || null, now],
     );
     db.run('INSERT INTO accounts (user_id, available_cents, reserved_cents, updated_at) VALUES (?, 0, 0, ?)', [userId, now]);
-    db.run('UPDATE invite_codes SET used_by = ?, used_at = ? WHERE code = ?', [userId, now, inviteCode]);
     logActivity(db, { actorId: userId, actorRole: 'user', action: 'auth.register', targetType: 'user', targetId: userId, ip: null });
     return db.get<Row>('SELECT * FROM users WHERE id = ?', [userId])!;
   });

@@ -107,7 +107,7 @@ export function TerminalPreview() {
           <SimulatedTag label="Preview" />
         </div>
         <span className="hidden items-center gap-1.5 text-[10px] text-muted-foreground sm:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /> Interactive simulation
+          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden /> Interactive demo
         </span>
       </div>
 
@@ -179,20 +179,20 @@ export function TerminalPreview() {
               <Link
                 to="/auth"
                 className="tap-target inline-flex items-center justify-center gap-1.5 rounded-lg bg-success/15 text-sm font-semibold text-success ring-1 ring-inset ring-success/30 transition-colors hover:bg-success/20"
-                aria-label="Sign in to place a simulated Up trade"
+                aria-label="Sign in to place a demo Up trade"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden /> Up
               </Link>
               <Link
                 to="/auth"
                 className="tap-target inline-flex items-center justify-center gap-1.5 rounded-lg bg-destructive/15 text-sm font-semibold text-destructive ring-1 ring-inset ring-destructive/30 transition-colors hover:bg-destructive/20"
-                aria-label="Sign in to place a simulated Down trade"
+                aria-label="Sign in to place a demo Down trade"
               >
                 <ArrowDown className="h-4 w-4" aria-hidden /> Down
               </Link>
             </div>
             <p className="mt-2.5 text-[10px] leading-relaxed text-muted-foreground">
-              Illustrative chart and amounts. Sign in to see labelled quotes and place simulated trades. No live orders are sent.
+              Illustrative chart and amounts. Sign in to see labelled quotes and place demo trades. No live orders are sent.
             </p>
           </div>
         ) : null}
@@ -203,7 +203,7 @@ export function TerminalPreview() {
               <div key={plan.name} className="flex items-center justify-between gap-3 rounded-lg border border-border/70 bg-surface px-3 py-2.5">
                 <div className="min-w-0">
                   <p className="truncate text-xs font-medium">{plan.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{plan.theme} · 30-day test lock</p>
+                  <p className="text-[10px] text-muted-foreground">{plan.theme} · 30-day demo lock</p>
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-muted-foreground">Minimum</p>
@@ -215,7 +215,7 @@ export function TerminalPreview() {
               Compare all 17 plans <ArrowUpRight className="h-3 w-3" aria-hidden />
             </Link>
             <p className="text-[10px] leading-relaxed text-muted-foreground">
-              Minimums follow 500 × 1.119^(n−1), rounded once. This is a deposit ladder, not a return rate. Simulated results can gain or lose.
+              Minimums follow 500 × 1.119^(n−1), rounded once. This is a deposit ladder, not a return rate. Demo results can gain or lose.
             </p>
           </div>
         ) : null}
@@ -223,8 +223,8 @@ export function TerminalPreview() {
         {tab === "wallet" ? (
           <div key="wallet" className="animate-fade-in space-y-2">
             <div className="rounded-lg border border-border/70 bg-surface px-3 py-3">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Test balance</p>
-              <p className="mt-1 text-xs text-muted-foreground">Sign in to view your simulated balance. New accounts start at $0.00.</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Demo balance</p>
+              <p className="mt-1 text-xs text-muted-foreground">Sign in to view your demo balance. New accounts start at $0.00.</p>
             </div>
             {[
               { label: "Deposit BTC", hint: "Bitcoin testnet · unique address" },
@@ -239,7 +239,7 @@ export function TerminalPreview() {
                 <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
               </Link>
             ))}
-            <p className="text-[10px] leading-relaxed text-muted-foreground">Testnet and simulated adapters only. No mainnet funds can enter or leave.</p>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">Testnet and demo adapters only. No mainnet funds can enter or leave.</p>
           </div>
         ) : null}
       </div>

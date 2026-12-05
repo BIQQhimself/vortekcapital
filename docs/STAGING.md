@@ -1,6 +1,6 @@
-# Invite-only staging deployment
+# Open demo deployment
 
-This is a private test environment. Do not enable mainnet funds, real payouts, production email or
+This is a demo environment. Do not enable mainnet funds, real payouts, production email or
 live trading. Nothing in this document is a launch runbook.
 
 ## 1. Prepare the host
@@ -32,7 +32,7 @@ Example systemd unit:
 
 ```ini
 [Unit]
-Description=Vortek Capital staging
+Description=Vortek Capital demo
 After=network.target
 
 [Service]
@@ -49,7 +49,7 @@ WantedBy=multi-user.target
 Example Caddy site:
 
 ```
-staging.example.com {
+demo.example.com {
   reverse_proxy 127.0.0.1:12001
   header {
     X-Robots-Tag "noindex, nofollow"
@@ -57,28 +57,28 @@ staging.example.com {
 }
 ```
 
-## 3. Invite testers
+## 3. Share the demo
 
 1. Sign in as the Super Admin and complete the security check.
-2. **User management → Create invite**, then share the code privately with the tester.
-3. The tester registers at `/auth` with that code; registration fails without a valid invite.
-4. Create separate testers per person. Never share the admin account.
+2. Anyone can create an account at `/auth`; no invite code is required.
+3. Ask each person to use their own account. Never share the admin account.
+4. Keep the admin password private and set a strong `ADMIN_PASSWORD` before starting in production.
 
-Before testers start, tell them plainly: balances, settlements and results are simulated, no real
+Before members start, tell them plainly: balances, settlements and results are simulated, no real
 money moves, and no payout will be made.
 
-## 4. Test settings to confirm
+## 4. Demo settings to confirm
 
 - **Super Admin → Market data**: CoinGecko shows OK; non-crypto providers stay disabled unless a key
   is configured. Check feed health before enabling any provider.
 - **Super Admin → Market data → Deposit coins**: three coins enabled, address pools have spare
   addresses. Add addresses if a pool runs low.
-- **Super Admin → Vouchers**: create one single-use code per tester if you want a funding shortcut.
-- **Test clock**: `+1 day` / `+30 days` advances daily plan postings and maturity. Reset it after
-  tests so dates look normal.
+- **Super Admin → Vouchers**: create one single-use code per member if you want a funding shortcut.
+- **Demo clock**: `+1 day` / `+30 days` advances daily plan postings and maturity. Reset it after
+  checks so dates look normal.
 - **Email outbox**: confirmations are captured here. Nothing is sent externally.
 - **PWA install**: Settings shows install instructions; the manifest is static and no offline shell is
-  cached. Confirm the browser offers installation before inviting mobile testers.
+  cached. Confirm the browser offers installation before sharing with mobile members.
 
 ## 5. Operations and safety
 
@@ -86,15 +86,15 @@ money moves, and no payout will be made.
 - Rotate seeded credentials before inviting anyone; seeded values are for local use only.
 - Keep `COINGECKO_API_KEY` and any non-crypto keys server-side. Do not paste them into chat.
 - Do not enable a payment adapter, payout integration or email provider in this build.
-- Keep the staging URL private; do not post it publicly or send customer emails.
+- You can share the demo URL, but keep the admin account private and do not send customer emails.
 - Sign-in limits count failed attempts only; successful sign-ins reset the counter. PIN attempts are
   separately limited to five before a temporary lock.
-- To reset test data: stop the server, move the database aside, run `npm run db:reset`, restart.
+- To reset demo data: stop the server, move the database aside, run `npm run db:reset`, restart.
 
 ## 6. Known limitations
 
-- Deposit detection is simulated: the "simulate payment" control and the staging ingestion adapter
+- Deposit detection is simulated: the "create demo payment" control and the demo ingestion adapter
   stand in for chain watchers. No real chain listener is connected.
 - Withdrawal payouts are manual and recorded, not broadcast on-chain.
 - Non-crypto market feeds are disabled and unverified in this build.
-- The test clock affects plan postings, maturities and trade settlement only.
+- The demo clock affects plan postings, maturities and trade settlement only.

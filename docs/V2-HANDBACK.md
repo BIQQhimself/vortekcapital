@@ -44,17 +44,16 @@ npm run build
 PORT=12001 node server/index.ts
 ```
 
-Open http://localhost:12001. Seeded accounts are in the README; change them before sharing a staging
-URL. For invite-only staging steps see [STAGING.md](./STAGING.md).
+Open http://localhost:12001. Seeded accounts are in the README; change them before sharing a demo URL. For open demo deployment steps see [STAGING.md](./STAGING.md).
 
 ## Verification performed
 
 - `npm run lint` — 0 errors, 6 pre-existing fast-refresh warnings.
 - `npm run build` — typecheck and production build pass.
-- `npm test` — 19 backend integration tests pass (17 previous + public quote labelling + successful
-  login not consuming the failed-attempt budget).
-- `npx playwright test` — 40 end-to-end tests pass across desktop (1440×900) and Pixel 7, covering
-  sign-in, isolation, deposits, approvals, withdrawals and PIN, vouchers, trades, plans, support,
+- `npm test` — 20 backend integration tests pass, including open registration, the production
+  admin-password guard, public quote labelling and failed-attempt budgeting.
+- `npx playwright test` — 42 end-to-end tests pass across desktop (1440×900) and Pixel 7, covering
+  open registration, sign-in, isolation, deposits, approvals, withdrawals and PIN, vouchers, trades, plans, support,
   admin queues, dashboard modes, wallet, fullscreen chart, theme persistence, mobile More sheet and
   public quotes, mobile public-page fit, admin voucher fit and manifest assets.
 - `npm audit` — 0 known vulnerabilities after upgrading React Router to 7.18.7 and Vite to 8.4.1.
@@ -67,9 +66,9 @@ URL. For invite-only staging steps see [STAGING.md](./STAGING.md).
 - Real chain watchers, mainnet deposits, real payouts or live order routing (deliberately out of scope).
 - Non-crypto feeds: disabled until a provider key is configured; symbol mapping is untested against a
   live vendor.
-- Email delivery: confirmations are only captured in the staging outbox.
+- Email delivery: confirmations are only captured in the demo outbox.
 - Installed-PWA behaviour on physical iOS/Android devices; only browser-level install affordances and
   manifest validation were exercised.
 - Long-run soak, load and accessibility audits with assistive technology beyond automated checks.
 - Independent beginner usability sessions; the script in [USABILITY.md](./USABILITY.md) is ready but no
-  testers were invited.
+  members signed up.

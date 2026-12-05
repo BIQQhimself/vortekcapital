@@ -73,7 +73,7 @@ export function PlanCard({ plan, onOpen }: { plan: Plan; onOpen: (plan: Plan) =>
         </p>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className="rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">Simulated results</span>
+          <span className="rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">Demo results</span>
           <Button size="sm" onClick={() => onOpen(plan)} data-testid={`open-plan-${plan.id}`} className="group/button">
             Open plan <ArrowUpRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover/button:translate-x-0.5" aria-hidden />
           </Button>

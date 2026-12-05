@@ -29,7 +29,7 @@ test("dashboard switches to the professional view and remembers it", async ({ pa
   await expect(page.getByText("Utilisation")).toHaveCount(0);
 });
 
-test("wallet summarises test balances and funding links", async ({ page }) => {
+test("wallet summarises demo balances and funding links", async ({ page }) => {
   await login(page);
   await page.goto("/wallet");
   await expect(page.getByText("Available to use")).toBeVisible();

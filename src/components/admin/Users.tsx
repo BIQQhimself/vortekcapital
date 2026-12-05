@@ -52,7 +52,7 @@ export function UsersSection() {
       api.post(`/api/admin/users/${selectedId}/pin-reset`, { required, reason }),
     onSuccess: (_, variables) => {
       toast.success(variables.required ? "PIN reset started" : "PIN reset cancelled", {
-        description: variables.required ? "The tester must choose a new PIN privately in Settings." : undefined,
+        description: variables.required ? "The member must choose a new PIN privately in Settings." : undefined,
       });
       setResettingPin(false);
       setError(null);
@@ -68,7 +68,7 @@ export function UsersSection() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">User management</h2>
-          <p className="text-xs text-muted-foreground">Search a tester to see balances, activity, support history and adjustments.</p>
+          <p className="text-xs text-muted-foreground">Search a member to see balances, activity, support history and adjustments.</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -142,8 +142,8 @@ export function UsersSection() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold">{selected.fullName}</h3>
-                    {selected.role === "admin" ? <StatusPill status="approved" label="Super Admin" /> : <StatusPill status="open" label="Tester" />}
-                    <SimulatedTag label="Test balance" />
+                    {selected.role === "admin" ? <StatusPill status="approved" label="Super Admin" /> : <StatusPill status="open" label="Member" />}
+                    <SimulatedTag label="Demo balance" />
                   </div>
                   <p className="text-[11px] text-muted-foreground">{selected.email} · joined {dateOnly(selected.createdAt)}</p>
                 </div>
@@ -268,7 +268,7 @@ export function UsersSection() {
       <ReasonDialog
         open={adjusting}
         onOpenChange={setAdjusting}
-        title="Adjust test balance"
+        title="Adjust demo balance"
         description="Positive credits or negative debits. A reason is required and the before/after balances are recorded. Available balance can never go negative."
         confirmLabel="Apply adjustment"
         withAmount
@@ -281,7 +281,7 @@ export function UsersSection() {
         open={resettingPin}
         onOpenChange={setResettingPin}
         title={selected?.pinResetRequired ? "Cancel PIN reset" : "Start PIN reset"}
-        description="The tester chooses the new PIN privately in Settings. Staff never see or set it."
+        description="The member chooses the new PIN privately in Settings. Staff never see or set it."
         confirmLabel={selected?.pinResetRequired ? "Cancel reset" : "Start reset"}
         busy={pinReset.isPending}
         error={error}

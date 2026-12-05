@@ -47,7 +47,7 @@ export default function Plans() {
   const open = useMutation({
     mutationFn: (plan: Plan) => api.post<{ position: { id: string } }>(`/api/plans/${plan.id}/open`, { amountUsd: Number(amount) }),
     onSuccess: () => {
-      toast.success("Plan opened", { description: "Simulated results will post every 24 hours." });
+      toast.success("Plan opened", { description: "Demo results will post every 24 hours." });
       setSelected(null);
       setError(null);
       queryClient.invalidateQueries({ queryKey: ["positions"] });
@@ -71,7 +71,7 @@ export default function Plans() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Allocate test capital</p>
+          <p className="eyebrow">Allocate demo capital</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-semibold tracking-tight">Investment plans</h1>
             <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">17 concepts</span>
@@ -137,8 +137,8 @@ export default function Plans() {
       <div className="rounded-xl border border-border bg-surface px-4 py-3 text-xs leading-relaxed text-muted-foreground">
         <p className="flex items-start gap-2">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-          Every plan is locked for 30 days in this test build. A simulated performance entry posts every 24 hours and can be a gain or a loss. Only
-          credited gains are withdrawable before maturity; at maturity the remaining test principal is released. There is no fixed daily yield and no
+          Every plan is locked for 30 days in this demo build. A demo performance entry posts every 24 hours and can be a gain or a loss. Only
+          credited gains are withdrawable before maturity; at maturity the remaining demo principal is released. There is no fixed daily yield and no
           guaranteed payout.
         </p>
       </div>
@@ -240,12 +240,12 @@ export default function Plans() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted-foreground">Simulated daily range</dt>
+                    <dt className="text-[11px] text-muted-foreground">Illustrative daily range</dt>
                     <dd className="figure font-medium">±{(selected.volatilityBps / 100).toFixed(1)}% of principal</dd>
                   </div>
                 </dl>
 
-                <Field label="Test principal to lock (USD)" htmlFor="plan-amount" hint={`Minimum ${usd(selected.minUsd)}. Locked for ${selected.termDays} days.`}>
+                <Field label="Demo principal to lock (USD)" htmlFor="plan-amount" hint={`Minimum ${usd(selected.minUsd)}. Locked for ${selected.termDays} days.`}>
                   <Input
                     id="plan-amount"
                     inputMode="decimal"
@@ -256,7 +256,7 @@ export default function Plans() {
 
                 <InlineError message={error ?? (invalid ? (amountNumber < selected.minUsd ? `Minimum is ${usd(selected.minUsd)}.` : "That is more than your available balance.") : null)} />
                 <InlineNote>
-                  Results are simulated and may be negative. Gains post every 24 hours; losses reduce credited gains only, never the locked principal.
+                  Demo results may be negative. Gains post every 24 hours; losses reduce credited gains only, never the locked principal.
                   No fixed yield, no guaranteed payout.
                 </InlineNote>
                 <div className="flex gap-2">

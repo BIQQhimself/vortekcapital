@@ -48,7 +48,7 @@ export default function Settings() {
   const redeem = useMutation({
     mutationFn: () => api.post<{ amountUsd: number }>("/api/vouchers/redeem", { code: voucherCode.trim() }),
     onSuccess: async (result) => {
-      toast.success("Voucher redeemed", { description: `${result.amountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} test credit added.` });
+      toast.success("Voucher redeemed", { description: `${result.amountUsd.toLocaleString("en-US", { style: "currency", currency: "USD" })} demo credit added.` });
       setVoucherCode("");
       setVoucherError(null);
       await refresh();
@@ -64,7 +64,7 @@ export default function Settings() {
       <div>
         <p className="eyebrow">Account</p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Manage your sign-in, withdrawal PIN and staging profile.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Manage your sign-in, withdrawal PIN and demo profile.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -73,7 +73,7 @@ export default function Settings() {
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <UserRound className="h-4 w-4 text-primary" aria-hidden /> Profile
             </h2>
-            <SimulatedTag label="Test account" />
+            <SimulatedTag label="Demo account" />
           </div>
           <div className="panel-body space-y-3 text-sm">
             <div className="flex items-center justify-between border-b border-border/60 pb-2">
@@ -86,7 +86,7 @@ export default function Settings() {
             </div>
             <div className="flex items-center justify-between border-b border-border/60 pb-2">
               <span className="text-muted-foreground">Role</span>
-              <span className="capitalize">{user.role === "admin" ? "Super Admin" : "Tester"}</span>
+              <span className="capitalize">{user.role === "admin" ? "Super Admin" : "Member"}</span>
             </div>
             <div className="flex items-center justify-between border-b border-border/60 pb-2">
               <span className="text-muted-foreground">Member since</span>
@@ -181,12 +181,12 @@ export default function Settings() {
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <Ticket className="h-4 w-4 text-primary" aria-hidden /> Redeem a voucher
             </h2>
-            <SimulatedTag label="Test credit" />
+            <SimulatedTag label="Demo credit" />
           </div>
           <div className="panel-body space-y-3">
-            <p className="text-sm text-muted-foreground">Each voucher code works once. Test credits are simulated and cannot be withdrawn as cash.</p>
+            <p className="text-sm text-muted-foreground">Each voucher code works once. Demo credits cannot be withdrawn as cash.</p>
             <Field label="Voucher code" htmlFor="voucher-redeem">
-              <Input id="voucher-redeem" value={voucherCode} onChange={(event) => setVoucherCode(event.target.value.toUpperCase())} placeholder="VORTEK-TEST-CODE" className="font-mono" />
+              <Input id="voucher-redeem" value={voucherCode} onChange={(event) => setVoucherCode(event.target.value.toUpperCase())} placeholder="VORTEK-DEMO-CODE" className="font-mono" />
             </Field>
             <InlineError message={voucherError} />
             <Button disabled={redeem.isPending || voucherCode.trim().length < 4} onClick={() => redeem.mutate()}>
@@ -199,12 +199,12 @@ export default function Settings() {
 
         <section className="panel">
           <div className="panel-header">
-            <h2 className="text-sm font-semibold">Staging environment</h2>
+            <h2 className="text-sm font-semibold">Demo environment</h2>
           </div>
           <div className="panel-body space-y-2 text-sm text-muted-foreground">
-            <p>This build runs with simulated balances, testnet deposit addresses and manual payouts. Nothing here is a live financial service.</p>
-            <p>Email confirmations are captured in a staging outbox. Support replies and account notices stay in-app.</p>
-            <p>Market quotes: CoinGecko free API, cached server-side. Replay prices are labelled simulated.</p>
+            <p>This build runs with demo balances, testnet deposit addresses and manual payouts. Nothing here is a live financial service.</p>
+            <p>Email confirmations are captured in a demo outbox. Support replies and account notices stay in-app.</p>
+            <p>Market quotes: CoinGecko free API, cached server-side. Replay prices are labelled.</p>
             <Button asChild variant="outline" size="sm" className="mt-2">
               <a href="/api/health" target="_blank" rel="noreferrer">
                 View environment health

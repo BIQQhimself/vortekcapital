@@ -1,19 +1,19 @@
 # Beginner usability script
 
-Read this to a first-time tester before they touch the app.
+Read this to a first-time member before they touch the app.
 
-> This is a private test of a simulated exchange. Balances, trades and plan results are simulated.
+> This is a demo of a simulated exchange. Balances, trades and plan results are simulated.
 > No real money is deposited, moved or paid out. Nothing you do here affects a real account.
 
-Give them their own tester account. Do not share the admin account and do not help with clicks
+Give them their own member account. Do not share the admin account and do not help with clicks
 unless they are stuck for more than a minute.
 
 ## Tasks (about 10 minutes)
 
 1. **Find your balance.** Sign in. Open Wallet from the bottom bar (mobile) or sidebar and point to
    available, reserved, locked and pending. Explain what each one includes.
-2. **Fund the account with test credits.** Open Super Admin → User management and add a small test
-   credit with a reason (staff step), or give the tester a single-use voucher code to redeem in
+2. **Fund the account with demo credits.** Open Super Admin → User management and add a small demo
+   credit with a reason (staff step), or give the member a single-use voucher code to redeem in
    Settings. Ask them to confirm the new balance.
 3. **Place a trade.** Open Binary trading, pick the replay asset, choose a 5-second expiry, stake a
    small amount and choose Up or Down. On mobile, confirm the chart comes first and the sticky Up/Down

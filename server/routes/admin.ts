@@ -489,7 +489,7 @@ router.post(
       txHash: requireString(req.body?.txHash, 'Transaction hash', 200),
       toAddress: requireString(req.body?.toAddress, 'Destination address', 120),
       amount: requireString(req.body?.amount, 'Amount', 40),
-      note: 'Created from admin test chain tool',
+      note: 'Created from admin demo chain tool',
     });
     res.status(201).json(result);
   }),

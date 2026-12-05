@@ -23,15 +23,15 @@ const statusHelp: Record<string, string> = {
   pending: "Waiting for a reviewer. It is not part of your available balance yet.",
   review: "Held for review, usually because a quote or payment detail needs checking.",
   approved: "Approved. For withdrawals, the payout is not confirmed yet.",
-  payout_confirmed: "Payout confirmed on the test network. This is simulated.",
-  declined: "Declined. Any reserved test balance was released.",
+  payout_confirmed: "Payout confirmed on the test network. This is a demo payout.",
+  declined: "Declined. Any reserved demo balance was released.",
   rejected: "Rejected. No balance was credited.",
   open: "Still running. Settlement happens on the server at expiry.",
   won: "Settled in your favour. Payout was credited once.",
   lost: "Settled against the position. The stake was lost.",
   void: "Voided because the expiry price could not be verified. The stake was returned once.",
-  active: "Active. Simulated entries post every 24 hours.",
-  matured: "Matured. The remaining test principal was released.",
+  active: "Active. Demo entries post every 24 hours.",
+  matured: "Matured. The remaining demo principal was released.",
   settled: "Settled.",
   expired: "Expired without a payment.",
   awaiting_payment: "Waiting for a testnet payment to the address shown.",
@@ -74,7 +74,7 @@ export default function Transactions() {
         <p className="eyebrow">Everything that moved</p>
         <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Activity</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Deposits, withdrawals, trades, plan results and balance changes in one ledger view. Every row is a simulated staging record.
+          Deposits, withdrawals, trades, plan results and balance changes in one ledger view. Every row is a demo record.
         </p>
       </div>
 
@@ -174,7 +174,7 @@ export default function Transactions() {
                 {[
                   ["Amount", <Money key="amount" value={selected.amountUsd} sign colorize />],
                   ["Status", <StatusPill key="status" status={selected.status} />],
-                  ["What this means", statusHelp[selected.status] ?? "A simulated staging record."],
+                  ["What this means", statusHelp[selected.status] ?? "A demo record."],
                   ["Recorded", dateTime(selected.createdAt)],
                   ["Detail", selected.detail ?? "—"],
                   ["Reference", selected.refId ? <span key="ref" className="inline-flex items-center gap-1.5 font-mono text-[11px]">{selected.refId}<CopyButton value={selected.refId} label="Copy" /></span> : "—"],
@@ -196,7 +196,7 @@ export default function Transactions() {
                   </div>
                 ))}
               </dl>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">This receipt reflects simulated staging records only. No real funds moved.</p>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">This receipt reflects demo records only. No real funds moved.</p>
             </>
           ) : null}
         </DialogContent>

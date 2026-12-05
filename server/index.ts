@@ -6,7 +6,7 @@ const { db, app } = bootstrap();
 const server = app.listen(port, () => {
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@vortek.test';
   console.log(`[vortek] API listening on http://localhost:${port}`);
-  console.log(`[vortek] staging super admin: ${adminEmail}`);
+  console.log(`[vortek] demo super admin: ${adminEmail}`);
   console.log('[vortek] simulated balances only — no mainnet funds, payouts or live trades');
 });
 

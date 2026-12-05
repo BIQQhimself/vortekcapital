@@ -164,7 +164,7 @@ export function approveWithdrawal(db: Db, withdrawalId: string, adminId: string)
 
 export function confirmWithdrawalPayout(db: Db, withdrawalId: string, adminId: string, txHash: string) {
   const hash = String(txHash ?? '').trim();
-  if (hash.length < 8) throw new ApiError(400, 'Enter the test payout transaction hash');
+  if (hash.length < 8) throw new ApiError(400, 'Enter the testnet payout transaction hash');
   return db.tx(() => {
     const withdrawal = db.get<Row>('SELECT * FROM withdrawals WHERE id = ?', [withdrawalId]);
     if (!withdrawal) throw new ApiError(404, 'Withdrawal not found');
@@ -195,7 +195,7 @@ export function confirmWithdrawalPayout(db: Db, withdrawalId: string, adminId: s
     });
     queueEmail(db, {
       to: user.email,
-      subject: 'Your Vortek Capital test withdrawal was confirmed',
+      subject: 'Your Vortek Capital demo withdrawal was confirmed',
       kind: 'withdrawal_confirmed',
       refType: 'withdrawal',
       refId: withdrawalId,
@@ -210,7 +210,7 @@ export function confirmWithdrawalPayout(db: Db, withdrawalId: string, adminId: s
         `Destination: ${withdrawal.destination}`,
         `Test transaction: ${hash}`,
         '',
-        'Private staging: no real funds moved.',
+        'Demo environment: no real funds moved.',
         '',
         'Vortek Capital',
       ].join('\n'),

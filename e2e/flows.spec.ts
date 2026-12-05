@@ -17,13 +17,13 @@ async function adminLogin(page: Page) {
   expect(check.ok(), "admin security check failed").toBeTruthy();
 }
 
-test("landing page explains the staging build and signs a tester in", async ({ page }, testInfo) => {
+test("landing page explains the demo build and signs a member in", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Clarity for every market decision");
-  await expect(page.getByText("Invite-only simulation environment")).toBeVisible();
-  await expect(page.getByText("Test credits only").first()).toBeVisible();
+  await expect(page.getByText("Open demo environment")).toBeVisible();
+  await expect(page.getByText("Demo credits only").first()).toBeVisible();
 
-  await page.getByRole("link", { name: /Enter staging/i }).first().click();
+  await page.getByRole("link", { name: /Open demo/i }).first().click();
   await expect(page).toHaveURL(/\/auth/);
   await page.getByTestId("login-email").fill(TESTER.email);
   await page.getByTestId("login-password").fill(TESTER.password);
@@ -40,7 +40,18 @@ test("landing page explains the staging build and signs a tester in", async ({ p
   await page.screenshot({ path: `artifacts/dashboard-${testInfo.project.name}.png`, fullPage: true });
 });
 
-test("tester creates a testnet deposit and sees it pending", async ({ page }, testInfo) => {
+test("a new member can create an account without an invite", async ({ page }) => {
+  await page.goto("/auth");
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await page.getByLabel("Full name").fill("New Member");
+  await page.getByTestId("register-email").fill(`new-${Date.now()}@vortek.test`);
+  await page.getByTestId("register-password").fill("StrongPass!2026");
+  await page.getByTestId("register-submit").click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByText("Total value")).toBeVisible();
+});
+
+test("member creates a testnet deposit and sees it pending", async ({ page }, testInfo) => {
   await login(page, TESTER);
   await page.goto("/deposit");
 
@@ -59,7 +70,7 @@ test("tester creates a testnet deposit and sees it pending", async ({ page }, te
   await page.screenshot({ path: `artifacts/deposit-${testInfo.project.name}.png`, fullPage: true });
 });
 
-test("tester places a five-second replay trade and it settles server-side", async ({ page }, testInfo) => {
+test("member places a five-second replay trade and it settles server-side", async ({ page }, testInfo) => {
   await login(page, TESTER);
   await page.goto("/binary-trading?symbol=BTC-R");
 
@@ -115,11 +126,11 @@ test("tester opens a support conversation", async ({ page }) => {
 
   await page.getByRole("button", { name: "New conversation" }).click();
   await page.getByRole("button", { name: /Deposit/ }).first().click();
-  await page.getByLabel("Subject").fill("Test deposit question");
-  await page.getByLabel("Message").fill("I sent a test payment and want to confirm it is pending.");
+  await page.getByLabel("Subject").fill("Demo deposit question");
+  await page.getByLabel("Message").fill("I sent a demo payment and want to confirm it is pending.");
   await page.getByRole("button", { name: "Send message" }).click();
 
-  await expect(page.getByText("Test deposit question").first()).toBeVisible();
+  await expect(page.getByText("Demo deposit question").first()).toBeVisible();
   await expect(page.getByText(/Never share your withdrawal PIN/)).toBeVisible();
 });
 
@@ -222,7 +233,7 @@ test("super admin reviews a deposit, manages a user and sees market settings", a
 
   await page.goto("/admin/users");
   await page.getByPlaceholder("Search name or email").fill("tester");
-  await page.getByRole("button", { name: /Tester/ }).first().click();
+  await page.getByRole("button", { name: /Demo Member/ }).first().click();
   await expect(page.getByRole("button", { name: "Adjust balance" })).toBeVisible();
   await expect(page.getByText("Support history", { exact: true })).toBeVisible();
 
@@ -234,8 +245,8 @@ test("super admin reviews a deposit, manages a user and sees market settings", a
   await page.goto("/admin/market");
   await expect(page.getByText("CoinGecko", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Symbol mapping")).toBeVisible();
-  await expect(page.getByText("Deposit coins and test address pools")).toBeVisible();
-  await expect(page.getByText(/test addresses available/).first()).toBeVisible();
+  await expect(page.getByText("Deposit coins and deposit address pools")).toBeVisible();
+  await expect(page.getByText(/deposit addresses available/).first()).toBeVisible();
 
   await page.goto("/admin/outbox");
   await expect(page.getByRole("heading", { name: "Email outbox" })).toBeVisible();

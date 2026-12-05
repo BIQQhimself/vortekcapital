@@ -158,7 +158,7 @@ export function ingestChainEvent(db: Db, input: ChainEventInput) {
         userId: deposit.user_id,
         kind: 'deposit_review',
         title: 'Deposit received, price pending',
-        body: 'We detected your test payment. A USD price could not be verified, so a specialist will review it.',
+        body: 'We detected your demo payment. A USD price could not be verified, so a specialist will review it.',
         link: '/transactions',
         dedupeKey: `deposit-review:${deposit.id}`,
       });
@@ -192,7 +192,7 @@ export function ingestChainEvent(db: Db, input: ChainEventInput) {
       userId: deposit.user_id,
       kind: 'deposit_pending',
       title: 'Deposit pending',
-      body: `We matched your ${amountCrypto} ${deposit.asset} test payment. It is pending and not yet in your available balance.`,
+      body: `We matched your ${amountCrypto} ${deposit.asset} demo payment. It is pending and not yet in your available balance.`,
       link: '/transactions',
       dedupeKey: `deposit-pending:${deposit.id}`,
     });
@@ -251,13 +251,13 @@ export function approveDeposit(db: Db, depositId: string, adminId: string) {
       userId: deposit.user_id,
       kind: 'deposit_approved',
       title: 'Deposit added to your balance',
-      body: `$${(deposit.amount_usd_cents / 100).toFixed(2)} in test funds is now available.`,
+      body: `$${(deposit.amount_usd_cents / 100).toFixed(2)} in demo funds is now available.`,
       link: '/dashboard',
       dedupeKey: `deposit-approved:${deposit.id}`,
     });
     queueEmail(db, {
       to: user.email,
-      subject: 'Your Vortek Capital test deposit was confirmed',
+      subject: 'Your Vortek Capital demo deposit was confirmed',
       kind: 'deposit_confirmed',
       refType: 'deposit',
       refId: deposit.id,
@@ -269,7 +269,7 @@ export function approveDeposit(db: Db, depositId: string, adminId: string) {
         `Amount: $${(deposit.amount_usd_cents / 100).toFixed(2)} USD (locked at first verification).`,
         `Quote source: ${deposit.quote_source}, ${new Date(deposit.quote_fetched_at).toISOString()}.`,
         '',
-        'This is a private staging environment. Balances are simulated test funds and cannot be withdrawn as real money.',
+        'This is a demo environment. Balances are demo credits and cannot be withdrawn as real money.',
         '',
         'Vortek Capital',
       ].join('\n'),

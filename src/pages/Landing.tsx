@@ -32,7 +32,7 @@ const features = [
   {
     icon: Radar,
     title: "Quotes with provenance",
-    body: "Crypto prices come from CoinGecko, batched and cached server-side. Every figure shows its source and age. Replay prices are labelled simulated.",
+    body: "Crypto prices come from CoinGecko, batched and cached server-side. Every figure shows its source and age. Replay prices are labelled.",
   },
   {
     icon: ServerCog,
@@ -42,12 +42,12 @@ const features = [
   {
     icon: Wallet,
     title: "Testnet deposits",
-    body: "BTC, USDT on TRON and SOL each get a unique test address per request. Matched payments are held as Pending until reviewed.",
+    body: "BTC, USDT on TRON and SOL each get a unique deposit address per request. Matched payments are held as Pending until reviewed.",
   },
   {
     icon: Layers,
     title: "17 themed plans",
-    body: "Compare themes, minimums, terms and risk. Minimums follow a fixed ladder, not a yield. Daily simulated entries can gain or lose.",
+    body: "Compare themes, minimums, terms and risk. Minimums follow a fixed ladder, not a yield. Daily demo entries can gain or lose.",
   },
   {
     icon: KeyRound,
@@ -62,8 +62,8 @@ const features = [
 ];
 
 const steps = [
-  { n: "01", title: "Fund with test credits", body: "Request a testnet address, or redeem a single-use voucher from the staging lead." },
-  { n: "02", title: "Try a trade or a plan", body: "Use a labelled live quote, or the clearly marked replay feed for 5-second expiry tests." },
+  { n: "01", title: "Fund with demo credits", body: "Request a testnet address, or redeem a single-use voucher from the support team." },
+  { n: "02", title: "Try a trade or a plan", body: "Use a labelled live quote, or the clearly marked replay feed for 5-second demo expiries." },
   { n: "03", title: "Review every entry", body: "Balances, reserves and settlements are written to an auditable ledger you can inspect." },
 ];
 
@@ -78,15 +78,15 @@ const ladderMinimum = (n: number) => Math.round(500 * Math.pow(1.119, n - 1) * 1
 const faqs = [
   {
     q: "Is any of this real money?",
-    a: "No. This is a private staging build. Balances are test credits, deposits arrive on test networks, and payouts are simulated. No mainnet funds can enter or leave, and no live orders are routed.",
+    a: "No. This is an open demo build. Balances are demo credits, deposits arrive on test networks, and payouts are demo only. No mainnet funds can enter or leave, and no live orders are routed.",
   },
   {
     q: "Which prices are real?",
-    a: "Crypto dashboard quotes come from CoinGecko's free API and carry a source and timestamp. The 5-second replay feed is simulated and labelled. Non-crypto feeds stay disabled until the Super Admin configures a provider.",
+    a: "Crypto dashboard quotes come from CoinGecko's free API and carry a source and timestamp. The 5-second replay feed is demo data and labelled. Non-crypto feeds stay disabled until the Super Admin configures a provider.",
   },
   {
-    q: "How do investment plans work in testing?",
-    a: "Each plan locks its test principal for 30 days. A transparent simulated scenario posts a performance entry every 24 hours, which can be positive or negative. Credited gains can be withdrawn before maturity; the remaining principal is released at maturity.",
+    q: "How do investment plans work?",
+    a: "Each plan locks its demo principal for 30 days. A transparent demo scenario posts a performance entry every 24 hours, which can be positive or negative. Credited gains can be withdrawn before maturity; the remaining principal is released at maturity.",
   },
   {
     q: "Do I need a withdrawal PIN?",
@@ -98,7 +98,7 @@ const faqs = [
   },
   {
     q: "How do I get access?",
-    a: "Access is invite-only. The staging lead issues a single-use invite code, and the Super Admin can create vouchers for test credits.",
+    a: "Access is open. Create an account from the sign-in page — no invite code is needed. The Super Admin can create vouchers for demo credits.",
   },
 ];
 
@@ -133,21 +133,21 @@ export default function Landing() {
             <div>
               <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 text-[11px] text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
-                Invite-only simulation environment
+                Open demo environment
                 <span className="text-border" aria-hidden>|</span>
-                <span className="text-platinum">Test credits only</span>
+                <span className="text-platinum">Demo credits only</span>
               </div>
               <h1 className="mt-5 max-w-xl break-words text-[2.1rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
                 Clarity for every <span className="platinum-text">market decision.</span>
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
                 Intelligence. Precision. Performance. Vortek Capital brings market quotes, binary trades, themed plans and testnet deposits into one
-                disciplined workspace — with simulated balances, labelled data and server-decided settlement.
+                disciplined workspace — with demo balances, labelled data and server-decided settlement.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button asChild size="lg" className="blue-glow">
                   <Link to="/auth">
-                    Enter staging <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+                    Open demo <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg">
@@ -217,7 +217,7 @@ export default function Landing() {
         </section>
 
         <section id="platform" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <SectionHeading eyebrow="The platform" title="Everything a tester needs. Nothing that pretends." body="Each flow is built to show its state plainly — including when a feed is stale, a deposit is pending, or a payout is not yet confirmed." />
+          <SectionHeading eyebrow="The platform" title="Everything a member needs. Nothing that pretends." body="Each flow is built to show its state plainly — including when a feed is stale, a deposit is pending, or a payout is not yet confirmed." />
           <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => (
               <div key={feature.title} className="panel tile-hover p-5">
@@ -234,9 +234,9 @@ export default function Landing() {
         <section className="border-y border-border bg-surface/40">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
-              <SectionHeading eyebrow="How testing works" title="Three steps, no guesswork." body="The workspace is designed for first-time testers. Every action explains what will happen before you confirm it." />
+              <SectionHeading eyebrow="How the demo works" title="Three steps, no guesswork." body="The workspace is designed for first-time members. Every action explains what will happen before you confirm it." />
               <Button asChild variant="outline" className="mt-6">
-                <Link to="/auth">Start with test credits <ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
+                <Link to="/auth">Start with demo credits <ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
               </Button>
             </div>
             <ol className="space-y-3">
@@ -284,7 +284,7 @@ export default function Landing() {
                     </div>
                   </div>
                   <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <LockKeyhole className="h-3 w-3" aria-hidden /> 30-day test lock · simulated daily entries
+                    <LockKeyhole className="h-3 w-3" aria-hidden /> 30-day demo lock · daily demo entries
                   </p>
                 </div>
               </div>
@@ -328,18 +328,18 @@ export default function Landing() {
         <section id="simulation" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <div className="rounded-2xl border border-warning/25 bg-warning/[0.06] p-5 sm:p-7">
             <div className="flex flex-wrap items-center gap-2">
-              <SimulatedTag label="Read before testing" />
+              <SimulatedTag label="Read before you start" />
               <h2 className="font-display text-xl font-semibold sm:text-2xl">What is simulated — and what is real</h2>
             </div>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-              Vortek Capital is a private testing environment. Please read this before you take part. Nothing here is an offer, a solicitation, or a
+              Vortek Capital is a demo environment. Please read this before you take part. Nothing here is an offer, a solicitation, or a
               promise of returns.
             </p>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-border bg-card p-4">
                 <h3 className="text-sm font-semibold text-warning">Simulated</h3>
                 <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                  {["Every USD balance, reserve and payout.", "Deposits and withdrawals on test networks only.", "Binary trade outcomes and plan performance entries.", "Email confirmations, captured in a staging outbox."].map((item) => (
+                  {["Every USD balance, reserve and payout.", "Deposits and withdrawals on test networks only.", "Binary trade outcomes and plan performance entries.", "Email confirmations, captured in a demo outbox."].map((item) => (
                     <li key={item} className="flex gap-2"><span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-warning" aria-hidden />{item}</li>
                   ))}
                 </ul>
@@ -378,12 +378,12 @@ export default function Landing() {
             <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-primary/10 blur-3xl" aria-hidden />
             <div className="relative flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
               <div>
-                <p className="eyebrow">Invite-only staging</p>
-                <h2 className="mt-2 text-2xl font-semibold tracking-tight">Test the workflow before you trust it.</h2>
-                <p className="mt-2 max-w-xl text-sm text-muted-foreground">Use the invite code from your staging lead. Balances start empty until test credits or a voucher are added.</p>
+                <p className="eyebrow">Open demo</p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight">See the whole workflow before you commit.</h2>
+                <p className="mt-2 max-w-xl text-sm text-muted-foreground">Create an account and start with demo credits or a voucher. No invite code is needed.</p>
               </div>
               <Button asChild size="lg" className="blue-glow shrink-0">
-                <Link to="/auth">Enter staging <ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
+                <Link to="/auth">Open demo <ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Link>
               </Button>
             </div>
           </div>

@@ -45,10 +45,10 @@ const ASSET_SEEDS: AssetSeed[] = [
     providerSymbol,
     sort: index + 1,
   })),
-  { symbol: 'BTC-R', name: 'Bitcoin (replay)', assetClass: 'Replay test feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second expiry tests. Not a market quote.', sort: 40 },
-  { symbol: 'ETH-R', name: 'Ethereum (replay)', assetClass: 'Replay test feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second expiry tests. Not a market quote.', sort: 41 },
-  { symbol: 'SOL-R', name: 'Solana (replay)', assetClass: 'Replay test feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second expiry tests. Not a market quote.', sort: 42 },
-  { symbol: 'EURUSD-R', name: 'EUR/USD (replay)', assetClass: 'Replay test feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second expiry tests. Not a market quote.', sort: 43 },
+  { symbol: 'BTC-R', name: 'Bitcoin (replay)', assetClass: 'Replay demo feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second demo expiries. Not a market quote.', sort: 40 },
+  { symbol: 'ETH-R', name: 'Ethereum (replay)', assetClass: 'Replay demo feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second demo expiries. Not a market quote.', sort: 41 },
+  { symbol: 'SOL-R', name: 'Solana (replay)', assetClass: 'Replay demo feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second demo expiries. Not a market quote.', sort: 42 },
+  { symbol: 'EURUSD-R', name: 'EUR/USD (replay)', assetClass: 'Replay demo feed', provider: 'replay', availability: 'available', note: 'Simulated replay prices for 5-second demo expiries. Not a market quote.', sort: 43 },
   ...['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURGBP'].map((symbol, index) => ({
     symbol,
     name: `${symbol.slice(0, 3)}/${symbol.slice(3)}`,
@@ -148,7 +148,7 @@ function createUser(db: Db, email: string, password: string, fullName: string, r
       kind: 'seed_balance',
       refType: 'seed',
       refId: userId,
-      reason: 'Initial simulated test balance',
+      reason: 'Initial demo balance',
       idempotencyKey: `seed-balance:${userId}`,
     });
   }
@@ -172,31 +172,27 @@ export function seed(db: Db) {
     db.setSetting('staging_initialised', true);
   }
 
+  const isProduction = process.env.NODE_ENV === 'production';
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@vortek.test';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'VortekAdmin!2026';
+  const adminPassword = process.env.ADMIN_PASSWORD || (isProduction ? '' : 'VortekAdmin!2026');
+  if (adminPassword.length < 12) {
+    throw new Error('Set ADMIN_PASSWORD to at least 12 characters');
+  }
+  createUser(db, adminEmail, adminPassword, 'Vortek Super Admin', 'admin', 0);
+
+  const seedDemoAccount = !isProduction || process.env.SEED_DEMO_ACCOUNT === 'true';
   const testerEmail = process.env.TESTER_EMAIL || 'tester@vortek.test';
   const testerPassword = process.env.TESTER_PASSWORD || 'VortekTester!2026';
+  const testerId = seedDemoAccount
+    ? createUser(db, testerEmail, testerPassword, 'Demo Member', 'user', 250_000)
+    : null;
 
-  createUser(db, adminEmail, adminPassword, 'Vortek Super Admin', 'admin', 0);
-  const testerId = createUser(db, testerEmail, testerPassword, 'Staging Tester', 'user', 250_000);
-
-  if (!db.get('SELECT code FROM vouchers WHERE code = ?', ['VORTEK-TESTER-500'])) {
+  if (!db.get('SELECT code FROM vouchers WHERE code = ?', ['VORTEK-DEMO-500'])) {
     db.run(
       `INSERT INTO vouchers (id, code, amount_cents, kind, max_redemptions, expires_at, status, created_at, note)
-       VALUES (?, 'VORTEK-TESTER-500', 50000, 'credit', 1, ?, 'active', ?, 'Seeded single-use voucher for usability testing')`,
+       VALUES (?, 'VORTEK-DEMO-500', 50000, 'credit', 1, ?, 'active', ?, 'Seeded single-use demo voucher')`,
       [id('vch'), db.now() + 30 * 86_400_000, db.now()],
     );
-  }
-
-  if (!db.get('SELECT code FROM invite_codes LIMIT 1')) {
-    for (const suffix of ['ALPHA', 'BRAVO', 'CHARLIE']) {
-      db.run('INSERT INTO invite_codes (code, note, created_at, expires_at) VALUES (?, ?, ?, ?)', [
-        `VORTEK-${suffix}-2026`,
-        'Seeded staging invite',
-        db.now(),
-        db.now() + 90 * 86_400_000,
-      ]);
-    }
   }
 
   return { adminEmail, testerEmail, testerId };

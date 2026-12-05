@@ -29,7 +29,6 @@ function sessionPayload(db = getDb(), user: any) {
     securityCheckExpiresAt: securityCheckExpiry(db, user.id),
     notificationsUnread: unreadNotificationCount(db, user.id),
     adminUnreadSupport: user.role === 'admin' ? unreadSupportForAdmin(db) : 0,
-    staging: true,
   };
 }
 
@@ -43,7 +42,6 @@ router.post(
       password: String(req.body?.password ?? ''),
       fullName: requireString(req.body?.fullName, 'Name', 120),
       phone: req.body?.phone ? String(req.body.phone) : undefined,
-      inviteCode: requireString(req.body?.inviteCode, 'Invite code', 64),
     });
     const token = createSession(db, user.id, req);
     setSessionCookie(res, token);
@@ -79,7 +77,7 @@ router.get(
   wrap((req, res) => {
     const db = getDb();
     if (!req.user) {
-      res.json({ user: null, staging: true });
+      res.json({ user: null });
       return;
     }
     const fresh = db.get('SELECT * FROM users WHERE id = ?', [req.user.id]) as any;
@@ -257,7 +255,7 @@ router.get(
         plan_loss: 'Plan daily loss',
         voucher_credit: 'Voucher redeemed',
         admin_adjustment: 'Balance adjustment',
-        seed_balance: 'Starting test balance',
+        seed_balance: 'Starting demo balance',
       })[kind] ?? kind;
 
     for (const entry of db.all<any>('SELECT * FROM ledger_entries WHERE user_id = ? ORDER BY created_at DESC LIMIT 200', [user.id])) {

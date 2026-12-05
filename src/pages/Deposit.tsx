@@ -63,7 +63,7 @@ export default function DepositPage() {
       if (result.exception) {
         toast.error("Payment routed to the exception queue", { description: result.exception.replace(/_/g, " ") });
       } else {
-        toast.success("Test payment detected", { description: "It is pending until a reviewer credits it." });
+        toast.success("Demo payment detected", { description: "It is pending until a reviewer credits it." });
       }
       queryClient.invalidateQueries({ queryKey: ["deposits"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -78,7 +78,7 @@ export default function DepositPage() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="eyebrow">Fund your test account</p>
+        <p className="eyebrow">Fund your demo account</p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight">Deposit</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Each request gets its own testnet address. We match the payment, lock a USD quote at first verification and hold it as Pending until a
@@ -88,7 +88,7 @@ export default function DepositPage() {
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/25 bg-warning/5 px-4 py-3 text-xs text-warning">
         <FlaskConical className="h-4 w-4" aria-hidden />
-        Testnet only. These addresses accept simulated payments; no mainnet funds are accepted or moved.
+        Testnet only. These addresses accept demo payments; no mainnet funds are accepted or moved.
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_1.15fr]">
@@ -140,13 +140,13 @@ export default function DepositPage() {
         <section className="panel" aria-labelledby="pay-heading">
           <div className="panel-header">
             <h2 id="pay-heading" className="text-sm font-semibold">
-              2. Send the test payment
+              2. Send the demo payment
             </h2>
             {active ? <StatusPill status={active.status} /> : null}
           </div>
           {!active ? (
             <div className="p-4">
-              <EmptyState title="No deposit request selected" description="Choose a coin on the left to generate a test address and QR code." icon={CopyIcon} />
+              <EmptyState title="No deposit request selected" description="Choose a coin on the left to generate a deposit address and QR code." icon={CopyIcon} />
             </div>
           ) : (
             <div className="panel-body space-y-4">
@@ -203,10 +203,10 @@ export default function DepositPage() {
               {active.status === "awaiting_payment" ? (
                 <div className="rounded-lg border border-border bg-surface p-3">
                   <p className="flex items-center gap-1.5 text-xs font-medium">
-                    <FlaskConical className="h-3.5 w-3.5 text-primary" aria-hidden /> Simulate an incoming test payment
+                    <FlaskConical className="h-3.5 w-3.5 text-primary" aria-hidden /> Create an incoming demo payment
                   </p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Uses the staging test-chain adapter. The server detects, verifies and prices it exactly like a real watcher would.
+                    Uses the demo-chain adapter. The server detects, verifies and prices it exactly like a real watcher would.
                   </p>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
                     <div className="flex-1">
@@ -227,7 +227,7 @@ export default function DepositPage() {
                       onClick={() => simulate.mutate({ deposit: active, amount: testAmount })}
                     >
                       {simulate.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-                      Simulate payment
+                      Create demo payment
                     </Button>
                   </div>
                 </div>

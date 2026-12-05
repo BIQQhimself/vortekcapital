@@ -7,7 +7,7 @@ export type User = {
   phone: string | null;
   role: Role;
   status: string;
-  isTester: boolean;
+  isMember: boolean;
   passwordResetRequired: boolean;
   createdAt: number;
   availableUsd: number;
@@ -24,7 +24,6 @@ export type Session = {
   securityCheckExpiresAt?: string | null;
   notificationsUnread?: number;
   adminUnreadSupport?: number;
-  staging: boolean;
 };
 
 export type CoinOption = {

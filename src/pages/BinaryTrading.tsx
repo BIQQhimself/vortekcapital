@@ -227,7 +227,7 @@ export default function BinaryTrading() {
                       onClick={() => setDuration(seconds)}
                       aria-pressed={duration === seconds}
                       data-testid={`expiry-${seconds}`}
-                      title={disabled ? "5-second expiries run only on the replay test feed" : undefined}
+                      title={disabled ? "5-second expiries run only on the replay demo feed" : undefined}
                       className={cn(
                         "rounded-md border py-1.5 text-xs",
                         duration === seconds ? "border-primary/50 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
@@ -298,7 +298,7 @@ export default function BinaryTrading() {
           </div>
           {openTrades.length === 0 ? (
             <div className="p-4">
-              <EmptyState title="No open trades" description="Choose a direction and expiry to place a test trade." icon={TimerReset} compact />
+              <EmptyState title="No open trades" description="Choose a direction and expiry to place a demo trade." icon={TimerReset} compact />
             </div>
           ) : (
             <div className="divide-y divide-border/70">

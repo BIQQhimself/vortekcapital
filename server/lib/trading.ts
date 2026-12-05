@@ -30,7 +30,7 @@ export function placeTrade(
     throw new ApiError(409, `${asset.name} is currently unavailable for trading`, 'asset_unavailable');
   }
   if (input.durationSeconds < 60 && asset.provider !== 'replay') {
-    throw new ApiError(400, 'Expiries under 60 seconds are only available on replay test assets', 'duration_unavailable');
+    throw new ApiError(400, 'Expiries under 60 seconds are only available on replay demo assets', 'duration_unavailable');
   }
   const state = providerState(db, asset.provider);
   if (!state.enabled) throw new ApiError(409, `Market data is unavailable: ${state.reason}`, 'feed_unavailable');
@@ -198,7 +198,7 @@ export function settleDueTrades(db: Db): number {
         kind: won ? 'trade_won' : 'trade_lost',
         title: won ? 'Trade won' : 'Trade closed',
         body: won
-          ? `${fresh.symbol} ${fresh.direction.toUpperCase()} paid $${(payoutFor(fresh.stake_cents) / 100).toFixed(2)} test funds.`
+          ? `${fresh.symbol} ${fresh.direction.toUpperCase()} paid $${(payoutFor(fresh.stake_cents) / 100).toFixed(2)} demo funds.`
           : `${fresh.symbol} ${fresh.direction.toUpperCase()} expired out of the money. You lost $${(fresh.stake_cents / 100).toFixed(2)}.`,
         link: '/binary-trading',
         dedupeKey: `trade-settled:${fresh.id}`,

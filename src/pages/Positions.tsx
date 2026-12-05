@@ -26,7 +26,7 @@ export default function Positions() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Locked test capital</p>
+          <p className="eyebrow">Locked demo capital</p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight">My positions</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Daily results are simulated, post every 24 hours and can be negative. The principal stays locked for 30 days and is released at maturity.
@@ -54,7 +54,7 @@ export default function Positions() {
       {list.length === 0 ? (
         <EmptyState
           title="No plan positions yet"
-          description="Open a plan to see daily simulated results and maturity progress here."
+          description="Open a plan to see daily demo results and maturity progress here."
           icon={Layers}
           action={
             <Button asChild size="sm">
@@ -98,7 +98,7 @@ export default function Positions() {
                       <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
                     </div>
                     <p className="mt-2 text-[11px] text-muted-foreground">
-                      {position.status === "active" ? `Next simulated posting ${dateTime(position.nextPostAt)}` : `Principal released ${dateOnly(position.releasedAt)}`}
+                      {position.status === "active" ? `Next demo posting ${dateTime(position.nextPostAt)}` : `Principal released ${dateOnly(position.releasedAt)}`}
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2">

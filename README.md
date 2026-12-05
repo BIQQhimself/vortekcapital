@@ -1,11 +1,12 @@
-# Vortek Capital 2.0 — private staging exchange
+# Vortek Capital 2.0 — open demo exchange
 
-Vortek Capital is a private, invite-only staging workspace for testing exchange-style flows: testnet
-deposits, USD balances, binary trades, themed investment plans, withdrawals, vouchers and support.
+Vortek Capital is an open demo workspace for exploring exchange-style flows: testnet deposits, USD
+balances, binary trades, themed investment plans, withdrawals, vouchers and support. Anyone can create
+an account; no invite code is required.
 
 > **Simulated funds only.** Balances, settlements and results are simulated. There are no mainnet
-> deposits, no real payouts and no live order routing in this build. Testnet addresses accept
-> simulated payments only. CoinGecko quotes are real market data and are labelled with source and
+> deposits, no real payouts and no live order routing in this build. Testnet addresses accept demo
+> payments only. CoinGecko quotes are real market data and are labelled with source and
 > freshness; replay prices are clearly marked simulated.
 
 ## Stack
@@ -23,7 +24,7 @@ Requires Node 22.12 or newer (developed on v24.22.3).
 
 ```sh
 npm ci                # reproducible install from package-lock.json
-npm run db:reset      # create SQLite schema + seed plans, assets, test admin and tester
+npm run db:reset      # create SQLite schema + seed plans, assets, demo admin and member
 npm run dev           # API on :12001, Vite on :12000 (proxies /api)
 ```
 
@@ -35,19 +36,22 @@ before `db:reset`):
 | Role | Email | Password |
 | --- | --- | --- |
 | Super Admin | `admin@vortek.test` | `VortekAdmin!2026` |
-| Tester | `tester@vortek.test` | `VortekTester!2026` |
+| Demo member | `tester@vortek.test` | `VortekTester!2026` |
 
-Change these before sharing a staging URL. Registration is invite-only; the Super Admin issues
-invite codes in **Super Admin → User management**.
+Registration is open: anyone can create an account from `/auth`. Change the seeded admin password
+before sharing a URL. In production, `NODE_ENV=production` requires `ADMIN_PASSWORD` (12+ characters)
+and does not seed the demo member unless `SEED_DEMO_ACCOUNT=true`.
 
 ### Production-style local run
 
 ```sh
 npm run build         # tsc -b + vite build into dist/
-npm start             # Node serves the API and dist/ on PORT (default 12001)
+NODE_ENV=production ADMIN_PASSWORD='use-a-long-random-password' npm start
+                      # Node serves the API and dist/ on PORT (default 12001)
 ```
 
-Open http://localhost:12001.
+Open http://localhost:12001. Production mode refuses to start without a 12+ character
+`ADMIN_PASSWORD`, and it does not seed the demo member.
 
 ## Configuration
 
@@ -70,7 +74,7 @@ exposed to the browser.
 - **Dashboard**: Standard and Professional modes with a persisted choice. Market ticker, USD
   portfolio, watchlist, open positions, recent activity, deposit and withdraw actions. Professional
   adds allocation, exposure, utilisation, a dense activity table and widget visibility toggles.
-- **Wallet**: `/wallet` summarises available, reserved, locked and pending test funds with funding
+- **Wallet**: `/wallet` summarises available, reserved, locked and pending demo funds with funding
   actions and recent movements.
 - **Deposits**: BTC (Bitcoin testnet), USDT (TRON Nile), SOL (Solana devnet). Unique address per
   request, QR from that address, network shown, old instructions preserved. Simulated payment
@@ -86,15 +90,15 @@ exposed to the browser.
   stake once. Live crypto feeds cannot accept 5-second trades.
 - **Plans**: 17 concepts across AI, stocks, crypto, technology, commodities, individual companies and
   forex, with licensed illustrative photography and credits. Minimums follow
-  `500 × 1.119^(n − 1)` rounded once to cents. 30-day lock, daily simulated performance entries,
+  `500 × 1.119^(n − 1)` rounded once to cents. 30-day lock, daily demo performance entries,
   credited gains withdrawable before maturity, principal released at maturity. No fixed yield.
 - **Super Admin**: pending deposits, withdrawals, unread support and user management on the home
   screen; searchable user profiles with balance, activity, support history and reasoned adjustments;
-  deposit coin/network toggles and test address pools; provider and symbol mapping with feed health;
-  expiring single-use vouchers; shared support inbox; staging email outbox; audit log; test clock.
+  deposit coin/network toggles and address pools; provider and symbol mapping with feed health;
+  expiring single-use vouchers; shared support inbox; demo email outbox; audit log; demo clock.
 - **Support and email**: one Get help entry point per viewport, topic cards for deposits,
   withdrawals, PIN setup and more, unread state, shared admin inbox.
-  Email confirmations are written to the staging outbox only (deposits, confirmed withdrawals,
+  Email confirmations are written to the demo outbox only (deposits, confirmed withdrawals,
   investment openings) and deduplicated on retries.
 
 ## Market data rules
@@ -103,16 +107,16 @@ exposed to the browser.
   and age shown. The key never reaches the browser.
 - Non-crypto providers are disabled by default and must be configured by the Super Admin with
   server-side keys. Missing, disabled, closed or stale feeds block new trades and show why.
-- CoinGecko's free cached quotes cannot verify a five-second expiry, so 5-second tests are enabled
+- CoinGecko's free cached quotes cannot verify a five-second expiry, so 5-second demo expiries are enabled
   only on the clearly labelled replay feed.
 
 ## Testing
 
 ```sh
 npm run lint          # ESLint (0 errors; only fast-refresh warnings)
-npm test              # backend integration suite (19 tests)
+npm test              # backend integration suite (20 tests)
 npm run build         # typecheck + production build
-npx playwright test   # 40 end-to-end tests: desktop 1440×900 and Pixel 7
+npx playwright test   # 42 end-to-end tests: desktop 1440×900 and Pixel 7
 ```
 
 Playwright needs a built app and a running server:
@@ -149,6 +153,6 @@ docs/              staging deployment and usability scripts
 
 ## Documentation
 
-- [Staging deployment](docs/STAGING.md)
+- [Demo deployment](docs/STAGING.md)
 - [Beginner usability script](docs/USABILITY.md)
 - [V2 handback: changes, test results and open items](docs/V2-HANDBACK.md)

@@ -26,7 +26,7 @@ const kindLabels: Record<string, string> = {
   plan_loss: "Plan daily loss",
   voucher_credit: "Voucher redeemed",
   admin_adjustment: "Balance adjustment",
-  seed_balance: "Starting test balance",
+  seed_balance: "Starting demo balance",
 };
 
 type Mode = "standard" | "professional";
@@ -169,7 +169,7 @@ export default function Dashboard() {
           <p className="eyebrow">Portfolio</p>
           <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Welcome back, {user?.fullName.split(" ")[0]}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {professional ? "Professional view — denser figures, exposure and allocation." : "Simulated balances and outcomes. Quotes show their source and age."}
+            {professional ? "Professional view — denser figures, exposure and allocation." : "Balances and outcomes at a glance. Quotes show their source and age."}
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
@@ -226,7 +226,7 @@ export default function Dashboard() {
           <div className="panel-header">
             <div className="flex items-center gap-2">
               <h2 id="portfolio-heading" className="text-sm font-semibold">USD portfolio</h2>
-              <SimulatedTag label="Test funds" />
+              <SimulatedTag label="Demo funds" />
             </div>
             <Freshness source={topQuote?.source} fetchedAt={topQuote?.fetchedAt} stale={topQuote?.stale} className="hidden sm:flex" />
           </div>
@@ -292,9 +292,9 @@ export default function Dashboard() {
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Start here</p>
                 <ol className="mt-2 grid gap-2 sm:grid-cols-3">
                   {[
-                    { to: "/deposit", title: "1. Fund with test credits", body: "Testnet address and QR" },
+                    { to: "/deposit", title: "1. Fund with demo credits", body: "Testnet address and QR" },
                     { to: "/plans", title: "2. Compare 17 plans", body: "Minimum, term and risk" },
-                    { to: "/binary-trading", title: "3. Try a 5s replay trade", body: "Simulated expiry" },
+                    { to: "/binary-trading", title: "3. Try a 5s replay trade", body: "Replay expiry" },
                   ].map((step) => (
                     <li key={step.to}>
                       <Link to={step.to} className="block rounded-lg border border-border bg-surface px-3 py-2 transition-colors hover:border-primary/40 hover:bg-muted/40">
@@ -347,7 +347,7 @@ export default function Dashboard() {
           <section className="panel" aria-labelledby="allocation-heading">
             <div className="panel-header">
               <h2 id="allocation-heading" className="text-sm font-semibold">Allocation</h2>
-              <span className="text-[11px] text-muted-foreground">Test USD</span>
+              <span className="text-[11px] text-muted-foreground">Demo USD</span>
             </div>
             <div className="panel-body">
               <AllocationDonut available={portfolio.availableUsd} reserved={portfolio.reservedUsd} locked={portfolio.lockedUsd} />
@@ -503,7 +503,7 @@ export default function Dashboard() {
           Market data: CoinGecko free API, cached server-side. {topQuote?.fetchedAt ? `Latest batch ${timeAgo(topQuote.fetchedAt)}.` : "Waiting for first batch."}
         </span>
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" aria-hidden /> Test USD</span>
+          <span className="inline-flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" aria-hidden /> Demo USD</span>
           <Link to="/settings" className="text-primary hover:underline">
             Manage account <ChevronRight className="ml-0.5 inline h-3 w-3" aria-hidden />
           </Link>

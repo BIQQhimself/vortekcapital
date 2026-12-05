@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, LockKeyhole, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Globe2, Loader2, LockKeyhole, Mail, ShieldCheck, Sparkles, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Brand, BrandMark } from "@/components/layout/Brand";
 import { ThemeToggle } from "@/components/layout/PublicChrome";
@@ -12,7 +12,7 @@ import { Field, SimulatedTag } from "@/components/common/Primitives";
 import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type Errors = Partial<Record<"email" | "password" | "fullName" | "inviteCode", string>>;
+type Errors = Partial<Record<"email" | "password" | "fullName", string>>;
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,7 +27,7 @@ export default function Auth() {
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ email: "", password: "", fullName: "", phone: "", inviteCode: "" });
+  const [form, setForm] = useState({ email: "", password: "", fullName: "", phone: "" });
 
   const passwordToggle = useMemo(
     () => (
@@ -52,7 +52,6 @@ export default function Auth() {
     if (!form.password) nextErrors.password = "Enter your password.";
     else if (mode === "register" && form.password.length < 10) nextErrors.password = "Use at least 10 characters.";
     if (mode === "register" && !form.fullName.trim()) nextErrors.fullName = "Enter your full name.";
-    if (mode === "register" && !form.inviteCode.trim()) nextErrors.inviteCode = "Enter the invite code from your staging lead.";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -70,7 +69,6 @@ export default function Auth() {
           password: form.password,
           fullName: form.fullName.trim(),
           phone: form.phone,
-          inviteCode: form.inviteCode.trim().toUpperCase(),
         });
       }
       navigate(next, { replace: true });
@@ -94,16 +92,16 @@ export default function Auth() {
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden /> Intelligence. Precision. Performance.
           </span>
           <h2 className="mt-5 font-display text-3xl font-semibold leading-tight tracking-tight xl:text-4xl">
-            A disciplined place to test <span className="platinum-text">every financial flow.</span>
+            A disciplined place to explore <span className="platinum-text">every financial flow.</span>
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Deposits, trades, plans, withdrawals and support — with simulated balances and labelled data. Nothing here moves real money.
+            Deposits, trades, plans, withdrawals and support — with demo balances and labelled data. Nothing here moves real money.
           </p>
           <ul className="mt-7 space-y-4">
             {[
-              { icon: ShieldCheck, title: "Simulated balances", body: "Test credits only. No mainnet funds, no real payouts." },
+              { icon: ShieldCheck, title: "Demo balances", body: "Demo credits only. No real funds or payouts." },
               { icon: LockKeyhole, title: "Private by design", body: "Choose your withdrawal PIN privately. Staff never see it." },
-              { icon: KeyRound, title: "Invite-only access", body: "A single-use code from the staging lead is required." },
+              { icon: Globe2, title: "Open access", body: "Create an account in seconds. No invite code needed." },
             ].map((item) => (
               <li key={item.title} className="flex gap-3">
                 <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10">
@@ -118,7 +116,7 @@ export default function Auth() {
           </ul>
         </div>
         <p className="relative max-w-sm text-[11px] leading-relaxed text-muted-foreground/80">
-          Vortek Capital staging build. Not a live exchange, broker or investment adviser. By signing in you agree to the{" "}
+          Vortek Capital demo build. Not a live exchange, broker or investment adviser. By signing in you agree to the{" "}
           <Link to="/terms" className="underline underline-offset-4 hover:text-foreground">terms</Link> and{" "}
           <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">privacy notice</Link>.
         </p>
@@ -140,11 +138,11 @@ export default function Auth() {
 
         <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-10">
           <div className="flex items-center gap-2">
-            <SimulatedTag label="Private staging" />
-            <span className="text-[11px] text-muted-foreground">Simulated funds only</span>
+            <SimulatedTag label="Demo environment" />
+            <span className="text-[11px] text-muted-foreground">Demo funds only</span>
           </div>
-          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">Sign in to Vortek Capital</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">Use the credentials from your staging invitation.</p>
+          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight">Welcome to Vortek Capital</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">Sign in to your workspace, or create an account in seconds.</p>
 
           {expired ? (
             <div role="status" className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
@@ -202,22 +200,11 @@ export default function Auth() {
                 {busy ? "Signing in…" : "Sign in"}
               </Button>
               <p className="text-center text-[11px] text-muted-foreground">
-                Trouble signing in? Ask your staging lead to start a password reset. Support never asks for your password or PIN.
+                Trouble signing in? Use Get help after signing in. Support never asks for your password or PIN.
               </p>
             </TabsContent>
 
             <TabsContent value="register" className="mt-5 space-y-4">
-              <Field label="Invite code" htmlFor="invite" hint="Single-use code from the staging lead." error={errors.inviteCode}>
-                <Input
-                  id="invite"
-                  value={form.inviteCode}
-                  onChange={(event) => setForm({ ...form, inviteCode: event.target.value.toUpperCase() })}
-                  placeholder="VORTEK-XXXX-XXXX"
-                  className="h-11 font-mono text-sm uppercase tracking-wider"
-                  autoComplete="off"
-                  aria-invalid={Boolean(errors.inviteCode)}
-                />
-              </Field>
               <Field label="Full name" htmlFor="name" error={errors.fullName}>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -268,13 +255,13 @@ export default function Auth() {
                 {busy ? "Creating account…" : "Create account"} {busy ? null : <ArrowRight className="ml-2 h-4 w-4" aria-hidden />}
               </Button>
               <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                Accounts are for private testing. Balances start empty until test credits or a voucher are added.
+                Open to everyone. Balances start empty until demo credits or a voucher are added.
               </p>
             </TabsContent>
           </Tabs>
 
           <p className={cn("mt-6 text-center text-[11px] text-muted-foreground", tab === "register" && "hidden")}>
-            New to Vortek? <button type="button" onClick={() => setTab("register")} className="text-primary hover:underline">Use an invite code</button>
+            New to Vortek? <button type="button" onClick={() => setTab("register")} className="text-primary hover:underline">Create an account</button>
           </p>
         </div>
       </div>

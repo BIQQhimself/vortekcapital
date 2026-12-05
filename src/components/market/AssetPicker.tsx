@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { price } from "@/lib/format";
 import type { Asset } from "@/lib/types";
 
-const CLASS_ORDER = ["Crypto", "Replay test feed", "Forex", "Stocks", "Indices", "Commodities", "Restricted"];
+const CLASS_ORDER = ["Crypto", "Replay demo feed", "Forex", "Stocks", "Indices", "Commodities", "Restricted"];
 
 export function AssetPicker({ assets, value, onChange }: { assets: Asset[]; value: string; onChange: (symbol: string) => void }) {
   const [open, setOpen] = useState(false);

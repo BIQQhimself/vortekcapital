@@ -92,7 +92,7 @@ export function redeemVoucher(db: Db, userId: string, rawCode: string) {
       userId,
       kind: 'voucher_redeemed',
       title: 'Voucher redeemed',
-      body: `$${(voucher.amount_cents / 100).toFixed(2)} in test funds was added to your balance.`,
+      body: `$${(voucher.amount_cents / 100).toFixed(2)} in demo funds was added to your balance.`,
       link: '/dashboard',
       dedupeKey: `voucher-redeemed:${voucher.id}:${userId}`,
     });

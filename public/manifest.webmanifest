@@ -2,7 +2,7 @@
   "id": "/?source=manifest",
   "name": "Vortek Capital",
   "short_name": "Vortek",
-  "description": "Invite-only staging platform for simulated deposits, binary trades and themed investment plans. Simulated funds only.",
+  "description": "Open demo platform for simulated deposits, binary trades and themed investment plans. Demo funds only.",
   "theme_color": "#080D18",
   "background_color": "#080D18",
   "display": "standalone",

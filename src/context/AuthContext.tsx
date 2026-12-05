@@ -8,7 +8,7 @@ type AuthContextValue = {
   loading: boolean;
   refresh: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (input: { email: string; password: string; fullName: string; phone?: string; inviteCode: string }) => Promise<void>;
+  register: (input: { email: string; password: string; fullName: string; phone?: string }) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -23,7 +23,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const next = await api.get<Session>("/api/auth/me");
       setSession(next);
     } catch {
-      setSession({ user: null, staging: true });
+      setSession({ user: null });
     }
   }, []);
 
@@ -36,14 +36,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(next);
   }, []);
 
-  const register = useCallback(async (input: { email: string; password: string; fullName: string; phone?: string; inviteCode: string }) => {
+  const register = useCallback(async (input: { email: string; password: string; fullName: string; phone?: string }) => {
     const next = await api.post<Session>("/api/auth/register", input);
     setSession(next);
   }, []);
 
   const logout = useCallback(async () => {
     await api.post("/api/auth/logout", {});
-    setSession({ user: null, staging: true });
+    setSession({ user: null });
   }, []);
 
   const value = useMemo(

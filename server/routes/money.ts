@@ -91,7 +91,7 @@ router.post(
       toAddress: deposit.address,
       fromAddress: 'TEST-FAUCET',
       amount,
-      note: 'Simulated test payment created from the deposit screen',
+      note: 'Demo payment created from the deposit screen',
     });
     res.status(201).json({
       matched: Boolean(result.deposit),

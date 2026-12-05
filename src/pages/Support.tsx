@@ -13,7 +13,7 @@ import { dateTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const TOPICS = [
-  { key: "deposit", label: "Deposit", icon: Wallet, hint: "A test payment is missing or still pending." },
+  { key: "deposit", label: "Deposit", icon: Wallet, hint: "A demo payment is missing or still pending." },
   { key: "withdrawal", label: "Withdrawal", icon: ArrowUpFromLine, hint: "Review, decline or payout questions." },
   { key: "pin", label: "PIN setup", icon: KeyRound, hint: "Start a private PIN setup or reset." },
   { key: "trading", label: "Trading", icon: CandlestickChart, hint: "Trade settlement or market data." },

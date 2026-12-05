@@ -157,7 +157,7 @@ export default function AppShell() {
           <>
             <p className="muted-label">Admin console</p>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden /> Staging controls
+              <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden /> Demo controls
             </p>
           </>
         ) : (
@@ -165,7 +165,7 @@ export default function AppShell() {
             <p className="muted-label">Available balance</p>
             <div className="mt-0.5 flex items-baseline justify-between">
               <Money value={user.availableUsd} className="text-lg font-semibold" />
-              <SimulatedTag label="Test USD" />
+              <SimulatedTag label="Demo USD" />
             </div>
           </>
         )}
@@ -234,14 +234,14 @@ export default function AppShell() {
       {!dismissedNotice ? (
         <div className="flex items-center justify-center gap-3 border-b border-warning/25 bg-warning/10 px-3 py-1.5 text-[11px] text-warning">
           <FlaskIcon />
-          <p>Private testing environment. Balances and results are simulated; prices are labelled with their source.</p>
+          <p>Demo environment. Balances and results are simulated; prices are labelled with their source.</p>
           <button
             className="rounded px-1 text-warning/80 hover:text-warning"
             onClick={() => {
               sessionStorage.setItem("vortek-notice", "dismissed");
               setDismissedNotice(true);
             }}
-            aria-label="Dismiss testing notice"
+            aria-label="Dismiss demo notice"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -380,7 +380,7 @@ export default function AppShell() {
             >
               <LogOut className="mr-2 h-4 w-4" aria-hidden /> Sign out
             </Button>
-            <p className="mt-3 text-center text-[10px] text-muted-foreground">Simulated staging build · no real funds</p>
+            <p className="mt-3 text-center text-[10px] text-muted-foreground">Demo build · no real funds</p>
           </div>
         </div>
       ) : null}

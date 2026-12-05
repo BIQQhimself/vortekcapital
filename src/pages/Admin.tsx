@@ -44,7 +44,7 @@ export default function Admin() {
   const clock = useMutation({
     mutationFn: (input: { advanceDays?: number; reset?: boolean }) => api.post<{ clock: { offsetMs: number } }>("/api/admin/clock", input),
     onSuccess: (result) => {
-      toast.success(result.clock.offsetMs ? `Test clock advanced by ${(result.clock.offsetMs / 86_400_000).toFixed(0)} days` : "Test clock reset");
+      toast.success(result.clock.offsetMs ? `Demo clock advanced by ${(result.clock.offsetMs / 86_400_000).toFixed(0)} days` : "Demo clock reset");
       queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
       queryClient.invalidateQueries({ queryKey: ["admin-positions"] });
     },
@@ -72,9 +72,9 @@ export default function Admin() {
           <div>
             <p className="eyebrow">One Super Admin</p>
             <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight">Admin command centre</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Queues, user records, test settings and the staging outbox in one place.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Queues, user records, demo settings and the demo outbox in one place.</p>
           </div>
-          <SimulatedTag label="Staging only" />
+          <SimulatedTag label="Demo only" />
         </div>
 
         <AdminSecurityBanner onVerified={(expiresAt) => setSecurityExpiresAt(expiresAt)} />
@@ -159,11 +159,11 @@ function Overview({ data, onClock, clockBusy }: { data: AdminOverview; onClock: 
         <section className="panel lg:col-span-2">
           <div className="panel-header">
             <h2 className="text-sm font-semibold">Platform totals</h2>
-            <span className="text-[11px] text-muted-foreground">Simulated balances</span>
+            <span className="text-[11px] text-muted-foreground">Demo balances</span>
           </div>
           <div className="grid grid-cols-3 divide-x divide-border">
             {[
-              { label: "Testers", value: String(data.totals.users) },
+              { label: "Members", value: String(data.totals.users) },
               { label: "Available", value: `$${data.totals.availableUsd.toLocaleString("en-US", { minimumFractionDigits: 2 })}` },
               { label: "Reserved", value: `$${data.totals.reservedUsd.toLocaleString("en-US", { minimumFractionDigits: 2 })}` },
             ].map((item) => (
@@ -175,7 +175,7 @@ function Overview({ data, onClock, clockBusy }: { data: AdminOverview; onClock: 
           </div>
           <div className="border-t border-border px-4 py-3">
             <p className="mb-2 flex items-center gap-1.5 text-xs font-medium">
-              <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden /> Test clock
+              <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden /> Demo clock
               {data.clock.simulated ? <span className="rounded border border-warning/40 px-1 text-[9px] uppercase text-warning">advanced</span> : null}
             </p>
             <p className="text-[11px] text-muted-foreground">
@@ -243,7 +243,7 @@ function Overview({ data, onClock, clockBusy }: { data: AdminOverview; onClock: 
       </section>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-[11px] text-muted-foreground">
-        <Freshness source="Staging outbox" fetchedAt={data.recentActivity[0]?.createdAt ?? null} />
+        <Freshness source="Demo outbox" fetchedAt={data.recentActivity[0]?.createdAt ?? null} />
         <span aria-hidden>·</span>
         <span>{data.outboxCount} captured emails</span>
         <span aria-hidden>·</span>

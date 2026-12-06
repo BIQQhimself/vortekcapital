@@ -7,6 +7,7 @@ import { createApp } from '../app.ts';
 import { seed } from '../lib/seed.ts';
 import { planMinimumCents } from '../lib/money.ts';
 import { replayPrice, REPLAY_BASE } from '../lib/market.ts';
+import { assertRealMoneyAllowed, readinessReport } from '../lib/real-money.ts';
 
 let db: Db;
 let server: any;
@@ -106,6 +107,35 @@ test('health flags simulated environment', async () => {
   const health = await client.req('GET', '/api/health');
   assert.equal(health.status, 200);
   assert.equal(health.data.simulated, true);
+  assert.equal(health.data.mode, 'demo');
+});
+
+test('real-money mode stays blocked until licensed adapters exist', () => {
+  const previous = process.env.REAL_MONEY_ENABLED;
+  delete process.env.REAL_MONEY_ENABLED;
+  try {
+    const demo = readinessReport();
+    assert.equal(demo.requested, false);
+    assert.equal(demo.ready, false);
+    assert.equal(demo.mode, 'demo');
+    assert.ok(demo.checks.some((check) => check.key === 'implementation' && !check.ok));
+
+    process.env.REAL_MONEY_ENABLED = 'true';
+    assert.equal(readinessReport().requested, true);
+    assert.throws(() => assertRealMoneyAllowed(), /not supported by this build/);
+  } finally {
+    if (previous === undefined) delete process.env.REAL_MONEY_ENABLED;
+    else process.env.REAL_MONEY_ENABLED = previous;
+  }
+});
+
+test('admin readiness reports demo mode and blockers', async () => {
+  const admin = await adminClient();
+  const result = await admin.req('GET', '/api/admin/readiness');
+  assert.equal(result.status, 200);
+  assert.equal(result.data.mode, 'demo');
+  assert.equal(result.data.ready, false);
+  assert.ok(result.data.checks.some((check: any) => check.key === 'implementation' && !check.ok));
 });
 
 test('production refuses to start without a strong admin password', () => {

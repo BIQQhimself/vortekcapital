@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Activity, ArrowRight, Banknote, CalendarClock, CircleHelp, Clock, Gauge, Layers, Mail, ShieldAlert, Ticket, TrendingUp, Users } from "lucide-react";
+import { Activity, ArrowRight, Banknote, CalendarClock, CheckCircle2, CircleHelp, Clock, Gauge, Layers, Mail, ShieldAlert, Ticket, TrendingUp, Users, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { api, errorMessage } from "@/lib/api";
@@ -216,6 +216,35 @@ function Overview({ data, onClock, clockBusy }: { data: AdminOverview; onClock: 
           </ul>
         </section>
       </div>
+
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="text-sm font-semibold">Real-money readiness</h2>
+          <span className={cn("text-[10px] font-semibold uppercase tracking-wide", data.readiness.ready ? "text-success" : "text-warning")}>
+            {data.readiness.ready ? "Ready" : "Blocked"}
+          </span>
+        </div>
+        <p className="border-b border-border px-4 py-3 text-xs text-muted-foreground">
+          {data.readiness.requested
+            ? data.readiness.blockedReason
+            : "Real-money mode is off. This build uses demo balances, testnet deposits and simulated payouts only."}
+        </p>
+        <ul className="grid gap-2 px-4 py-3 sm:grid-cols-2">
+          {data.readiness.checks.map((check) => (
+            <li key={check.key} className="flex items-start gap-2 text-xs">
+              {check.ok ? (
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" aria-hidden />
+              ) : (
+                <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              )}
+              <span>
+                <span className="font-medium">{check.label}</span>
+                <span className="block text-[10px] text-muted-foreground">{check.detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="panel">
         <div className="panel-header">

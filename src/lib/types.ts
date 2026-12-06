@@ -304,6 +304,13 @@ export type AdminOverview = {
     createdAt: number;
   }[];
   market: ProviderHealth[];
+  readiness: {
+    requested: boolean;
+    ready: boolean;
+    mode: "demo" | "real";
+    blockedReason: string | null;
+    checks: { key: string; label: string; ok: boolean; detail: string }[];
+  };
 };
 
 export type AdminUserDetail = User & {

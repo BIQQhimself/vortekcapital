@@ -15,6 +15,7 @@ import { expireStaleDeposits } from '../lib/deposits.ts';
 import { ingestChainEvent } from '../lib/deposits.ts';
 import { addAddresses } from '../lib/addresses.ts';
 import { DEPOSIT_ASSETS } from '../lib/money.ts';
+import { readinessReport } from '../lib/real-money.ts';
 
 const router = Router();
 router.use((req, _res, next) => {
@@ -84,7 +85,15 @@ router.get(
         createdAt: entry.created_at,
       })),
       market: marketHealth(db),
+      readiness: readinessReport(),
     });
+  }),
+);
+
+router.get(
+  '/readiness',
+  wrap((_req, res) => {
+    res.json(readinessReport());
   }),
 );
 

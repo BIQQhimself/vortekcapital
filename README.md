@@ -53,6 +53,15 @@ NODE_ENV=production ADMIN_PASSWORD='use-a-long-random-password' npm start
 Open http://localhost:12001. Production mode refuses to start without a 12+ character
 `ADMIN_PASSWORD`, and it does not seed the demo member.
 
+### Real-money mode
+
+Real-money mode is blocked by design in this build. Setting `REAL_MONEY_ENABLED=true` makes the
+server refuse to start until licensed custody, KYC/AML, banking, market-data and compliance adapters
+exist. The Super Admin overview shows the current checklist and marks each missing item.
+
+The build does not contain those adapters. Do not enable mainnet funds, custody or payouts without
+written approval, a licence for each operating jurisdiction, and an independent security review.
+
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in what you need. Secrets stay server-side; nothing is
@@ -114,9 +123,9 @@ exposed to the browser.
 
 ```sh
 npm run lint          # ESLint (0 errors; only fast-refresh warnings)
-npm test              # backend integration suite (20 tests)
+npm test              # backend integration suite (22 tests)
 npm run build         # typecheck + production build
-npx playwright test   # 42 end-to-end tests: desktop 1440×900 and Pixel 7
+npx playwright test   # 44 end-to-end tests: desktop 1440×900 and Pixel 7
 ```
 
 Playwright needs a built app and a running server:

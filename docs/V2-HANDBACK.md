@@ -50,9 +50,9 @@ Open http://localhost:12001. Seeded accounts are in the README; change them befo
 
 - `npm run lint` — 0 errors, 6 pre-existing fast-refresh warnings.
 - `npm run build` — typecheck and production build pass.
-- `npm test` — 20 backend integration tests pass, including open registration, the production
+- `npm test` — 22 backend integration tests pass, including open registration, the production
   admin-password guard, public quote labelling and failed-attempt budgeting.
-- `npx playwright test` — 42 end-to-end tests pass across desktop (1440×900) and Pixel 7, covering
+- `npx playwright test` — 44 end-to-end tests pass across desktop (1440×900) and Pixel 7, covering
   open registration, sign-in, isolation, deposits, approvals, withdrawals and PIN, vouchers, trades, plans, support,
   admin queues, dashboard modes, wallet, fullscreen chart, theme persistence, mobile More sheet and
   public quotes, mobile public-page fit, admin voucher fit and manifest assets.

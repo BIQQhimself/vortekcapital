@@ -222,6 +222,8 @@ test("super admin reviews a deposit, manages a user and sees market settings", a
   await expect(page.getByText("Admin command centre")).toBeVisible();
   await expect(page.getByText("Pending deposits")).toBeVisible();
   await expect(page.getByText("User management")).toBeVisible();
+  await expect(page.getByText("Real-money readiness")).toBeVisible();
+  await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
   await page.screenshot({ path: `artifacts/admin-${testInfo.project.name}.png`, fullPage: true });
 
   await page.goto("/admin/deposits");

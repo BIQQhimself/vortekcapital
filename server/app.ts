@@ -15,6 +15,7 @@ import { settleDueTrades } from './lib/trading.ts';
 import { runPlanEngine } from './lib/plans.ts';
 import { refreshCryptoQuotes } from './lib/market.ts';
 import { ingestChainEvent } from './lib/deposits.ts';
+import { assertRealMoneyAllowed, platformMode } from './lib/real-money.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, '..');
@@ -47,7 +48,7 @@ export function createApp(db: Db) {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'vortek-capital', time: new Date().toISOString(), simulated: true });
+    res.json({ ok: true, service: 'vortek-capital', time: new Date().toISOString(), mode: platformMode(), simulated: platformMode() !== 'real' });
   });
 
   app.use('/api', authMiddleware(db));
@@ -120,6 +121,7 @@ export function startBackgroundJobs(db: Db) {
 }
 
 export function bootstrap(file?: string) {
+  assertRealMoneyAllowed();
   const db = createDb(file);
   seed(db);
   const app = createApp(db);

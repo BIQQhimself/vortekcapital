@@ -123,6 +123,15 @@ test("admin vouchers fit the mobile viewport", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test("admin overview fits mobile and shows readiness", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await adminLogin(page);
+  await page.goto("/admin");
+  await expect(page.getByText("Real-money readiness")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
 test("web app manifest and icons are served", async ({ request }) => {
   const manifest = await request.get("/manifest.webmanifest");
   expect(manifest.ok()).toBeTruthy();
